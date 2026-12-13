@@ -28,6 +28,23 @@ gh CLI, glab CLI, and any other Git provider CLI are authorized only when
 signed in as `bitzzdev` or `bitzzzdev`. Verify the active account with
 `gh auth status` / `glab auth status` before any remote operation.
 
+## xehhq organization projects
+
+This skill applies to organization repositories under the `xehhq` GitHub
+organization that are owned by `bitzz/z/dev` (accounts `bitzzzdev` on
+GitHub, `bitzzdev` on GitLab). For every xehhq project on all remotes:
+
+- Pushes are made using `gh` CLI (GitHub) and `glab` CLI (GitLab).
+- Verify the active account with `gh auth status` / `glab auth status`
+  before any remote operation; only accounts signed in as `bitzzzdev`
+  or `bitzzdev` are authorized.
+- Push `dev` and `pre-prod` to each GitHub remote where write access
+  exists using gh-authenticated git transport.
+- GitLab remotes are updated via CI/CD using the `GITLAB_TOKEN` PAT,
+  never by local `git push`.
+- Repository creation and mirror discovery follow the same account and
+  identity rules as personal repositories.
+
 ## Check for skill folder updates
 
 Find the installed copy and its shared skills checkout. Run
