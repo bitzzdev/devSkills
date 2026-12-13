@@ -14,15 +14,14 @@ installed copy when the shared source has been synchronized.
 ## Account and identity (MUST USE when user is bitzzdev or bitzzzdev)
 
 When the user is `bitzzdev` or `bitzzzdev`, this skill is mandatory for all
-repository and remote work. All commits use the repository-local identity
-`bitzzdev <bitzzdev@gmail.com>` unless the project already specifies an
-identity. Preserve existing ownership, commit authorship, and Git history.
+repository and remote work. Commits use the repository-local identity matching the repository owner:
+- GitHub repositories owned by `bitzzzdev`: `bitzzzdev <bitzzzdev@gmail.com>`
+- GitHub repositories owned by `bitzzdev`: `bitzzdev <bitzzdev@gmail.com>`
+- GitLab repositories owned by `bitzzdev`: `bitzzdev <bitzzdev@gmail.com>`
 
-| Platform | Account | Identity | Use |
-| --- | --- | --- | --- |
-| GitHub | `bitzzzdev` | `bitzzdev@gmail.com` | Primary repository owner (gh CLI authed) |
-| GitHub | `bitzzdev` | `bitzzdev@gmail.com` | Authorized alternate login when it has access to the target |
-| GitLab | `bitzzdev` | CI/CD via `GITLAB_TOKEN` PAT | Mirror repository owner and login (glab CLI authed) |
+The repository owner is determined from the remote's owner (`bitzzzdev/<repo>`
+or `bitzzdev/<repo>` on GitHub; `bitzzdev/<repo>` on GitLab). Preserve
+existing ownership, commit authorship, and Git history.
 
 gh CLI, glab CLI, and any other Git provider CLI are authorized only when
 signed in as `bitzzdev` or `bitzzzdev`. Verify the active account with
@@ -36,15 +35,17 @@ GitHub, `bitzzdev` on GitLab). For every xehhq project on all remotes:
 
 - Pushes are made using `gh` CLI (GitHub) and `glab` CLI (GitLab) for
   every remote, never by CI/CD.
+- Before any push, write access to the target remote is verified. If the
+  active gh/glab account does not have write access to a repository, the
+  account is switched through `gh auth switch` (or `glab auth login`) to
+  the repository owner: `bitzzzdev` for `bitzzzdev`-owned repositories
+  and `bitzzdev` for `bitzzdev`-owned repositories.
+- Pushes always use the repository owner's account and identity:
+  `bitzzzdev`-owned repositories are pushed as `bitzzzdev`
+  (`bitzzzdev <bitzzzdev@gmail.com>`); `bitzzdev`-owned repositories are
+  pushed as `bitzzdev` (`bitzzdev <bitzzdev@gmail.com>`).
 - Verify the active account with `gh auth status` / `glab auth status`
-  before any remote operation; only accounts signed in as `bitzzzdev`
-  or `bitzzdev` are authorized.
-- Push `dev` and `pre-prod` to `github.com/bitzzzdev/<repo>` using gh
-  authenticated as `bitzzzdev` with identity `bitzzzdev <bitzzzdev@gmail.com>`.
-- Push `dev` and `pre-prod` to `github.com/bitzzdev/<repo>` using gh
-  authenticated as `bitzzdev` with identity `bitzzdev <bitzzdev@gmail.com>`.
-- Push `dev` and `pre-prod` to `gitlab.com/bitzzdev/<repo>` using glab
-  authenticated as `bitzzdev` with identity `bitzzdev <bitzzdev@gmail.com>`.
+  before any remote operation.
 - Repository creation and mirror discovery follow the same account and
   identity rules as personal repositories.
 
@@ -63,37 +64,44 @@ use the installed files and record that the update check was unavailable.
 Run `./bitzzdev/push.sh` (or `./bitzzdev/push.sh <remote>`) before any push.
 It:
 
-1. Sets the commit identity per remote:
-   - GitHub `github.com/bitzzzdev/<repo>`: `bitzzzdev <bitzzzdev@gmail.com>`
-   - GitHub `github.com/bitzzdev/<repo>`: `bitzzdev <bitzzdev@gmail.com>`
-   - GitLab `gitlab.com/bitzzdev/<repo>`: `bitzzdev <bitzzdev@gmail.com>`
-2. Verifies gh CLI is authenticated as `bitzzzdev` for pushing to
-   `github.com/bitzzzdev/<repo>` and as `bitzzdev` for pushing to
-   `github.com/bitzzdev/<repo>` (use `gh auth switch` as needed).
-3. Verifies glab CLI is authenticated as `bitzzdev` for pushing to
-   `gitlab.com/bitzzdev/<repo>`.
-4. Verifies the working branch is `dev` or `pre-prod`.
-5. Pushes `dev` and `pre-prod` to each GitHub remote where write access
-   exists:
-   - `github.com/bitzzzdev/<repo>` using gh authenticated as `bitzzzdev`
-     with identity `bitzzzdev <bitzzzdev@gmail.com>`
-   - `github.com/bitzzdev/<repo>` using gh authenticated as `bitzzdev`
-     with identity `bitzzdev <bitzzdev@gmail.com>`
-6. Pushes `dev` and `pre-prod` to the GitLab remote
-   `gitlab.com/bitzzdev/<repo>` using glab authenticated as `bitzzdev`
-   with identity `bitzzdev <bitzzdev@gmail.com>` via glab-authenticated
-   git transport or `glab` CLI, never by CI/CD.
+1. Determines the repository owner from the remote URL:
+   - `github.com/bitzzzdev/<repo>`: owner `bitzzzdev`
+   - `github.com/bitzzdev/<repo>`: owner `bitzzdev`
+   - `gitlab.com/bitzzdev/<repo>`: owner `bitzzdev`
+2. Verifies write access to the target repository for the active gh/glab
+   account. If the active account does not have write access, the account
+   is switched through `gh auth switch` (GitHub) or `glab auth login`
+   (GitLab) to the repository owner before pushing.
+3. Sets the commit identity to the repository owner:
+   - `bitzzzdev`-owned repositories: `bitzzzdev <bitzzzdev@gmail.com>`
+   - `bitzzdev`-owned repositories: `bitzzdev <bitzzdev@gmail.com>`
+4. Verifies gh CLI is authenticated as the repository owner for GitHub
+   remotes (`bitzzzdev` for `bitzzzdev`-owned repos; `bitzzdev` for
+   `bitzzdev`-owned repos; use `gh auth switch` as needed).
+5. Verifies glab CLI is authenticated as `bitzzdev` for GitLab remotes
+   (`gitlab.com/bitzzdev/<repo>`).
+6. Verifies the working branch is `dev` or `pre-prod`.
+7. Pushes `dev` and `pre-prod` to each GitHub remote where write access
+   exists, always as the repository owner:
+   - `github.com/bitzzzdev/<repo>` via gh as `bitzzzdev` with identity
+     `bitzzzdev <bitzzzdev@gmail.com>`
+   - `github.com/bitzzdev/<repo>` via gh as `bitzzdev` with identity
+     `bitzzdev <bitzzdev@gmail.com>`
+8. Pushes `dev` and `pre-prod` to the GitLab remote
+   `gitlab.com/bitzzdev/<repo>` via glab as `bitzzdev` with identity
+   `bitzzdev <bitzzdev@gmail.com>` via glab-authenticated git transport
+   or `glab` CLI, never by CI/CD.
 
 ## Promotion script: bitzzdev/promote.sh
 
 Run `./bitzzdev/promote.sh --to pre-prod` to promote dev -> pre-prod. It
 verifies dev CI passed on GitHub Actions via gh CLI, then pushes `dev`
--> `pre-prod` using gh CLI. GitLab `pre-prod` is updated by CI/CD via
-`GITLAB_TOKEN` PAT.
+-> `pre-prod` using gh CLI as the repository owner of each remote.
 
 Run `./bitzzdev/promote.sh --to prod` to promote `pre-prod` -> `prod`; this
 requires explicit human verification (type `YES` to confirm), then pushes
-using gh CLI. GitLab `prod` is updated by CI/CD via `GITLAB_TOKEN` PAT.
+using gh CLI as the repository owner of each remote.
+GitLab remotes are updated via glab CLI as `bitzzdev`, never by CI/CD.
 
 ## Branch lifecycle
 
@@ -120,12 +128,15 @@ Every project/repo maintains three branches:
    `bitzzdev <bitzzdev@gmail.com>`. |
 
 Push order: `dev` first, then `pre-prod`, then `prod`. Push `dev` to
-each GitHub remote with write access (`github.com/bitzzzdev/<repo>` via gh
-as `bitzzzdev`; `github.com/bitzzdev/<repo>` via gh as `bitzzdev`) and to
-`gitlab.com/bitzzdev/<repo>` via glab as `bitzzdev`. Watch CI on dev.
-When dev CI passes, promote `dev` -> `pre-prod` to all remotes using the
-same account/identity per remote. Promotion `pre-prod` -> `prod` requires
-explicit human verification and is never automatic.
+each GitHub remote with write access as the repository owner:
+`github.com/bitzzzdev/<repo>` via gh as `bitzzzdev` and
+`github.com/bitzzdev/<repo>` via gh as `bitzzdev`, and to
+`gitlab.com/bitzzdev/<repo>` via glab as `bitzzdev`. Before each push,
+write access is verified and the gh/glab account is switched to the
+repository owner if needed. Watch CI on dev. When dev CI passes, promote
+`dev` -> `pre-prod` to all remotes using the same owner account/identity
+per remote. Promotion `pre-prod` -> `prod` requires explicit human
+verification and is never automatic.
 
 ## Find and verify mirrors
 
@@ -206,14 +217,20 @@ access is restored. Keep credential values out of output and files.
 
 ## Direct CLI push (no CI/CD auto-promotion)
 
-- Push `dev` and `pre-prod` to each GitHub remote with write access first
-  using gh CLI:
+- Before any push, write access to the target repository is verified for
+  the active gh/glab account. If the active account does not have write
+  access, the account is switched through `gh auth switch` (GitHub) or
+  `glab auth login` (GitLab) to the repository owner:
+  `bitzzzdev` for `bitzzzdev`-owned repositories and `bitzzdev` for
+  `bitzzdev`-owned repositories.
+- Pushes always use the repository owner's account and identity:
+- Push `dev` and `pre-prod` to each GitHub remote:
   - `github.com/bitzzzdev/<repo>` via gh as `bitzzzdev` with identity
     `bitzzzdev <bitzzzdev@gmail.com>`
   - `github.com/bitzzdev/<repo>` via gh as `bitzzdev` with identity
     `bitzzdev <bitzzdev@gmail.com>`
-- Push `dev` and `pre-prod` to the GitLab remote using glab CLI as
-  `bitzzdev` with identity `bitzzdev <bitzzdev@gmail.com>`:
+- Push `dev` and `pre-prod` to the GitLab remote via glab as `bitzzdev`
+  with identity `bitzzdev <bitzzdev@gmail.com>`:
   - `gitlab.com/bitzzdev/<repo>`
 - No CI/CD auto-promotion is used. GitHub Actions runs on `dev` for
   validation only; promotions are performed directly with gh/glab CLI.

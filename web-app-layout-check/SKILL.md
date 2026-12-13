@@ -9,12 +9,12 @@ This skill applies to every web project (HTML/CSS, React, Vue, Svelte, Next.js, 
 
 ## Prerequisites (MUST USE)
 
-Before any layout check, the following are verified to be installed globally:
+Before any layout check, the following are verified to be installed globally **first**:
 
-- **Global Playwright MCP server**: confirmed available on the system (e.g. `@modelcontextprotocol/playwright` or the project's configured Playwright MCP). If missing, install it globally (`npm install -g @playwright/mcp` or the project's configured package) and report it.
-- **Global Chromium**: confirmed available on the system (Chromium browser binary installed with Playwright browsers, e.g. `npx playwright install chromium` or system Chromium). If missing, install Chromium and report it.
+- **Global Playwright MCP server**: confirmed available on the system. If unavailable, it is installed globally before any layout check proceeds (e.g. `npm install -g @playwright/mcp` or the project's configured package), and the installation is reported.
+- **Global Chromium**: confirmed available on the system (Chromium browser binary installed with Playwright browsers, e.g. `npx playwright install chromium` or system Chromium). If unavailable, Chromium is installed globally before any layout check proceeds, and the installation is reported.
 
-Neither Playwright nor Chromium may be assumed present. Their absence is a blocker until installed and verified.
+Playwright and Chromium are never assumed present. Their absence is resolved by global installation before any layout check runs; the layout check is not performed until both are verified installed.
 
 ## Layout screen sizes (MUST USE)
 
