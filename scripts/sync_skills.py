@@ -378,6 +378,10 @@ def sync_folder(folder, args, log):
         log["detail"] = "cloned from GitHub dev"
 
     if is_dirty(folder):
+        if not args.force:
+            log["status"] = "skipped"
+            log["detail"] = "local changes present"
+            return False
         ok, detail = discard_local_changes(folder, args.dry_run)
         if not ok:
             log["status"] = "failed"
@@ -498,7 +502,7 @@ def main():
             if not ok:
                 failures += 1
             if not args.json:
-                print("%s: %s" % (log.get("folder", folder), log.get("status", "unknown")))
+                print("%s: %s" % (log.get("folder"), log.get("status", "unknown")))
                 if log.get("reason"):
                     print("  reason: %s" % log["reason"])
                 print(
