@@ -105,7 +105,26 @@ automatic.
 4. Use the verified push URL directly if a mirror is missing from Git
    configuration. Deduplicate destinations. If a service responds with denied
    or ambiguous access, record that separately from a confirmed missing
-   repository. Leave unknown repositories untouched.
+   repository. A missing repository is created using the provider CLI as
+   described in Create missing repositories rather than being left untouched.
+
+## Create missing repositories
+
+Before any push, the existence of the target repository is verified on each
+remote. If the repository does not exist, it is created using the provider CLI
+before the push:
+
+- GitHub: `gh repo create <owner>/<repo>` is run using the active gh account
+  (`bitzzzdev` or `bitzzdev`). The repository is confirmed to be created under
+  the expected owner.
+- GitLab: `glab repo create <owner>/<repo>` is run using the glab account
+  authenticated as `bitzzdev`. The repository is confirmed to be created under
+  the expected owner.
+
+A missing repository is never left untouched. Once created, the remote is added
+to the local Git configuration if absent, and the branch is pushed to it.
+Repository creation is performed only for repositories confirmed to be the same
+project through matching owner, slug, and repository metadata.
 
 ## Push and verify
 
