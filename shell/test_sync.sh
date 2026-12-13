@@ -31,6 +31,8 @@ git -C "$WORK" branch -M main
 git -C "$WORK" remote add gitlab "$GITLAB"
 git -C "$WORK" push -q origin main
 git -C "$WORK" push -q gitlab main
+git -C "$WORK" push -q origin main:dev
+git -C "$WORK" push -q gitlab main:dev
 
 git clone -q "$GITHUB" "$CLONE"
 git -C "$CLONE" checkout -q -B main origin/main
@@ -64,13 +66,12 @@ echo "case: identical tips"
 python3 "$SYNC" --folder "$CLONE" >/dev/null
 [ "$(head_sha)" = "$(git -C "$WORK" rev-parse HEAD)" ] || fail "clone moved unexpectedly"
 
-echo "case: dirty worktree is skipped"
-printf 'local\n' >> "$CLONE/skills.txt"
-if python3 "$SYNC" --folder "$CLONE" >/dev/null 2>&1; then
-    fail "dirty worktree was not rejected"
-fi
-grep -q local "$CLONE/skills.txt" || fail "local changes were overwritten"
-git -C "$CLONE" checkout -q -- skills.txt
+echo "case: dirty worktree is removed and re-cloned"
+printf 'local
+' >> "$CLONE/skills.txt"
+python3 "$SYNC" --folder "$CLONE" >/dev/null || fail "dirty worktree was not re-cloned"
+! grep -q local "$CLONE/skills.txt" || fail "local changes were not removed"
+grep -q one "$CLONE/skills.txt" || fail "re-cloned content missing"
 
 echo "case: switch to tested dev"
 git -C "$WORK" checkout -q -b dev

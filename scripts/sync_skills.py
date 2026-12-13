@@ -357,7 +357,6 @@ def sync_folder(folder, args, log):
                 log["status"] = "skipped"
                 log["detail"] = "would replace and clone from GitHub dev"
                 return False
-            import shutil
             shutil.rmtree(folder)
         # Clone missing skills folder from GitHub dev.
         print("Cloning skills to %s..." % folder)
@@ -378,16 +377,27 @@ def sync_folder(folder, args, log):
         log["detail"] = "cloned from GitHub dev"
 
     if is_dirty(folder):
-        if not args.force:
+        # Remove the dirty directory and re-clone fresh from GitHub dev so
+        # devsk always installs the latest skills instead of skipping a clone
+        # with local changes.
+        print("Removing dirty skills folder %s..." % folder)
+        if args.dry_run:
             log["status"] = "skipped"
-            log["detail"] = "local changes present"
+            log["detail"] = "would remove and re-clone from GitHub dev"
             return False
-        ok, detail = discard_local_changes(folder, args.dry_run)
-        if not ok:
+        shutil.rmtree(folder)
+        folder.parent.mkdir(parents=True, exist_ok=True)
+        code, _, err = run(
+            ["git", "clone", "--branch", "dev", GITHUB_CLONE_URL, str(folder)],
+            timeout=300,
+        )
+        if code != 0:
             log["status"] = "failed"
-            log["detail"] = detail
+            log["detail"] = "re-clone failed: %s" % err
             return False
-        log["detail"] = "local changes discarded; force-synced from GitHub"
+        git(folder, "remote", "add", "gitlab", GITLAB_URL)
+        log["detail"] = "removed dirty directory; re-cloned from GitHub dev"
+        return True
 
     branch = current_branch(folder)
     if not branch:
