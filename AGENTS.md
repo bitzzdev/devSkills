@@ -103,6 +103,7 @@ Decide USE or SKIP for every skill, then show a concise table of the USE skills 
 | system-design | Conditional | Designs systems, services, and APIs before building a new component. |
 | threejs-awwwards-site | Conditional | Builds Three.js/WebGL award-style sites with scroll choreography. |
 | website-layout-replicator | Conditional | Recreates a reference layout using the project's own content. |
+| web-app-layout-check | Conditional | Verifies a web app/website layout renders correctly across mobile, tablet, and desktop screen sizes using the global Playwright MCP server and global Chromium. |
 | standup | Conditional | Daily standup or progress summaries built from recent activity. |
 | ponytail-gain | Conditional | Displays published Ponytail benchmark results without inventing savings. |
 | ponytail-help | Conditional | Quick reference for Ponytail levels and companion skills. |
@@ -255,7 +256,11 @@ work and apply its account and mirror rules.
 - For GUI, web, desktop, and mobile software, provide a non-interactive CLI test runner or headless harness using browser, API, emulator, simulator, or integration tooling. Do not add meaningless CLI flags to GUI-only software.
 - Run builds, installs, tests, type checks, lint checks, and runtime checks through the project's configured CI. For this skills repository, GitHub Actions on dev is authoritative; never use GitLab pipeline status as validation evidence.
 - Before remote writes, inspect the full diff and commit range for credentials and private data.
-- Routine commits and pushes to the configured development branch are pre-authorized. Do not ask for confirmation before pushing completed work. For the shared skills repository, push GitHub dev first and mirror to GitLab after GitHub Actions passes.
+- Routine commits and pushes to the configured development branch are pre-authorized. Do not ask for confirmation before pushing completed work. For the shared skills repository, push `dev` to every remote directly using gh/glab CLI:
+  - `github.com/bitzzzdev/<repo>` via gh as `bitzzzdev` with identity `bitzzzdev <bitzzzdev@gmail.com>`
+  - `github.com/bitzzdev/<repo>` via gh as `bitzzdev` with identity `bitzzdev <bitzzdev@gmail.com>`
+  - `gitlab.com/bitzzdev/<repo>` via glab as `bitzzdev` with identity `bitzzdev <bitzzdev@gmail.com>`
+  GitLab is a synchronized mirror and its pipeline is not validation evidence; GitHub Actions on dev remains the validation source.
 - After every push, monitor the configured CI for the exact SHA, inspect every required job, and repair failures until checks pass or a genuine external blocker is established. Before every repair, read error-docs-lookup and search the web for the exact error, then open official versioned documentation.
 - Never force-push or rewrite shared history. Promote only the exact verified commit after explicit user authorization.
 - Update the progress or handoff file with verified changes, tests, full commit SHA, CI result, unresolved issues, and next steps.
@@ -292,6 +297,26 @@ work and apply its account and mirror rules.
 | incident-response | Conditional | Production outage, urgent alerts, incident status updates, postmortems. |
 | skill-creator | Conditional | Creating, editing, testing, or packaging a skill. |
 | production-ready | Conditional | Only when the user asks for release readiness or a release audit. |
+
+### MCP watcher subagent
+
+The shared-skills MCP server can run as a background subagent that watches the
+workspace for difficulties (build failures, stack issues, test failures) and
+sends skill followup notifications explaining why the main agent should use a
+specific skill.
+
+Use `devsk mcp` to configure it:
+
+- `devsk mcp same-model always-on codex` - watcher always-on, same model as
+  main agent, configured for Codex CLI.
+- `devsk mcp custom always-on claude --provider anthropic --model claude-3-5-sonnet` -
+  custom provider/model, always-on, configured for Claude Code.
+- `devsk mcp same-model on-demand all` - turn the watcher off.
+- `devsk status` - show current watcher configuration.
+- `devsk skill-followup` - show recent skill followup notifications.
+
+The watcher runs independently and writes notifications to
+`~/.local/share/agent-skills/mcp-notifications/`.
 
 ## Skill loading is a required action
 

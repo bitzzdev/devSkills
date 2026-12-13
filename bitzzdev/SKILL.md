@@ -34,14 +34,17 @@ This skill applies to organization repositories under the `xehhq` GitHub
 organization that are owned by `bitzz/z/dev` (accounts `bitzzzdev` on
 GitHub, `bitzzdev` on GitLab). For every xehhq project on all remotes:
 
-- Pushes are made using `gh` CLI (GitHub) and `glab` CLI (GitLab).
+- Pushes are made using `gh` CLI (GitHub) and `glab` CLI (GitLab) for
+  every remote, never by CI/CD.
 - Verify the active account with `gh auth status` / `glab auth status`
   before any remote operation; only accounts signed in as `bitzzzdev`
   or `bitzzdev` are authorized.
-- Push `dev` and `pre-prod` to each GitHub remote where write access
-  exists using gh-authenticated git transport.
-- GitLab remotes are updated via CI/CD using the `GITLAB_TOKEN` PAT,
-  never by local `git push`.
+- Push `dev` and `pre-prod` to `github.com/bitzzzdev/<repo>` using gh
+  authenticated as `bitzzzdev` with identity `bitzzzdev <bitzzzdev@gmail.com>`.
+- Push `dev` and `pre-prod` to `github.com/bitzzdev/<repo>` using gh
+  authenticated as `bitzzdev` with identity `bitzzdev <bitzzdev@gmail.com>`.
+- Push `dev` and `pre-prod` to `gitlab.com/bitzzdev/<repo>` using glab
+  authenticated as `bitzzdev` with identity `bitzzdev <bitzzdev@gmail.com>`.
 - Repository creation and mirror discovery follow the same account and
   identity rules as personal repositories.
 
@@ -60,15 +63,26 @@ use the installed files and record that the update check was unavailable.
 Run `./bitzzdev/push.sh` (or `./bitzzdev/push.sh <remote>`) before any push.
 It:
 
-1. Sets the commit identity to `bitzzdev <bitzzdev@gmail.com>`.
-2. Verifies gh CLI is authenticated as `bitzzzdev` or `bitzzdev`.
-3. Verifies glab CLI is authenticated as `bitzzdev`.
+1. Sets the commit identity per remote:
+   - GitHub `github.com/bitzzzdev/<repo>`: `bitzzzdev <bitzzzdev@gmail.com>`
+   - GitHub `github.com/bitzzdev/<repo>`: `bitzzdev <bitzzdev@gmail.com>`
+   - GitLab `gitlab.com/bitzzdev/<repo>`: `bitzzdev <bitzzdev@gmail.com>`
+2. Verifies gh CLI is authenticated as `bitzzzdev` for pushing to
+   `github.com/bitzzzdev/<repo>` and as `bitzzdev` for pushing to
+   `github.com/bitzzdev/<repo>` (use `gh auth switch` as needed).
+3. Verifies glab CLI is authenticated as `bitzzdev` for pushing to
+   `gitlab.com/bitzzdev/<repo>`.
 4. Verifies the working branch is `dev` or `pre-prod`.
-5. Pushes `dev` and `pre-prod` to GitHub using gh-authenticated git transport
-   to each GitHub remote where write access exists
-   (`github.com/bitzzzdev/<repo>` and/or `github.com/bitzzdev/<repo>`).
-6. Reports that GitLab `gitlab.com/bitzzdev/<repo>` is updated by CI/CD via
-   the `GITLAB_TOKEN` PAT, never by local `git push`.
+5. Pushes `dev` and `pre-prod` to each GitHub remote where write access
+   exists:
+   - `github.com/bitzzzdev/<repo>` using gh authenticated as `bitzzzdev`
+     with identity `bitzzzdev <bitzzzdev@gmail.com>`
+   - `github.com/bitzzdev/<repo>` using gh authenticated as `bitzzdev`
+     with identity `bitzzdev <bitzzdev@gmail.com>`
+6. Pushes `dev` and `pre-prod` to the GitLab remote
+   `gitlab.com/bitzzdev/<repo>` using glab authenticated as `bitzzdev`
+   with identity `bitzzdev <bitzzdev@gmail.com>` via glab-authenticated
+   git transport or `glab` CLI, never by CI/CD.
 
 ## Promotion script: bitzzdev/promote.sh
 
@@ -87,17 +101,31 @@ Every project/repo maintains three branches:
 
 | Branch | Purpose | Promotion rule |
 | --- | --- | --- |
-| `dev` | Development | All work lands here first. Push via gh CLI to each GitHub remote with
-   write access (bitzzzdev and/or bitzzdev); GitLab via CI/CD PAT. |
-| `pre-prod` | Release candidate | Auto-promoted from dev when dev CI passes on GitHub Actions. Push via gh
-   CLI to each GitHub remote with write access; GitLab via CI/CD PAT. |
-| `prod` | Production | Requires explicit human verification after pre-prod is verified. Push via gh CLI; GitLab via CI/CD PAT. |
+| `dev` | Development | All work lands here first. Push `dev` to `github.com/bitzzzdev/<repo>`
+   via gh as `bitzzzdev` with identity `bitzzzdev <bitzzzdev@gmail.com>`,
+   to `github.com/bitzzdev/<repo>` via gh as `bitzzdev` with identity
+   `bitzzdev <bitzzdev@gmail.com>`, and to `gitlab.com/bitzzdev/<repo>` via
+   glab as `bitzzdev` with identity `bitzzdev <bitzzdev@gmail.com>`. |
+| `pre-prod` | Release candidate | Promoted from dev when dev CI passes on GitHub Actions. Push `pre-prod`
+   to `github.com/bitzzzdev/<repo>` via gh as `bitzzzdev` with identity
+   `bitzzzdev <bitzzzdev@gmail.com>`, to `github.com/bitzzdev/<repo>` via gh
+   as `bitzzdev` with identity `bitzzdev <bitzzdev@gmail.com>`, and to
+   `gitlab.com/bitzzdev/<repo>` via glab as `bitzzdev` with identity
+   `bitzzdev <bitzzdev@gmail.com>`. |
+| `prod` | Production | Requires explicit human verification after pre-prod is verified. Push `prod`
+   to `github.com/bitzzzdev/<repo>` via gh as `bitzzzdev` with identity
+   `bitzzzdev <bitzzzdev@gmail.com>`, to `github.com/bitzzdev/<repo>` via gh
+   as `bitzzdev` with identity `bitzzdev <bitzzdev@gmail.com>`, and to
+   `gitlab.com/bitzzdev/<repo>` via glab as `bitzzdev` with identity
+   `bitzzdev <bitzzdev@gmail.com>`. |
 
-Push order: `dev` first, then `pre-prod`. Push `dev` and `pre-prod` to
-each GitHub remote with write access (bitzzzdev and/or bitzzdev); GitLab
-via CI/CD PAT. Watch CI on dev. When dev CI passes, the change is
-promoted to `pre-prod` on all remotes. Promotion `pre-prod` -> `prod`
-requires explicit human verification and is never automatic.
+Push order: `dev` first, then `pre-prod`, then `prod`. Push `dev` to
+each GitHub remote with write access (`github.com/bitzzzdev/<repo>` via gh
+as `bitzzzdev`; `github.com/bitzzdev/<repo>` via gh as `bitzzdev`) and to
+`gitlab.com/bitzzdev/<repo>` via glab as `bitzzdev`. Watch CI on dev.
+When dev CI passes, promote `dev` -> `pre-prod` to all remotes using the
+same account/identity per remote. Promotion `pre-prod` -> `prod` requires
+explicit human verification and is never automatic.
 
 ## Find and verify mirrors
 
@@ -148,9 +176,15 @@ project through matching owner, slug, and repository metadata.
 
 Once a push is authorized, push the same local commit to the same branch on
 each confirmed mirror with write access. Every local branch (`dev`,
-`pre-prod`, `prod`, `main`) is pushed to every remote
-(`github.com/bitzzzdev/<repo>`, `github.com/bitzzdev/<repo>`,
-`gitlab.com/bitzzdev/<repo>`) so all branches stay in sync on all remotes.
+`pre-prod`, `prod`, `main`) is pushed to every remote using the account
+and identity for that remote:
+- `github.com/bitzzzdev/<repo>` via gh as `bitzzzdev` with
+  identity `bitzzzdev <bitzzzdev@gmail.com>`
+- `github.com/bitzzdev/<repo>` via gh as `bitzzdev` with
+  identity `bitzzdev <bitzzdev@gmail.com>`
+- `gitlab.com/bitzzdev/<repo>` via glab as `bitzzdev` with
+  identity `bitzzdev <bitzzdev@gmail.com>`
+so all branches stay in sync on all remotes.
 Check the actual Git transport first. Fetch or query each target ref and
 verify that the new commit can fast-forward its existing tip. For divergence,
 preserve both histories and reconcile on the development branch before
@@ -170,11 +204,18 @@ Report the verified branch SHA for each destination, the CI evidence, and any
 missing, denied, or diverged mirror. Retry only pending destinations when
 access is restored. Keep credential values out of output and files.
 
-## CI/CD and GitLab mirror
+## Direct CLI push (no CI/CD auto-promotion)
 
 - Push `dev` and `pre-prod` to each GitHub remote with write access first
-  using gh CLI (bitzzzdev and/or bitzzdev). GitHub Actions runs on `dev`.
-- When dev CI passes, CI/CD auto-promotes `dev` -> `pre-prod` on all remotes
-  using the `GITLAB_TOKEN` PAT for GitLab.
+  using gh CLI:
+  - `github.com/bitzzzdev/<repo>` via gh as `bitzzzdev` with identity
+    `bitzzzdev <bitzzzdev@gmail.com>`
+  - `github.com/bitzzdev/<repo>` via gh as `bitzzdev` with identity
+    `bitzzdev <bitzzdev@gmail.com>`
+- Push `dev` and `pre-prod` to the GitLab remote using glab CLI as
+  `bitzzdev` with identity `bitzzdev <bitzzdev@gmail.com>`:
+  - `gitlab.com/bitzzdev/<repo>`
+- No CI/CD auto-promotion is used. GitHub Actions runs on `dev` for
+  validation only; promotions are performed directly with gh/glab CLI.
 - Promotion `pre-prod` -> `prod` requires explicit human verification and is
   never triggered by CI/CD.
