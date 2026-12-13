@@ -6,24 +6,14 @@ DRY_RUN=0
 MODE="skills"
 WORKSPACE=""
 MANAGE_ACTION=""
-INSTALL_OPENCODE_PLUGIN=0
 INSTALL_PROMPT_HOOKS=0
 PERSONAL=0
-INSTALL_MCP=0
 INSTALL_SHELL=0
 
 while (($#)); do
   case "$1" in
     --prompt-hooks)
       INSTALL_PROMPT_HOOKS=1
-      shift
-      ;;
-    --opencode-plugin)
-      INSTALL_OPENCODE_PLUGIN=1
-      shift
-      ;;
-    --mcp)
-      INSTALL_MCP=1
       shift
       ;;
     --shell)
@@ -47,9 +37,7 @@ while (($#)); do
     --everything)
       MODE="all"
       PERSONAL=1
-      INSTALL_MCP=1
       INSTALL_SHELL=1
-      INSTALL_OPENCODE_PLUGIN=1
       INSTALL_PROMPT_HOOKS=1
       shift
       if (($#)) && [[ "$1" != --* ]]; then WORKSPACE="$1"; shift; else WORKSPACE="$PWD"; fi
@@ -73,14 +61,14 @@ while (($#)); do
       fi
       ;;
     *)
-      printf 'Usage: ./install.sh [--dry-run] [--opencode-plugin] [--prompt-hooks] [--mcp] [--shell] [--personal] [--everything] [--workspace [PATH] | --all [PATH] | --list-workspaces | --forget-workspace PATH]\n' >&2
+      printf 'Usage: ./install.sh [--dry-run] [--prompt-hooks] [--shell] [--personal] [--everything] [--workspace [PATH] | --all [PATH] | --list-workspaces | --forget-workspace PATH]\n' >&2
       exit 2
       ;;
   esac
 done
 
-if [[ "$MODE" == "manage" ]] && ((INSTALL_OPENCODE_PLUGIN || INSTALL_PROMPT_HOOKS || INSTALL_MCP || INSTALL_SHELL)); then
-  echo "Plugin, prompt hook, MCP and shell installation cannot be combined with workspace registry management commands" >&2
+if [[ "$MODE" == "manage" ]] && ((INSTALL_PROMPT_HOOKS || INSTALL_SHELL)); then
+  echo "Prompt hook and shell installation cannot be combined with workspace registry management commands" >&2
   exit 2
 fi
 
@@ -101,22 +89,10 @@ fi
 if ((DRY_RUN)); then python_args+=(--dry-run); fi
 python3 "$ROOT_DIR/scripts/install_agent_instructions.py" "${python_args[@]}"
 
-if ((INSTALL_OPENCODE_PLUGIN)); then
-  opencode_args=(--source "$ROOT_DIR/opencode-plugin")
-  if ((DRY_RUN)); then opencode_args+=(--dry-run); fi
-  python3 "$ROOT_DIR/scripts/install_opencode_plugin.py" "${opencode_args[@]}"
-fi
-
 if ((INSTALL_PROMPT_HOOKS)); then
   hook_args=(--source "$ROOT_DIR/agent-instructions/prompt-context.json")
   if ((DRY_RUN)); then hook_args+=(--dry-run); fi
   python3 "$ROOT_DIR/scripts/install_prompt_hooks.py" "${hook_args[@]}"
-fi
-
-if ((INSTALL_MCP)); then
-  mcp_args=(--source "$ROOT_DIR")
-  if ((DRY_RUN)); then mcp_args+=(--dry-run); fi
-  python3 "$ROOT_DIR/scripts/install_mcp.py" "${mcp_args[@]}"
 fi
 
 if ((INSTALL_SHELL)); then
