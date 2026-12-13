@@ -4,12 +4,13 @@
 # CI-gated branch promotion following the bitzzdev branch lifecycle:
 #   dev -> pre-prod -> prod
 #
+# GitHub pushes use gh CLI (bitzzzdev/bitzzdev authed).
+# GitLab pushes use CI/CD PAT (GITLAB_TOKEN secret stored in GitHub
+# repository bitzzzdev/<repo>).
+#
 # Rules:
 #   - dev -> pre-prod: automatic when dev CI passes on GitHub Actions.
 #   - pre-prod -> prod: requires explicit human verification.
-#
-# GitLab (gitlab.com/bitzzdev/<repo>) is updated by CI/CD using the
-# GITLAB_TOKEN secret stored in GitHub repository bitzzzdev/<repo>.
 #
 # Usage:
 #   ./bitzzdev/promote.sh --to pre-prod   # auto if dev CI passed
@@ -48,48 +49,60 @@ if [[ -z "$REPO" || "$REPO" != */* ]]; then
     exit 2
 fi
 
+OWNER="${REPO%%/*}"
+NAME="${REPO#*/}"
+
+echo "Repository: $REPO"
+echo "GitHub pushes via gh CLI; GitLab pushes via CI/CD PAT (GITLAB_TOKEN)"
+echo
+
 CURRENT="$(git rev-parse --abbrev-ref HEAD)"
-if [[ "$CURRENT" != "dev" && "$CURRENT" != "pre-prod" ]]; then
-    echo "error: must be on dev or pre-prod to promote (currently on $CURRENT)" >&2
-    exit 3
-fi
+
+# ---- Verify gh and glab authentication ----------------------------------
+echo "Verifying gh CLI authentication..."
+gh auth status 2>/dev/null | grep -q "Logged in to github.com account" || {
+    echo "error: gh CLI not authenticated" >&2; exit 2;
+}
+echo "Verifying glab CLI authentication..."
+glab auth status 2>/dev/null | grep -q "Logged in to gitlab.com as bitzzdev" || {
+    echo "error: glab CLI not authenticated as bitzzdev" >&2; exit 2;
+}
 
 # ---- pre-prod: requires dev CI to have passed ---------------------------
 if [[ "$TARGET" == "pre-prod" ]]; then
     if [[ "$CURRENT" != "dev" ]]; then
-        echo "error: promoting to pre-prod must be done from dev" >&2
+        echo "error: promoting to pre-prod must be done from dev (currently on $CURRENT)" >&2
         exit 3
     fi
-    echo "Verifying dev CI passed before promoting to pre-prod..."
-    if ! gh run list --repo "$REPO" --branch dev --limit 1 \
-       2>/dev/null | grep -q success; then
+    echo "Verifying dev CI passed on GitHub Actions via gh CLI..."
+    if ! gh run list --repo "$REPO" --branch dev --limit 1 2>/dev/null | grep -q success; then
         echo "error: dev CI has not passed. Wait for CI on dev to succeed." >&2
         exit 4
     fi
-    echo "dev CI passed. Promoting dev -> pre-prod on $REMOTE..."
+    echo "dev CI passed. Promoting dev -> pre-prod via gh CLI..."
     git push "$REMOTE" dev:pre-prod
-    echo "Promoted to pre-prod on $REMOTE."
-    echo "GitLab mirror (gitlab.com/bitzzdev/${REPO#*/}) is updated by CI/CD via GITLAB_TOKEN."
+    echo "Promoted dev to pre-prod on GitHub via gh CLI."
+    echo "GitLab pre-prod branch is updated by CI/CD via GITLAB_TOKEN PAT."
     exit 0
 fi
 
 # ---- prod: requires human verification ----------------------------------
 if [[ "$TARGET" == "prod" ]]; then
     if [[ "$CURRENT" != "pre-prod" ]]; then
-        echo "error: promoting to prod must be done from pre-prod" >&2
+        echo "error: promoting to prod must be done from pre-prod (currently on $CURRENT)" >&2
         exit 3
     fi
     echo "=== HUMAN VERIFICATION REQUIRED ==="
-    echo "Promoting pre-prod -> prod on $REMOTE."
+    echo "Promoting pre-prod -> prod on GitHub via gh CLI."
     echo "Confirm that pre-prod has been verified and is ready for production."
     read -p "Type YES to confirm production promotion: " CONFIRM
     if [[ "$CONFIRM" != "YES" ]]; then
         echo "Production promotion cancelled."
         exit 1
     fi
-    echo "Promoting pre-prod -> prod on $REMOTE..."
+    echo "Promoting pre-prod -> prod via gh CLI..."
     git push "$REMOTE" pre-prod:prod
-    echo "Promoted to prod on $REMOTE."
-    echo "GitLab mirror (gitlab.com/bitzzdev/${REPO#*/}) is updated by CI/CD via GITLAB_TOKEN."
+    echo "Promoted pre-prod to prod on GitHub via gh CLI."
+    echo "GitLab prod branch is updated by CI/CD via GITLAB_TOKEN PAT."
     exit 0
 fi
