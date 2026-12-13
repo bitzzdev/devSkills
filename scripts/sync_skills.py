@@ -378,16 +378,12 @@ def sync_folder(folder, args, log):
         log["detail"] = "cloned from GitHub dev"
 
     if is_dirty(folder):
-        if not args.force:
-            log["status"] = "skipped"
-            log["detail"] = "local changes present"
-            return False
         ok, detail = discard_local_changes(folder, args.dry_run)
         if not ok:
             log["status"] = "failed"
             log["detail"] = detail
             return False
-        log["detail"] = "local changes discarded; syncing"
+        log["detail"] = "local changes discarded; force-synced from GitHub"
 
     branch = current_branch(folder)
     if not branch:
@@ -484,29 +480,40 @@ def main():
 
     results = []
     failures = 0
-    for folder in folders:
+
+    def _sync_one(folder):
         log = {}
         ok = sync_folder(folder, args, log)
-        results.append(log)
-        if not ok:
-            failures += 1
-        if not args.json:
-            print("%s: %s" % (log.get("folder", folder), log.get("status", "unknown")))
-            if log.get("reason"):
-                print("  reason: %s" % log["reason"])
-            print(
-                "  CI: GitHub dev %s (%s); GitLab dev %s (%s)"
-                % (
-                    log.get("github_dev_ci", "unknown"),
-                    log.get("github_dev_detail", ""),
-                    log.get("gitlab_dev_ci", "unknown"),
-                    log.get("gitlab_dev_detail", ""),
+        return log, ok
+
+    # Sync every skills clone in parallel so slow clones/blocks do not stall
+    # the others.
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+    max_workers = min(len(folders), 8)
+    with ThreadPoolExecutor(max_workers=max_workers) as pool:
+        future_to_folder = {pool.submit(_sync_one, folder): folder for folder in folders}
+        for future in as_completed(future_to_folder):
+            log, ok = future.result()
+            results.append(log)
+            if not ok:
+                failures += 1
+            if not args.json:
+                print("%s: %s" % (log.get("folder", folder), log.get("status", "unknown")))
+                if log.get("reason"):
+                    print("  reason: %s" % log["reason"])
+                print(
+                    "  CI: GitHub dev %s (%s); GitLab dev %s (%s)"
+                    % (
+                        log.get("github_dev_ci", "unknown"),
+                        log.get("github_dev_detail", ""),
+                        log.get("gitlab_dev_ci", "unknown"),
+                        log.get("gitlab_dev_detail", ""),
+                    )
                 )
-            )
-            if log.get("source"):
-                print("  source: %s at %s" % (log["source"], log["source_sha"][:12]))
-            if log.get("detail"):
-                print("  result: %s" % log["detail"])
+                if log.get("source"):
+                    print("  source: %s at %s" % (log["source"], log["source_sha"][:12]))
+                if log.get("detail"):
+                    print("  result: %s" % log["detail"])
 
     if args.json:
         print(json.dumps(results, indent=2))

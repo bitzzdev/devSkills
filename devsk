@@ -4,7 +4,8 @@
 # Usage:
 #   devsk init [PATH]     initialize PATH (default: current directory) as a
 #                         skills workspace: installs every skill (including
-#                         shared agent rules, shell helpers, and prompt hooks.
+#                         shared agent rules, shell helpers, and prompt hooks,
+#                         then syncs every skills clone from GitHub dev.
 #
 # The skills checkout used by devsk lives at DEVSK_REPO (default
 # ~/.local/share/devsk/skills). Seed it once from a skills repository checkout
@@ -26,6 +27,8 @@ Usage: $SELF_NAME init [PATH] [--repo PATH] [--dry-run]
 init   Install every skill (standard and personal), shared rules, shell helpers
        and prompt hooks into PATH (default: current directory). The current
        directory becomes a registered workspace.
+       After installation, every skills clone (e.g. ~/.agents/skills,
+       ~/.claude/skills) is synchronized from GitHub dev via sync_skills.py.
 seed   Copy the skills repository from the current directory (or PATH) into
        DEVSK_REPO so devsk can run from any workspace without the skills
        checkout being present.
@@ -100,6 +103,18 @@ run_install() {
   (cd "$repo" && bash ./install.sh "${args[@]}")
 }
 
+sync_skills() {
+  local repo="$1" dry_run="$2"
+  if [[ ! -f "$repo/scripts/sync_skills.py" ]]; then
+    echo "error: sync_skills.py not found in $repo" >&2
+    return 1
+  fi
+  local args=(--all)
+  if [[ "$dry_run" == "1" ]]; then args+=(--dry-run); fi
+  echo "Syncing skills clones from GitHub dev..."
+  python3 "$repo/scripts/sync_skills.py" "${args[@]}"
+}
+
 dry_run=0
 workspace=""
 repo_override=""
@@ -135,6 +150,7 @@ case "$cmd" in
     fi
     mkdir -p "$workspace"
     run_install "$repo" "$workspace" "$dry_run"
+    sync_skills "$repo" "$dry_run"
     ;;
   seed)
     source="${1:-$PWD}"
