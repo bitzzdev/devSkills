@@ -47,8 +47,9 @@ It:
 2. Verifies gh CLI is authenticated as `bitzzzdev` or `bitzzdev`.
 3. Verifies glab CLI is authenticated as `bitzzdev`.
 4. Verifies the working branch is `dev`.
-5. Pushes `dev` to GitHub using gh-authenticated git transport
-   (`github.com/bitzzzdev/<repo>` or `github.com/bitzzdev/<repo>`).
+5. Pushes `dev` to GitHub using gh-authenticated git transport to each
+   GitHub remote where write access exists (`github.com/bitzzzdev/<repo>`
+   and/or `github.com/bitzzdev/<repo>`).
 6. Reports that GitLab `gitlab.com/bitzzdev/<repo>` is updated by CI/CD via
    the `GITLAB_TOKEN` PAT, never by local `git push`.
 
@@ -69,13 +70,16 @@ Every project/repo maintains three branches:
 
 | Branch | Purpose | Promotion rule |
 | --- | --- | --- |
-| `dev` | Development | All work lands here first. Push via gh CLI to GitHub; GitLab via CI/CD PAT. |
+| `dev` | Development | All work lands here first. Push via gh CLI to each GitHub remote with
+   write access (bitzzzdev and/or bitzzdev); GitLab via CI/CD PAT. |
 | `pre-prod` | Release candidate | Auto-promoted from dev when dev CI passes on GitHub Actions. Push via gh CLI; GitLab via CI/CD PAT. |
 | `prod` | Production | Requires explicit human verification after pre-prod is verified. Push via gh CLI; GitLab via CI/CD PAT. |
 
-Push order: `dev` first. Watch CI on dev. When dev CI passes, the change is
-promoted to `pre-prod` on all remotes. Promotion `pre-prod` -> `prod`
-requires explicit human verification and is never automatic.
+Push order: `dev` first. Push `dev` to each GitHub remote with write
+access (bitzzzdev and/or bitzzdev). Watch CI on dev. When dev CI passes,
+the change is promoted to `pre-prod` on all remotes. Promotion
+`pre-prod` -> `prod` requires explicit human verification and is never
+automatic.
 
 ## Find and verify mirrors
 
@@ -128,7 +132,8 @@ access is restored. Keep credential values out of output and files.
 
 ## CI/CD and GitLab mirror
 
-- Push `dev` to GitHub first using gh CLI. GitHub Actions runs on `dev`.
+- Push `dev` to each GitHub remote with write access first using gh CLI
+  (bitzzzdev and/or bitzzdev). GitHub Actions runs on `dev`.
 - When dev CI passes, CI/CD auto-promotes `dev` -> `pre-prod` on all remotes
   using the `GITLAB_TOKEN` PAT for GitLab.
 - Promotion `pre-prod` -> `prod` requires explicit human verification and is
