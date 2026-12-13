@@ -46,10 +46,10 @@ It:
 1. Sets the commit identity to `bitzzdev <bitzzdev@gmail.com>`.
 2. Verifies gh CLI is authenticated as `bitzzzdev` or `bitzzdev`.
 3. Verifies glab CLI is authenticated as `bitzzdev`.
-4. Verifies the working branch is `dev`.
-5. Pushes `dev` to GitHub using gh-authenticated git transport to each
-   GitHub remote where write access exists (`github.com/bitzzzdev/<repo>`
-   and/or `github.com/bitzzdev/<repo>`).
+4. Verifies the working branch is `dev` or `pre-prod`.
+5. Pushes `dev` and `pre-prod` to GitHub using gh-authenticated git transport
+   to each GitHub remote where write access exists
+   (`github.com/bitzzzdev/<repo>` and/or `github.com/bitzzdev/<repo>`).
 6. Reports that GitLab `gitlab.com/bitzzdev/<repo>` is updated by CI/CD via
    the `GITLAB_TOKEN` PAT, never by local `git push`.
 
@@ -72,14 +72,15 @@ Every project/repo maintains three branches:
 | --- | --- | --- |
 | `dev` | Development | All work lands here first. Push via gh CLI to each GitHub remote with
    write access (bitzzzdev and/or bitzzdev); GitLab via CI/CD PAT. |
-| `pre-prod` | Release candidate | Auto-promoted from dev when dev CI passes on GitHub Actions. Push via gh CLI; GitLab via CI/CD PAT. |
+| `pre-prod` | Release candidate | Auto-promoted from dev when dev CI passes on GitHub Actions. Push via gh
+   CLI to each GitHub remote with write access; GitLab via CI/CD PAT. |
 | `prod` | Production | Requires explicit human verification after pre-prod is verified. Push via gh CLI; GitLab via CI/CD PAT. |
 
-Push order: `dev` first. Push `dev` to each GitHub remote with write
-access (bitzzzdev and/or bitzzdev). Watch CI on dev. When dev CI passes,
-the change is promoted to `pre-prod` on all remotes. Promotion
-`pre-prod` -> `prod` requires explicit human verification and is never
-automatic.
+Push order: `dev` first, then `pre-prod`. Push `dev` and `pre-prod` to
+each GitHub remote with write access (bitzzzdev and/or bitzzdev); GitLab
+via CI/CD PAT. Watch CI on dev. When dev CI passes, the change is
+promoted to `pre-prod` on all remotes. Promotion `pre-prod` -> `prod`
+requires explicit human verification and is never automatic.
 
 ## Find and verify mirrors
 
@@ -128,12 +129,15 @@ project through matching owner, slug, and repository metadata.
 
 ## Push and verify
 
-Once a development push is authorized, push the same local commit to the same
-development branch on each confirmed mirror with write access. Check the
-actual Git transport first. Fetch or query each target ref and verify that the
-new commit can fast-forward its existing tip. For divergence, preserve both
-histories and reconcile on the development branch before retrying. Avoid force
-pushes, ref deletions, and pushing all branches or tags.
+Once a push is authorized, push the same local commit to the same branch on
+each confirmed mirror with write access. Every local branch (`dev`,
+`pre-prod`, `prod`, `main`) is pushed to every remote
+(`github.com/bitzzzdev/<repo>`, `github.com/bitzzdev/<repo>`,
+`gitlab.com/bitzzdev/<repo>`) so all branches stay in sync on all remotes.
+Check the actual Git transport first. Fetch or query each target ref and
+verify that the new commit can fast-forward its existing tip. For divergence,
+preserve both histories and reconcile on the development branch before
+retrying. Avoid force pushes, ref deletions, and pushing unrelated tags.
 
 Use an explicit refspec such as
 `git push REMOTE SHA:refs/heads/BRANCH`. Do not create duplicate repositories
@@ -151,8 +155,8 @@ access is restored. Keep credential values out of output and files.
 
 ## CI/CD and GitLab mirror
 
-- Push `dev` to each GitHub remote with write access first using gh CLI
-  (bitzzzdev and/or bitzzdev). GitHub Actions runs on `dev`.
+- Push `dev` and `pre-prod` to each GitHub remote with write access first
+  using gh CLI (bitzzzdev and/or bitzzdev). GitHub Actions runs on `dev`.
 - When dev CI passes, CI/CD auto-promotes `dev` -> `pre-prod` on all remotes
   using the `GITLAB_TOKEN` PAT for GitLab.
 - Promotion `pre-prod` -> `prod` requires explicit human verification and is
