@@ -109,9 +109,6 @@ if ((INSTALL_LAUNCHER)); then
   elif [[ ! -e "$WORKSPACE/.aider.conf.yml" && ! -L "$WORKSPACE/.aider.conf.yml" ]]; then
     (set -o noclobber; printf 'read:\n  - AGENTS.md\n' > "$WORKSPACE/.aider.conf.yml")
   fi
-  launcher_args=()
-  if ((DRY_RUN)); then launcher_args+=(--dry-run); fi
-  bash "$ROOT_DIR/devsk" "${launcher_args[@]}" install-command
 fi
 
 if [[ "$MODE" == "workspace" ]]; then
@@ -139,6 +136,68 @@ sys.exit(1)
 PYEOF
 }
 
+# Match common HTTPS and SSH spellings of the same GitHub or GitLab origin.
+origin_key() {
+  local origin
+  origin=$(git -C "$1" remote get-url origin 2>/dev/null) || return
+  origin="${origin%/}"
+  case "$origin" in
+    https://github.com/*|https://gitlab.com/*) origin="${origin#https://}" ;;
+    ssh://git@github.com/*|ssh://git@gitlab.com/*) origin="${origin#ssh://git@}" ;;
+    git@github.com:*|git@gitlab.com:*) origin="${origin#git@}"; origin="${origin/:/\/}" ;;
+  esac
+  printf '%s\n' "${origin%.git}"
+}
+
+refresh_existing_checkout() {
+  local target="$1" target_branch target_upstream target_head status
+  if [[ "$target" -ef "$ROOT_DIR" ]]; then
+    return
+  fi
+  if [[ -z "$source_origin" || "$source_ref" == refs/heads/ || "$source_origin" != "$(origin_key "$target" || :)" ]]; then
+    printf 'Keeping independent Git skills checkout at %s.\n' "$target"
+    return
+  fi
+  target_branch=$(git -C "$target" symbolic-ref --quiet --short HEAD || :)
+  target_upstream=$(git -C "$target" config --get "branch.$target_branch.merge" || :)
+  if [[ "$source_ref" != "${target_upstream:-refs/heads/$target_branch}" || -z "$target_branch" ]]; then
+    printf 'Keeping the existing branch in %s.\n' "$target"
+    return
+  fi
+  status=$(git -C "$target" status --porcelain)
+  if [[ -n "$status" ]]; then
+    printf 'Keeping local edits in %s.\n' "$target"
+    return
+  fi
+  target_head=$(git -C "$target" rev-parse --verify HEAD)
+  if [[ "$target_head" == "$source_tip" ]]; then
+    printf 'Skills checkout %s already at %s.\n' "$target" "$source_tip"
+    return
+  fi
+  if ((DRY_RUN)); then
+    printf 'Would fast-forward %s from the local skills checkout when possible.\n' "$target"
+    return
+  fi
+  git -C "$target" fetch --no-tags --no-write-fetch-head "$ROOT_DIR" "$source_tip"
+  if git -C "$target" merge-base --is-ancestor "$target_head" "$source_tip"; then
+    git -C "$target" merge --ff-only "$source_tip"
+    printf 'Updated %s from the local skills checkout to %s.\n' "$target" "$source_tip"
+  else
+    printf 'Keeping local history in %s.\n' "$target"
+  fi
+}
+
+source_origin=""
+source_ref=""
+source_tip=""
+if [[ -e "$ROOT_DIR/.git" ]]; then
+  source_origin=$(origin_key "$ROOT_DIR" || :)
+  source_branch=$(git -C "$ROOT_DIR" symbolic-ref --quiet --short HEAD || :)
+  source_ref=$(git -C "$ROOT_DIR" config --get "branch.$source_branch.merge" || :)
+  source_ref="${source_ref:-refs/heads/$source_branch}"
+  source_tip=$(git -C "$ROOT_DIR" rev-parse --verify HEAD)
+fi
+
 shopt -s nullglob
 copied=0
 replaced=0
@@ -157,10 +216,17 @@ targets=(
   "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills"
   "$HOME/.kiro/skills"
   "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/skills"
+  "$HOME/.cursor/skills"
+  "$HOME/.github/skills"
+  "$HOME/.gemini/skills"
+  "$HOME/.gemini/antigravity-cli/skills"
+  "$HOME/.gemini/config/skills"
+  "$HOME/.copilot/skills"
+  "$HOME/.windsurf/skills"
 )
 for target in "${targets[@]}"; do
   if [[ -e "$target/.git" ]]; then
-    printf 'Using existing Git skills checkout at %s.\n' "$target"
+    refresh_existing_checkout "$target"
     continue
   fi
   if ((DRY_RUN)); then printf 'Target: %s\n' "$target"; else mkdir -p "$target"; fi

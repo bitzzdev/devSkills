@@ -202,4 +202,41 @@ done
 [[ "$reminder" == *"Skill recall is due"* ]] || fail "background timer did not fire"
 [[ -z "$("${timer_env[@]}" "$ROOT_DIR/devsk" --repo "$ROOT_DIR" timer check "$timer")" ]] || fail "stopped timer still pending"
 
+# The existing client clones share the source origin and refresh over local Git.
+holder="$TMP/current skills checkout"
+legacy_home="$TMP/legacy-home"
+legacy_origin="$TMP/legacy-upstream.git"
+git init -q --bare "$legacy_origin"
+git clone -q --no-hardlinks "$ROOT_DIR" "$holder"
+git -C "$holder" checkout -q -B dev
+git -C "$holder" remote set-url origin "$legacy_origin"
+git -C "$holder" config branch.dev.remote origin
+git -C "$holder" config branch.dev.merge refs/heads/dev
+mkdir -p "$legacy_home/.cursor" "$legacy_home/.github"
+git clone -q --no-hardlinks "$holder" "$legacy_home/.cursor/skills"
+git clone -q --no-hardlinks "$holder" "$legacy_home/.github/skills"
+git -C "$legacy_home/.cursor/skills" remote set-url origin "$legacy_origin"
+git -C "$legacy_home/.github/skills" remote set-url origin "$legacy_origin"
+printf 'local changes\n' > "$legacy_home/.github/skills/local-note"
+printf 'from holder\n' > "$holder/bitzzdev/source-marker"
+git -C "$holder" add bitzzdev/source-marker
+git -C "$holder" -c user.name=Test -c user.email=test@example.com commit -qm 'Local holder update'
+legacy_env=(env "HOME=$legacy_home" "XDG_CONFIG_HOME=$legacy_home/.config" "XDG_DATA_HOME=$legacy_home/.local/share")
+"${legacy_env[@]}" "$holder/install.sh" --personal >/dev/null
+[[ "$(cat "$legacy_home/.cursor/skills/bitzzdev/source-marker")" == 'from holder' ]] || fail "existing Cursor checkout did not refresh"
+[[ "$(git -C "$legacy_home/.cursor/skills" remote get-url origin)" == "$legacy_origin" ]] || fail "Cursor origin changed"
+[[ -f "$legacy_home/.github/skills/local-note" && ! -e "$legacy_home/.github/skills/bitzzdev/source-marker" ]] || fail "dirty client checkout changed"
+[[ "$(cat "$legacy_home/.agents/skills/bitzzdev/source-marker")" == 'from holder' ]] || fail "plain skill folder did not copy updated files"
+
+launcher_dir="$TMP/launcher"
+mkdir -p "$launcher_dir"
+cat > "$launcher_dir/devsk" <<'STUB'
+#!/usr/bin/env bash
+printf '%s\n' "$*"
+STUB
+chmod +x "$launcher_dir/devsk"
+source "$ROOT_DIR/shell/shared/agent-skills.sh"
+[[ "$(DEVSK_BIN_DIR="$launcher_dir" pull_agent_skills --dry-run)" == "update --dry-run" ]] || fail "shell helper bypassed devsk"
+[[ "$(DEVSK_BIN_DIR="$launcher_dir" clone_agent_skills)" == "update" ]] || fail "legacy clone helper bypassed devsk"
+
 echo "all installer tests passed (${#all_skills[@]} skills, ${#personal_skills[@]} personal)"

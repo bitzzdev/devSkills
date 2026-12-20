@@ -127,13 +127,24 @@ in `~/.local/bin`. Add the launcher directory to `PATH` if needed. Use
 `devsk init` fetches once from the selected checkout's own `origin`.
 It fast-forwards the current branch when possible, then copies skills from
 that checkout to the client directories. A checkout with local edits keeps
-those edits and supplies its current files. Existing Git-backed skill
-directories stay intact. `devsk fetch` updates just the selected checkout.
+those edits and supplies its current files. Existing skill clones that share the same origin and branch fast-forward
+from the local checkout. Independent, dirty, and divergent clones keep
+their local files. `devsk fetch` updates just the selected checkout.
 `devsk update` also refreshes skill copies and registered workspace rules.
 `--dry-run` previews those steps without fetching.
 
 For a seed created by an older version as a plain copy, rerun `./devsk seed`
 from the current Git checkout to point the launcher at it.
+
+If you see per-folder output such as `source: origin/dev at ...`, refresh
+the launcher and shell helpers from the current checkout:
+
+```bash
+./devsk --repo "$PWD" update
+```
+
+Start a new shell before using the refreshed `skill -p` or `skill-pull`
+helper.
 
 `devsk init` registers the workspace, installs every skill including
 `bitzzdev`, and adds project instructions, shell helpers, the skill-recall

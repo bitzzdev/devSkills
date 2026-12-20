@@ -228,7 +228,7 @@ case "$cmd" in
       workspace="$(python3 -c 'from pathlib import Path; import sys; print(Path(sys.argv[1]).expanduser().absolute())' "$workspace")"
       run_install "$repo" "$workspace" "$dry_run"
     elif [[ "$cmd" == update ]]; then
-      update_args=(--personal --prompt-hooks)
+      update_args=(--personal --prompt-hooks --shell)
       if ((dry_run)); then update_args+=(--dry-run); fi
       bash "$repo/install.sh" "${update_args[@]}"
     fi

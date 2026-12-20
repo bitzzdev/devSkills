@@ -70,7 +70,9 @@ append_rc_block() {
     echo "updated $rc_file"
 }
 
-copy_file "$REPO_ROOT/scripts/sync_skills.py" "$DATA_DIR/sync_skills.py"
+launcher_args=()
+if ((DRY_RUN)); then launcher_args+=(--dry-run); fi
+bash "$REPO_ROOT/devsk" "${launcher_args[@]}" install-command
 copy_file "$REPO_ROOT/shell/shared/agent-skills.sh" "$DATA_DIR/agent-skills.sh"
 copy_file "$REPO_ROOT/shell/bash/agent-skills.sh" "$DATA_DIR/bash/agent-skills.sh"
 copy_file "$REPO_ROOT/shell/zsh/agent-skills.zsh" "$DATA_DIR/zsh/agent-skills.zsh"
