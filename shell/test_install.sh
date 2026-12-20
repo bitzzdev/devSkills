@@ -182,6 +182,10 @@ mkdir -p "$devsk_project"
 [[ -f "$devsk_project/CLAUDE.md" && -f "$devsk_project/.aider.conf.yml" ]] || fail "workspace rules missing"
 [[ -f "$devsk_home/.agents/skills/bitzzdev/SKILL.md" ]] || fail "personal skill missing"
 [[ -x "$devsk_home/.local/bin/devsk" ]] || fail "devsk executable missing"
+mkdir -p "$devsk_home/.local/share/devsk/skills"
+printf 'exit 99\n' > "$devsk_home/.local/share/devsk/skills/install.sh"
+(cd "$devsk_project" && "${devsk_env[@]}" "$devsk_home/.local/bin/devsk" init --dry-run) >/dev/null
+
 
 timer="devsk-ci-$$"
 timer_dir="$TMP/timer"

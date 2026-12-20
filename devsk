@@ -14,7 +14,8 @@ set -euo pipefail
 SELF_NAME="devsk"
 DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 DEVSK_HOME="${DATA_HOME}/devsk"
-DEVSK_REPO="${DEVSK_REPO:-${DEVSK_HOME}/skills}"
+DEVSK_REPO_CONFIG="${DEVSK_REPO:-}"
+DEVSK_REPO="${DEVSK_REPO_CONFIG:-${DEVSK_HOME}/skills}"
 DEVSK_BIN_DIR="${DEVSK_BIN_DIR:-$HOME/.local/bin}"
 SELF_DIR="$(cd -P "$(dirname "$0")" && pwd)"
 
@@ -59,16 +60,17 @@ resolve_repo() {
     echo "$DEVSK_REPO_OVERRIDE"
     return
   fi
-  if [[ -n "${DEVSK_REPO:-}" && -f "${DEVSK_REPO}/install.sh" ]]; then
-    echo "${DEVSK_REPO}"
-    return
-  fi
-  if [[ -f "${DEVSK_HOME}/skills/install.sh" ]]; then
-    echo "${DEVSK_HOME}/skills"
+  if [[ -n "$DEVSK_REPO_CONFIG" ]]; then
+    [[ -f "$DEVSK_REPO_CONFIG/install.sh" ]] || return 0
+    echo "$DEVSK_REPO_CONFIG"
     return
   fi
   if [[ -f "$SELF_DIR/install.sh" ]]; then
     echo "$SELF_DIR"
+    return
+  fi
+  if [[ -f "$DEVSK_REPO/install.sh" ]]; then
+    echo "$DEVSK_REPO"
     return
   fi
   echo ""
