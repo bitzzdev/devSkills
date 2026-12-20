@@ -2,10 +2,8 @@
 # devsk - shared skills workspace initializer.
 #
 # Usage:
-#   devsk init [PATH]     initialize PATH (default: current directory) as a
-#                         skills workspace: installs every skill (including
-#                         shared agent rules, shell helpers, and prompt hooks,
-#                         then syncs every skills clone from GitHub dev.
+#   devsk init [PATH]     register the workspace and install the shared skills, rules,
+#                         shell helpers, prompt hooks, and skill-recall timer.
 #
 # The skills checkout used by devsk lives at DEVSK_REPO (default
 # ~/.local/share/devsk/skills). Seed it once from a skills repository checkout
@@ -17,18 +15,18 @@ SELF_NAME="devsk"
 DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 DEVSK_HOME="${DATA_HOME}/devsk"
 DEVSK_REPO="${DEVSK_REPO:-${DEVSK_HOME}/skills}"
-DEVSK_BIN_DIR="${DATA_HOME}/bin"
+DEVSK_BIN_DIR="${DEVSK_BIN_DIR:-$HOME/.local/bin}"
+SELF_DIR="$(cd -P "$(dirname "$0")" && pwd)"
 
 usage() {
   cat <<EOF
 Usage: $SELF_NAME init [PATH] [--repo PATH] [--dry-run]
+       $SELF_NAME timer start|check|stop SESSION
        $SELF_NAME seed [PATH]
        $SELF_NAME --repo PATH init [WORKSPACE]
-init   Install every skill (standard and personal), shared rules, shell helpers
-       and prompt hooks into PATH (default: current directory). The current
-       directory becomes a registered workspace.
-       After installation, every skills clone (e.g. ~/.agents/skills,
-       ~/.claude/skills) is synchronized from GitHub dev via sync_skills.py.
+init   Install every skill (standard and personal), shared rules, shell helpers,
+       timer and prompt hooks into PATH (default: current directory).
+       The directory becomes a registered workspace.
 seed   Copy the skills repository from the current directory (or PATH) into
        DEVSK_REPO so devsk can run from any workspace without the skills
        checkout being present.
@@ -57,7 +55,8 @@ EOF
 # Priority: explicit --repo, DEVSK_REPO, then DEVSK_HOME/skills.
 resolve_repo() {
   if [[ -n "${DEVSK_REPO_OVERRIDE:-}" ]]; then
-    echo "${DEVSK_REPO_OVERRIDE}"
+    [[ -f "$DEVSK_REPO_OVERRIDE/install.sh" ]] || return 0
+    echo "$DEVSK_REPO_OVERRIDE"
     return
   fi
   if [[ -n "${DEVSK_REPO:-}" && -f "${DEVSK_REPO}/install.sh" ]]; then
@@ -66,6 +65,10 @@ resolve_repo() {
   fi
   if [[ -f "${DEVSK_HOME}/skills/install.sh" ]]; then
     echo "${DEVSK_HOME}/skills"
+    return
+  fi
+  if [[ -f "$SELF_DIR/install.sh" ]]; then
+    echo "$SELF_DIR"
     return
   fi
   echo ""
@@ -93,26 +96,31 @@ copy_skills_repo() {
 
 run_install() {
   local repo="$1" workspace="$2" dry_run="$3"
-  # --everything includes MCP server and OpenCode plugin; we exclude those.
-  # Use individual flags: --all (workspace rules), --personal (personal skills),
-  # --shell (shell helpers), --prompt-hooks (prompt hooks).
-  local args=(--all)
-  if [[ -n "$workspace" ]]; then args+=("$workspace"); fi
-  args+=(--personal --shell --prompt-hooks)
+  local args=(--everything "$workspace")
   if [[ "$dry_run" == "1" ]]; then args+=(--dry-run); fi
-  (cd "$repo" && bash ./install.sh "${args[@]}")
+  bash "$repo/install.sh" "${args[@]}"
 }
 
-sync_skills() {
-  local repo="$1" dry_run="$2"
-  if [[ ! -f "$repo/scripts/sync_skills.py" ]]; then
-    echo "error: sync_skills.py not found in $repo" >&2
+install_command() {
+  local repo="$1" destination="$DEVSK_BIN_DIR/devsk" staged
+  if ((dry_run)); then
+    printf 'Would install devsk at %s\n' "$destination"
+    return
+  fi
+  if [[ -L "$destination" ]] || { [[ -e "$destination" ]] && ! grep -Fxq '# Managed by devsk' "$destination"; }; then
+    echo "Existing executable is unmanaged: $destination" >&2
     return 1
   fi
-  local args=(--all)
-  if [[ "$dry_run" == "1" ]]; then args+=(--dry-run); fi
-  echo "Syncing skills clones from GitHub dev..."
-  python3 "$repo/scripts/sync_skills.py" "${args[@]}"
+  repo="$(cd -P "$repo" && pwd)"
+  mkdir -p "$DEVSK_BIN_DIR"
+  staged=$(mktemp "$DEVSK_BIN_DIR/.devsk.XXXXXX")
+  {
+    printf '#!/usr/bin/env bash\n# Managed by devsk\n'
+    printf 'exec %q "$@"\n' "$repo/devsk"
+  } > "$staged"
+  chmod 755 "$staged"
+  mv -f -- "$staged" "$destination"
+  printf 'Installed %s\n' "$destination"
 }
 
 dry_run=0
@@ -123,7 +131,7 @@ repo_override=""
 remaining=()
 while (($#)); do
   case "$1" in
-    --repo) repo_override="$2"; shift 2 ;;
+    --repo) repo_override="${2:?Expected a checkout path after --repo}"; shift 2 ;;
     --dry-run) dry_run=1; shift ;;
     -h|--help) usage; exit 0 ;;
     --) shift; remaining+=("$@"); break ;;
@@ -148,22 +156,31 @@ case "$cmd" in
       echo "  devsk init" >&2
       exit 1
     fi
-    mkdir -p "$workspace"
+    workspace="$(python3 -c 'from pathlib import Path; import sys; print(Path(sys.argv[1]).expanduser().absolute())' "$workspace")"
     run_install "$repo" "$workspace" "$dry_run"
-    sync_skills "$repo" "$dry_run"
     ;;
   seed)
     source="${1:-$PWD}"
     DEVSK_REPO_OVERRIDE="$repo_override"
-    repo="$(resolve_repo)"
     target="${DEVSK_REPO_OVERRIDE:-$DEVSK_REPO}"
-    # If no repo is already resolvable, seed from the source directory.
-    if [[ -z "$repo" || "$target" == "$DEVSK_REPO" && ! -f "$target/install.sh" ]]; then
-      copy_skills_repo "$source" "$target"
-    else
-      echo "skills repository already present at $repo" >&2
-      exit 0
+    if [[ ! -f "$target/install.sh" ]]; then
+      if ((dry_run)); then
+        printf 'Would seed skills repository at %s\n' "$target"
+      else
+        copy_skills_repo "$source" "$target"
+      fi
     fi
+    install_command "$target"
+    ;;
+  timer)
+    if ((dry_run)); then echo "Timer commands do not accept --dry-run." >&2; exit 2; fi
+    DEVSK_REPO_OVERRIDE="$repo_override"
+    repo="$(resolve_repo)"
+    [[ -n "$repo" ]] || { echo "No devsk checkout found." >&2; exit 1; }
+    exec python3 "$repo/scripts/skill_recall_timer.py" "$@"
+    ;;
+  install-command)
+    install_command "$SELF_DIR"
     ;;
   *)
     usage

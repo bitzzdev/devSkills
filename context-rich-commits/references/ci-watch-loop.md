@@ -41,7 +41,7 @@ Use this after every push that can trigger CI/CD. A successful push is not a suc
 ## Authoritative CI for the shared skills repository
 
 For this repository, use GitHub Actions in
-`https://github.com/bitzzzdev/skills` as the authoritative CI system.
+`https://github.com/bitzzdev/devSkills` as the authoritative CI system.
 
 - After every push to GitHub `dev`, locate the GitHub Actions run for the exact
   pushed SHA. Inspect the run, every required job, and failed job logs.

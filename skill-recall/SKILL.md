@@ -41,31 +41,22 @@ Re-read the state file, and the SKILL.md of any skill you are about to rely on, 
 - Before committing, pushing, or declaring the work done
 - Before promoting a branch to production: re-read deploy-checklist and confirm every item has evidence for the exact commit
 - After a context compaction, a resume, or a model or harness switch
-- Whenever the `due` marker described below exists
+- Whenever the timer reports a reminder
 
 After re-reading, state in one line which skills are in force and carry on. If a skill was missed earlier, repair the work now instead of continuing.
 
-## 3. Background timer (optional, where the harness can run background shell jobs)
+## 3. Background timer
 
-A timer drops a `due` marker so the agent knows a reminder is overdue. Start it once per session, record its PID, and stop it when the task ends. Keep the interval at five minutes or longer so it does not become noise.
+Start one timer after routing a substantive request with
+`devsk timer start SESSION`. Use the host session ID displayed by the
+Codex or Claude Code prompt hook, or choose a unique ID for this session.
+The timer runs in the background and flags a reminder every five minutes.
 
-Bash:
-
-```bash
-d="${TMPDIR:-/tmp}/skill-recall"; mkdir -p "$d"; f="$d/<project>-<session>"
-( while [ -f "$f.run" ]; do sleep 300; : > "$f.due"; done ) >/dev/null 2>&1 &
-echo $! > "$f.pid"; : > "$f.run"
-```
-
-Fish:
-
-```fish
-set d (set -q TMPDIR; and echo $TMPDIR; or echo /tmp)/skill-recall; mkdir -p $d; set f $d/<project>-<session>
-fish -c 'while test -f '$f'.run; sleep 300; touch '$f'.due; end' >/dev/null 2>&1 &
-echo $last_pid > $f.pid; touch $f.run
-```
-
-At a checkpoint, if `<f>.due` exists, re-read the state file and delete the marker. At task end, delete `<f>.run` and the pid file, and confirm the loop has exited. Local scheduling tools that only live inside the session vanish when it ends, so treat them as session-scoped helpers.
+Run `devsk timer check SESSION` at each checkpoint in section 2. If it
+prints a reminder, reread the saved routing decision and skill files.
+Run `devsk timer stop SESSION` when the task ends. Timers with no activity
+expire after twelve hours. In clients without a background shell, follow
+the checkpoint rule directly.
 
 ## 4. Watcher subagent (optional, where subagents or messaging exist)
 

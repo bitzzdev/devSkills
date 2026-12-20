@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Installed workspace rules, the personal skill, prompt hooks, and the background recall timer through `devsk init`.
+- Scoped managed pushes to the `bitzzdev` organization on GitHub and group on GitLab. devSkills publishes only to GitHub.
+
+
 ### Added
 - Added a local MCP server with shared rules, a skill catalog, skill references, and an apply_skills prompt.
 - Put the common rules directly in CLAUDE.md and every other client instruction template, including GitHub, GitLab, and Vercel access checks.

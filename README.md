@@ -2,8 +2,7 @@
 
 A collection of reusable skills, references, and scripts for coding agents.
 
-GitHub `bitzzzdev/skills`, branch `dev`, is the source of truth. GitLab
-`bitzzdev/skills` is a mirror.
+GitHub `bitzzdev/devSkills`, branch `dev`, is the source and publication destination.
 
 ## Default task behavior
 
@@ -81,7 +80,7 @@ The original upstream Karpathy and Ponytail source files are retained with their
 
 Clone the development branch and run the installer:
 
-    git clone --branch dev https://github.com/bitzzzdev/skills.git
+    git clone --branch dev https://github.com/bitzzdev/devSkills.git
     cd skills
     ./install.sh
 
@@ -94,7 +93,7 @@ directories. Personal skills are excluded unless `--personal` is given:
 
     ./install.sh            # standard skills only
     ./install.sh --personal # standard skills plus personal skills
-    ./install.sh --everything /path/to/project   # skills + personal + rules + MCP + shell + plugins
+    ./install.sh --everything /path/to/project   # skills + personal + rules + shell + timers
 
 On each run, it removes the existing installed copy of each repository skill
 and copies the current version again. This refreshes installed skills after a
@@ -110,104 +109,50 @@ replacements and copies.
 
 ## Install from any workspace with `devsk`
 
-The `devsk` binary initializes any directory as a skills workspace without
-running `install.sh` from the skills checkout. Seed it once from a skills
-repository checkout, then run `devsk init` from any project directory:
-
-    cd /path/to/skills && ./devsk seed
-    cd /path/to/my/project && devsk init
-
-`devsk init` installs every skill (standard and personal), the shared agent
-rules, the MCP server and per-agent client configs, the shell helpers, the
-OpenCode plugin, and the native prompt hooks into the current directory (or
-the path you pass as an argument). It also registers the directory as a
-persistent workspace so future `./install.sh` runs refresh its instructions.
-
-    devsk init               # current directory
-    devsk init /other/project
-    devsk --repo /opt/skills init ~/my-project   # custom skills checkout
-
-Seed once:
-
-    ./devsk seed             # copy this checkout to ~/.local/share/devsk/skills
-
-The skills checkout used by devsk lives at `DEVSK_REPO` (default
-`~/.local/share/devsk/skills`). Set `DEVSK_REPO` to a different checkout if
-needed. `devsk` is installed to `~/.local/bin/devsk`; add that directory to
-`PATH` if it is not already.
-
-## Install the OpenCode live-update plugin
-
-Install the OpenCode V2 skills watcher alongside the normal shared-skill installation:
-
-    ./install.sh --opencode-plugin
-
-This copies the plugin package into OpenCode's global plugin discovery
-folder, ~/.config/opencode/plugins/agent-skills-sync/, or the matching
-$XDG_CONFIG_HOME/opencode/plugins/ location. It records the absolute path
-to this skills checkout so the plugin can monitor GitHub dev without
-manually editing opencode.json or setting AGENT_SKILLS_REPO.
-
-Use ./install.sh --dry-run --opencode-plugin to preview the operation.
-Run the flag again after pulling plugin updates to refresh the installed
-package. Restart OpenCode if it does not load the new plugin automatically.
-See opencode-plugin/README.md for behavior and manual configuration details.
-
-## Rules on every prompt
-
-Workspace installation writes the same common rules directly into
-`AGENTS.md`, Claude Code's `CLAUDE.md`, and every other client instruction
-file. The common rules cover skill selection, provider access, CI, and
-mirror verification. Client-specific instructions stay in their own files.
-Claude Code loads `CLAUDE.md` as project memory.
-
-For local Codex and Claude Code on macOS or Linux, register the workspace,
-install the personal skill if desired, and enable the native prompt hooks:
-
-    ./install.sh --all /path/to/project --personal --prompt-hooks
-
-The flag adds a `UserPromptSubmit` entry to Codex's `hooks.json` and Claude
-Code's `settings.json`, preserving other settings and hooks. It respects
-`CODEX_HOME` and `CLAUDE_CONFIG_DIR`. Start a new session and review and trust
-the hook in Codex with `/hooks`. The hook reads the shared prompt context from
-this checkout, so keep the checkout at the installed path. To remove it,
-delete the entry whose command reads `agent-instructions/prompt-context.json`.
-
-OpenCode uses the same context with `--opencode-plugin`. Other clients use
-their normal workspace instruction discovery. When MCP is connected, the
-instructions and hooks ask the client to load the current rules and catalog
-before substantive work. Each client decides when to call its MCP tools.
-
-### Connect the shared skills MCP server
-
-  Run `devsk init` (or `./install.sh --mcp`) to install the MCP server and write
-  per-agent client configs for Codex, OpenCode, Claude Code, and Aider, plus
-  snippets for Kilo Code and Pi CLI. To wire it up manually instead, use `uv`:
-  
-  With `uv` installed, run these commands from the shared skills checkout.
-  Register the server once for each client you use:
-With `uv` installed, run these commands from the shared skills checkout.
-Register the server once for each client you use:
+Seed the executable from the GitHub checkout once, then run it in a project:
 
 ```bash
-repo="$(pwd -P)"
-codex mcp add shared-skills -- uv run --with-requirements "$repo/mcp-server/requirements.txt" python "$repo/mcp-server/server.py"
-claude mcp add --transport stdio --scope user shared-skills -- uv run --with-requirements "$repo/mcp-server/requirements.txt" python "$repo/mcp-server/server.py"
+git clone --branch dev https://github.com/bitzzdev/devSkills.git
+cd devSkills
+./devsk seed
+cd /path/to/project
+devsk init
 ```
 
-For other MCP clients, use a local stdio server with the same command and
-arguments. Add `--personal` after `server.py` to expose personal skills
-such as `bitzzdev` to that client. The default catalog contains standard
-skills. Verify the connection with `codex mcp list` or `claude mcp list`,
-then start a new session.
+`devsk seed` copies the checkout into `~/.local/share/devsk/skills` and
+installs the launcher in `~/.local/bin`. Add the launcher directory to
+`PATH` if needed. Use `devsk init /other/project` for a different directory,
+or `devsk --repo /path/to/checkout init` to use an existing checkout.
+`devsk init --dry-run` previews initialization.
 
-The server offers `load_task_context` for automatic routing, `read_skill`
-for a selected `SKILL.md` or its text references, and the `apply_skills`
-prompt for clients that offer a prompt picker. It reads the current checkout
-on request. Its resources are `skills://shared/rules`,
-`skills://shared/catalog`, and `skills://shared/library/{name}`. The server
-runs locally over stdio and reads instruction files. Remote access and CI
-continue to use the project's authenticated CLI or connector.
+`devsk init` registers the workspace, installs every skill including
+`bitzzdev`, and adds project instructions, shell helpers, the skill-recall
+timer, and Codex and Claude Code prompt hooks. The native instructions are
+available to Codex, OpenCode, Antigravity CLI, Kilo Code, Claude Code, Pi,
+and clients that discover `AGENTS.md`. A new Aider workspace gets a
+`.aider.conf.yml` that reads `AGENTS.md`. When a project already has an
+Aider config, keep it and pass `aider --read AGENTS.md` or add the file to
+its existing read list.
+
+## Skill reminders
+
+The Codex and Claude Code prompt hooks start a background timer for the
+current session. A due reminder is added on the next prompt. During long
+tool runs, the workspace rules tell the agent to check for it at phase
+changes and other skill-recall checkpoints. Start a new session after
+installation and review the Codex hook with `/hooks` when prompted.
+
+Other clients start and check the same timer through the workspace rules:
+
+```bash
+devsk timer start my-session
+devsk timer check my-session
+devsk timer stop my-session
+```
+
+The timer flags a reminder every five minutes and exits after twelve hours
+without a checkpoint or prompt. The agent rereads the saved routing
+decision when it receives a reminder or reaches a skill-recall checkpoint.
 
 Edit the common rules in `agent-instructions/AGENTS.md`, then run
 `python3 scripts/sync_agent_rules.py` before committing. The installer
@@ -309,27 +254,12 @@ This installs every standard skill plus bitzzdev. Personal skills are never
 installed implicitly, and the --personal flag controls installation only; it
 never changes repository visibility. No credentials, tokens, or SSH private
 keys are stored in personal skill files. The router loads `bitzzdev` for
-repository work once installed. It checks both personal namespaces for a
-verified counterpart and synchronizes the authorized development commit to
-each writable mirror. It uses the repository's own CI and branch rules.
+repository work once installed. It verifies member access and organization ownership under `bitzzdev` on GitHub and GitLab. It applies any project-specific destination limits, including GitHub-only publication for devSkills.
 
 ## Validation
 
 The GitHub Actions workflow runs skill validation, Python compilation, writing scanner tests, changed-file checks, shell syntax checks, installer tests, and sync tests on Python 3.12 and 3.15. It uses the current checkout and setup-python actions with a pinned PyYAML dependency.
 
-## OpenCode live skills update watcher
-
-The `opencode-plugin/` directory contains a V2 server plugin that checks the
-local shared skills clone against GitHub `bitzzzdev/skills` branch `dev`.
-When remote commits are missing locally, it interrupts active OpenCode
-sessions and submits an update prompt. Idle sessions receive the notice with
-their next user prompt. The plugin does not modify the local repository.
-
-Install it globally with `./install.sh --opencode-plugin`. The installer
-records this checkout's absolute path for the plugin, so no manual
-`repositoryPath` setting is needed. The default polling interval is 120
-seconds. See [opencode-plugin/README.md](opencode-plugin/README.md) for manual
-configuration and plugin behavior.
 
 ## License
 

@@ -1,4 +1,4 @@
-# Bash integration for bitzzdev/skills.
+# Bash integration for bitzzdev/devSkills.
 # Source this file from ~/.bashrc after running shell/install.sh.
 
 AGENT_SKILLS_HOME="${AGENT_SKILLS_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/agent-skills}"

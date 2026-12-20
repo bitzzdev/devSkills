@@ -39,6 +39,7 @@ jobs:
           scripts/audit.py
           scripts/install_agent_instructions.py
           scripts/install_prompt_hooks.py
+          scripts/skill_recall_timer.py
           scripts/test_install_agent_instructions.py
           agent-self-awareness/scripts/detect_model.py
           context-search/scripts/find_agent_sessions.py
@@ -59,5 +60,7 @@ jobs:
           shell/test_sync.sh shell/test_install.sh
       - name: Test installer
         run: bash shell/test_install.sh
+      - name: Test organization push scope
+        run: bash shell/test_organization_push.sh
       - name: Test skill sync
         run: bash shell/test_sync.sh

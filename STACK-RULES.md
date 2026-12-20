@@ -123,15 +123,12 @@ standard library and keeps the Python 3.12 baseline.
 - GitLab CLI auth: https://docs.gitlab.com/cli/auth/status/
 - Vercel CLI auth: https://vercel.com/docs/cli/whoami
 
+## Skill recall timer
 
-## Shared skills MCP server
+The timer uses the Python standard library and POSIX process sessions.
+Codex and Claude Code receive context through their native prompt hooks.
+Other clients can run the same timer command from workspace instructions.
 
-The local stdio server uses the official Python MCP SDK 2.3.0 and the
-existing PyYAML 6.0.4 pin. The dependencies are isolated from installation
-of the Markdown instructions. Python 3.12 runs the wire-level CI check.
-
-- SDK tag: https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0
-- Package version: https://pypi.org/project/mcp/2.3.0/
-- Protocol transport: https://modelcontextprotocol.io/specification/2025-11-25/basic/transports
-- Codex MCP configuration: https://developers.openai.com/codex/mcp/
-- Claude Code MCP configuration: https://code.claude.com/docs/en/mcp
+- Python subprocess: https://docs.python.org/3.12/library/subprocess.html#subprocess.Popen
+- Codex hooks: https://developers.openai.com/codex/hooks/
+- Claude Code hooks: https://code.claude.com/docs/en/hooks

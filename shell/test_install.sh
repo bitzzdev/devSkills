@@ -149,7 +149,7 @@ for _ in 1 2; do
   "${hook_env[@]}" "$INSTALL" --workspace "$hook_workspace" --prompt-hooks > "$TMP/prompt.log"
 done
 grep -q 'Cloud tools and CI' "$hook_workspace/CLAUDE.md" || fail "Claude Code provider rules missing"
-grep -q 'load_task_context' "$hook_workspace/CODEX.md" || fail "Codex MCP routing rules missing"
+grep -q 'devsk timer check' "$hook_workspace/CODEX.md" || fail "Codex timer instructions missing"
 [[ ! -e "$hook_workspace/CLOUD.md" ]] || fail "installer created the retired CLOUD.md"
 python3 - "$hook_codex/hooks.json" "$hook_claude/settings.json" <<'PYEOF'
 import json
@@ -167,9 +167,35 @@ command = claude_hooks[0]["hooks"][0]["command"]
 payload = subprocess.check_output(command, shell=True, text=True, input='{"prompt":"Unrelated user text"}')
 result = json.loads(payload)["hookSpecificOutput"]
 assert result["hookEventName"] == "UserPromptSubmit"
-assert "skill-router" in result["additionalContext"]
-assert "load_task_context" in result["additionalContext"]
+assert "skill-recall" in result["additionalContext"]
+assert "session timer" in result["additionalContext"]
 assert "Unrelated user text" not in payload
 PYEOF
+
+devsk_home="$TMP/devsk-home"
+devsk_project="$TMP/devsk-project"
+devsk_env=(env "HOME=$devsk_home" "XDG_CONFIG_HOME=$devsk_home/.config" "XDG_DATA_HOME=$devsk_home/.local/share")
+"${devsk_env[@]}" "$ROOT_DIR/devsk" --repo "$ROOT_DIR" init "$devsk_project" --dry-run >/dev/null
+[[ ! -e "$devsk_project" && ! -e "$devsk_home" ]] || fail "devsk dry run wrote files"
+mkdir -p "$devsk_project"
+(cd "$devsk_project" && "${devsk_env[@]}" "$ROOT_DIR/devsk" --repo "$ROOT_DIR" init) >/dev/null
+[[ -f "$devsk_project/CLAUDE.md" && -f "$devsk_project/.aider.conf.yml" ]] || fail "workspace rules missing"
+[[ -f "$devsk_home/.agents/skills/bitzzdev/SKILL.md" ]] || fail "personal skill missing"
+[[ -x "$devsk_home/.local/bin/devsk" ]] || fail "devsk executable missing"
+
+timer="devsk-ci-$$"
+timer_dir="$TMP/timer"
+mkdir -p "$timer_dir"
+timer_env=(env "TMPDIR=$timer_dir")
+"${timer_env[@]}" "$ROOT_DIR/devsk" --repo "$ROOT_DIR" timer start "$timer" 1
+reminder=""
+for _ in 1 2 3 4 5; do
+  reminder=$("${timer_env[@]}" "$ROOT_DIR/devsk" --repo "$ROOT_DIR" timer check "$timer")
+  [[ -z "$reminder" ]] || break
+  sleep 1
+done
+"${timer_env[@]}" "$ROOT_DIR/devsk" --repo "$ROOT_DIR" timer stop "$timer"
+[[ "$reminder" == *"Skill recall is due"* ]] || fail "background timer did not fire"
+[[ -z "$("${timer_env[@]}" "$ROOT_DIR/devsk" --repo "$ROOT_DIR" timer check "$timer")" ]] || fail "stopped timer still pending"
 
 echo "all installer tests passed (${#all_skills[@]} skills, ${#personal_skills[@]} personal)"

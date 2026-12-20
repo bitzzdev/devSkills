@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Smart sync for bitzzdev/skills clones across GitHub and GitLab.
+"""Smart sync for bitzzdev/devSkills clones across GitHub and GitLab.
 
 Fetches both remotes, checks CI evidence for the dev branch, and updates each
 clone from the newest source that is actually verified. When GitHub Actions is
@@ -27,12 +27,12 @@ from pathlib import Path
 
 HOME = Path.home()
 
-GITHUB_REPO = os.environ.get("SKILLS_GITHUB_REPO", "bitzzzdev/skills")
-GITLAB_PROJECT = os.environ.get("SKILLS_GITLAB_PROJECT", "bitzzdev/skills")
-GITLAB_URL = os.environ.get("SKILLS_GITLAB_URL", "git@gitlab.com:bitzzdev/skills.git")
+GITHUB_REPO = os.environ.get("SKILLS_GITHUB_REPO", "bitzzdev/devSkills")
+GITLAB_PROJECT = os.environ.get("SKILLS_GITLAB_PROJECT", "bitzzdev/devSkills")
+GITLAB_URL = os.environ.get("SKILLS_GITLAB_URL")
 GITLAB_API = os.environ.get("SKILLS_GITLAB_API", "https://gitlab.com/api/v4")
 GITHUB_CLONE_URL = os.environ.get(
-    "SKILLS_GITHUB_URL", "https://github.com/bitzzzdev/skills"
+    "SKILLS_GITHUB_URL", "https://github.com/bitzzdev/devSkills"
 )
 
 DEFAULT_FOLDERS = [
@@ -112,7 +112,10 @@ def ensure_remote(folder, dry_run):
         code, _, err = git(folder, "remote", "set-url", "origin", GITHUB_CLONE_URL)
         return code == 0, err or "updated origin remote URL"
 
-    # Ensure gitlab remote exists.
+    if not GITLAB_URL:
+        return True, ""
+
+    # Ensure the explicitly configured GitLab remote exists.
     code, out, _ = git(folder, "remote", "get-url", "gitlab")
     if code != 0:
         if dry_run:
@@ -226,6 +229,8 @@ def gitlab_ci(sha, ref, assume_passed):
 def collect_refs(folder, branch):
     refs = {}
     for remote_name, remote in (("github", "origin"), ("gitlab", "gitlab")):
+        if remote_name == "gitlab" and not GITLAB_URL:
+            continue
         sha = resolve_ref(folder, "%s/%s" % (remote, branch))
         if sha:
             refs[remote_name] = {
@@ -373,7 +378,8 @@ def sync_folder(folder, args, log):
             log["status"] = "failed"
             log["detail"] = "clone failed: %s" % err
             return False
-        git(folder, "remote", "add", "gitlab", GITLAB_URL)
+        if GITLAB_URL:
+            git(folder, "remote", "add", "gitlab", GITLAB_URL)
         log["detail"] = "cloned from GitHub dev"
 
     if is_dirty(folder):
@@ -395,7 +401,8 @@ def sync_folder(folder, args, log):
             log["status"] = "failed"
             log["detail"] = "re-clone failed: %s" % err
             return False
-        git(folder, "remote", "add", "gitlab", GITLAB_URL)
+        if GITLAB_URL:
+            git(folder, "remote", "add", "gitlab", GITLAB_URL)
         log["detail"] = "removed dirty directory; re-cloned from GitHub dev"
         return True
 
@@ -413,7 +420,8 @@ def sync_folder(folder, args, log):
         return False
 
     github_ok, github_err = fetch_remote(folder, "origin", args.dry_run)
-    gitlab_ok, gitlab_err = fetch_remote(folder, "gitlab", args.dry_run)
+    gitlab_ok, gitlab_err = (fetch_remote(folder, "gitlab", args.dry_run)
+                              if GITLAB_URL else (False, "disabled"))
     log["github_fetch"] = "ok" if github_ok else (github_err or "failed")
     log["gitlab_fetch"] = "ok" if gitlab_ok else (gitlab_err or "failed")
     if not github_ok and not gitlab_ok:
@@ -461,7 +469,8 @@ def clone_all(args):
             print("Clone failed for %s: %s" % (folder, err))
             failures += 1
             continue
-        git(folder, "remote", "add", "gitlab", GITLAB_URL)
+        if GITLAB_URL:
+            git(folder, "remote", "add", "gitlab", GITLAB_URL)
     return 1 if failures else 0
 
 

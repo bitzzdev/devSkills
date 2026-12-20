@@ -1,4 +1,4 @@
-# Shared shell integration for bitzzdev/skills.
+# Shared shell integration for bitzzdev/devSkills.
 # Source this file from bash or zsh. It defines functions and aliases that call
 # the smart sync script installed by shell/install.sh.
 

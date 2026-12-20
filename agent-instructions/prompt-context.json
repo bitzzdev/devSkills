@@ -1,6 +1,6 @@
 {
   "hookSpecificOutput": {
     "hookEventName": "UserPromptSubmit",
-    "additionalContext": "Before acting on this request, apply the active client's project instructions and any applicable nested rules. For substantive work, call load_task_context if the shared-skills MCP server is connected. Otherwise use the installed skills directly. Run skill-router to select relevant skills, then read the full instructions and required references. Refresh the selection when the request changes. For remote and CI work, check the account, target, and configured provider before acting."
+    "additionalContext": "Apply the active workspace rules before acting. For substantive work, route the task through the installed skills, read the selected SKILL.md files and references, and save the routing decision with skill-recall. Check the session timer when switching phases, after a failure, and before a commit or handoff."
   }
 }

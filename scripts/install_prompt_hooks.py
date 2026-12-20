@@ -10,7 +10,7 @@ import tempfile
 from pathlib import Path
 
 
-def plan_hook(path: Path, command: str) -> dict | None:
+def plan_hook(path: Path, command: str, legacy: str) -> dict | None:
     if path.is_symlink():
         raise ValueError(f"Refusing to modify symlink: {path}")
     settings = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
@@ -25,11 +25,12 @@ def plan_hook(path: Path, command: str) -> dict | None:
     for entry in entries:
         if not isinstance(entry, dict) or not isinstance(entry.get("hooks"), list):
             raise ValueError(f"Invalid UserPromptSubmit entry in {path}")
-        if any(
-            isinstance(hook, dict) and hook.get("command") == command
-            for hook in entry["hooks"]
-        ):
-            return None
+        for hook in entry["hooks"]:
+            if isinstance(hook, dict) and hook.get("command") == command:
+                return None
+            if isinstance(hook, dict) and hook.get("command") == legacy:
+                hook["command"] = command
+                return settings
     entries.append({"hooks": [{"type": "command", "command": command}]})
     return settings
 
@@ -58,9 +59,11 @@ def main() -> int:
     claude = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude").expanduser()
     try:
         source = args.source.resolve(strict=True)
-        command = f"cat -- {shlex.quote(str(source))}"
+        legacy = f"cat -- {shlex.quote(str(source))}"
+        timer = Path(__file__).with_name("skill_recall_timer.py").resolve()
+        command = shlex.join(["python3", str(timer), "hook", str(source)])
         paths = (codex / "hooks.json", claude / "settings.json")
-        plans = [(path, plan_hook(path, command)) for path in paths]
+        plans = [(path, plan_hook(path, command, legacy)) for path in paths]
         for path, settings in plans:
             if settings is None:
                 print(f"Prompt hook already installed in {path}")

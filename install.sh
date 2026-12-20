@@ -9,6 +9,7 @@ MANAGE_ACTION=""
 INSTALL_PROMPT_HOOKS=0
 PERSONAL=0
 INSTALL_SHELL=0
+INSTALL_LAUNCHER=0
 
 while (($#)); do
   case "$1" in
@@ -36,6 +37,7 @@ while (($#)); do
       ;;
     --everything)
       MODE="all"
+      INSTALL_LAUNCHER=1
       PERSONAL=1
       INSTALL_SHELL=1
       INSTALL_PROMPT_HOOKS=1
@@ -101,6 +103,17 @@ if ((INSTALL_SHELL)); then
   bash "$ROOT_DIR/shell/install.sh" "${shell_args[@]}"
 fi
 
+if ((INSTALL_LAUNCHER)); then
+  if ((DRY_RUN)); then
+    printf 'Would configure Aider to read AGENTS.md in %s if no config exists\n' "$WORKSPACE"
+  elif [[ ! -e "$WORKSPACE/.aider.conf.yml" && ! -L "$WORKSPACE/.aider.conf.yml" ]]; then
+    (set -o noclobber; printf 'read:\n  - AGENTS.md\n' > "$WORKSPACE/.aider.conf.yml")
+  fi
+  launcher_args=()
+  if ((DRY_RUN)); then launcher_args+=(--dry-run); fi
+  bash "$ROOT_DIR/devsk" "${launcher_args[@]}" install-command
+fi
+
 if [[ "$MODE" == "workspace" ]]; then
   exit 0
 fi
@@ -139,7 +152,15 @@ if ((skill_count == 0)); then
   exit 1
 fi
 
-for target in "$HOME/.agents/skills" "$HOME/.claude/skills" "$HOME/.kiro/skills"; do
+targets=(
+  "$HOME/.agents/skills"
+  "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills"
+  "$HOME/.kiro/skills"
+)
+if ((INSTALL_LAUNCHER)); then
+  targets+=("${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/skills")
+fi
+for target in "${targets[@]}"; do
   if ((DRY_RUN)); then printf 'Target: %s\n' "$target"; else mkdir -p "$target"; fi
   for skill_file in "$ROOT_DIR"/*/SKILL.md; do
     [[ -f "$skill_file" ]] || continue

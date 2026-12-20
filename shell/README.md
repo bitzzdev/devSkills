@@ -1,10 +1,8 @@
 # Smart skills sync for every shell
 
-These helpers keep every installed copy of `bitzzdev/skills` current. The sync
-script fetches GitHub and GitLab, checks CI evidence for the dev branch, and
-updates from the newest source that is verified. When GitHub Actions is
-unavailable and the GitLab dev pipeline passed, it switches the clone to the
-tested dev branch instead of leaving it on a stale main.
+These helpers synchronize installed copies of `bitzzdev/devSkills` from
+GitHub. Set `SKILLS_GITLAB_URL` only for an intentionally configured
+alternate read source.
 
 ## Install
 
