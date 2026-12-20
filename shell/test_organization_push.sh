@@ -25,7 +25,18 @@ esac
 STUB
 cat > "$tmp/git" <<'STUB'
 #!/usr/bin/env bash
-while [[ "$1" == "-c" ]]; do shift 2; done
+helper=""
+while [[ "$1" == "-c" ]]; do
+  case "$2" in
+    credential.https://github.com.helper=*) helper="${2#*=}" ;;
+    credential.https://gitlab.com.helper=*) helper="${2#*=}" ;;
+  esac
+  shift 2
+done
+case "$*" in
+  *https://github.com/*) if [[ "$1" != remote && "$helper" != "!gh auth git-credential" ]]; then exit 2; fi ;;
+  *https://gitlab.com/*) if [[ "$1" != remote && "$helper" != "!glab auth git-credential" ]]; then exit 2; fi ;;
+esac
 case "$1" in
   remote) printf '%s\n' "$PUSH_TEST_REMOTE" ;;
   symbolic-ref) printf '%s\n' dev ;;

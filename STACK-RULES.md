@@ -132,3 +132,13 @@ Other clients can run the same timer command from workspace instructions.
 - Python subprocess: https://docs.python.org/3.12/library/subprocess.html#subprocess.Popen
 - Codex hooks: https://developers.openai.com/codex/hooks/
 - Claude Code hooks: https://code.claude.com/docs/en/hooks
+
+
+## Organization Git transport
+
+The push helpers use command-scoped HTTPS credentials from the official
+Git credential helpers. Use a glab release that supports
+`glab auth git-credential`.
+
+- GitHub CLI: https://cli.github.com/manual/gh_auth_setup-git
+- GitLab CLI: https://docs.gitlab.com/cli/auth/login/

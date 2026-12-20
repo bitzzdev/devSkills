@@ -49,6 +49,10 @@ check_github() {
 
 check_gitlab() {
     local payload
+    if ! glab auth git-credential --help >/dev/null 2>&1; then
+        echo "Install a glab version that supports auth git-credential." >&2
+        return 2
+    fi
     glab auth status --hostname gitlab.com >/dev/null 2>&1 || return
     payload=$(glab api --hostname gitlab.com "projects/${gitlab_project//\//%2F}") || return
     python3 -c 'import json, sys
@@ -66,11 +70,14 @@ sys.exit(not (allowed and writable))' "$gitlab_project" <<< "$payload"
 
 github_git() {
     GIT_TERMINAL_PROMPT=0 git -c credential.helper= \
-        -c 'credential.helper=!gh auth git-credential' "$@"
+        -c credential.https://github.com.helper= \
+        -c 'credential.https://github.com.helper=!gh auth git-credential' "$@"
 }
 
 gitlab_git() {
-    GIT_TERMINAL_PROMPT=0 git "$@"
+    GIT_TERMINAL_PROMPT=0 git -c credential.helper= \
+        -c credential.https://gitlab.com.helper= \
+        -c 'credential.https://gitlab.com.helper=!glab auth git-credential' "$@"
 }
 
 confirm_counterpart() {

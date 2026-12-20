@@ -45,8 +45,10 @@ the installed copy when the source is unavailable.
   path with `git config --local devsk.githubProject bitzzdev/REPO` or
   `git config --local devsk.gitlabProject bitzzdev/GROUP/PROJECT`.
 - Preflight both requested destinations before writing. Push the same SHA
-  and branch using authenticated Git transport and verify each result.
-  Keep credentials out of command arguments and output.
+  and branch, then verify each result. Use the authenticated `gh` Git
+  credential helper for GitHub HTTPS and the authenticated `glab` Git
+  credential helper for GitLab HTTPS. Scope each helper to its host and
+  keep credentials out of command arguments and output.
 - Use `push.sh [REMOTE] [--github-only|--gitlab-only]` for `dev` or
   `pre-prod`. The selected remote must identify the intended project under
   `bitzzdev`. The script scopes the write to the current branch.

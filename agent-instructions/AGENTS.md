@@ -20,7 +20,9 @@ only when that skill is explicitly installed for the active harness.
 For managed bitzzdev projects, load the installed `bitzzdev` skill. For an
 authorized push, send the same branch and commit to the verified corresponding
 repositories in the GitHub organization `bitzzdev` and GitLab group `bitzzdev`,
-subject to the requested destination scope.
+subject to the requested destination scope. Authenticate GitHub pushes
+through the `gh` credential helper and GitLab pushes through the `glab`
+credential helper.
 
 ## Mandatory startup
 
