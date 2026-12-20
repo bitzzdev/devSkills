@@ -62,5 +62,7 @@ jobs:
         run: bash shell/test_install.sh
       - name: Test organization push scope
         run: bash shell/test_organization_push.sh
+      - name: Test devsk origin and local checkout
+        run: bash shell/test_devsk_origin.sh
       - name: Test skill sync
         run: bash shell/test_sync.sh

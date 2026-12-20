@@ -156,11 +156,13 @@ targets=(
   "$HOME/.agents/skills"
   "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills"
   "$HOME/.kiro/skills"
+  "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/skills"
 )
-if ((INSTALL_LAUNCHER)); then
-  targets+=("${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/skills")
-fi
 for target in "${targets[@]}"; do
+  if [[ -e "$target/.git" ]]; then
+    printf 'Using existing Git skills checkout at %s.\n' "$target"
+    continue
+  fi
   if ((DRY_RUN)); then printf 'Target: %s\n' "$target"; else mkdir -p "$target"; fi
   for skill_file in "$ROOT_DIR"/*/SKILL.md; do
     [[ -f "$skill_file" ]] || continue
@@ -170,6 +172,10 @@ for target in "${targets[@]}"; do
       continue
     fi
     destination="$target/$skill_name"
+    if [[ ! -L "$destination" && -e "$destination/.git" ]]; then
+      printf 'Using existing Git skill at %s.\n' "$destination"
+      continue
+    fi
     if ((DRY_RUN)); then
       if [[ -e "$destination" || -L "$destination" ]]; then printf 'Would remove existing skill: %s\n' "$destination"; fi
       printf 'Would copy %s to %s\n' "$skill_dir" "$target/"

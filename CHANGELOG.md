@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Refresh one devsk skills checkout from its configured origin before copying skills to client directories.
+
 - Installed workspace rules, the personal skill, prompt hooks, and the background recall timer through `devsk init`.
 - Scoped managed pushes to the `bitzzdev` organization on GitHub and group on GitLab. devSkills publishes only to GitHub.
 

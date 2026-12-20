@@ -22,15 +22,16 @@ SELF_DIR="$(cd -P "$(dirname "$0")" && pwd)"
 usage() {
   cat <<EOF
 Usage: $SELF_NAME init [PATH] [--repo PATH] [--dry-run]
+       $SELF_NAME fetch|update [--repo PATH] [--dry-run]
        $SELF_NAME timer start|check|stop SESSION
        $SELF_NAME seed [PATH]
        $SELF_NAME --repo PATH init [WORKSPACE]
 init   Install every skill (standard and personal), shared rules, shell helpers,
        timer and prompt hooks into PATH (default: current directory).
-       The directory becomes a registered workspace.
-seed   Copy the skills repository from the current directory (or PATH) into
-       DEVSK_REPO so devsk can run from any workspace without the skills
-       checkout being present.
+       Refresh the selected checkout from its origin and register the workspace.
+fetch  Refresh the selected skills checkout from its origin.
+update Refresh the checkout, installed skills, and registered workspace rules.
+seed   Create one local skills checkout in DEVSK_REPO and install the launcher.
 
 Options:
   --repo PATH   Use PATH as the skills repository checkout (default: \$DEVSK_REPO
@@ -53,7 +54,7 @@ EOF
 }
 
 # Resolve the skills repository checkout.
-# Priority: explicit --repo, DEVSK_REPO, then DEVSK_HOME/skills.
+# Priority: explicit --repo, DEVSK_REPO, the launcher checkout, then the seed.
 resolve_repo() {
   if [[ -n "${DEVSK_REPO_OVERRIDE:-}" ]]; then
     [[ -f "$DEVSK_REPO_OVERRIDE/install.sh" ]] || return 0
@@ -76,24 +77,88 @@ resolve_repo() {
   echo ""
 }
 
+# A snapshot can still install local files, even when it predates Git seeding.
+has_origin() {
+  [[ -e "$1/.git" ]] && git -C "$1" remote get-url origin >/dev/null 2>&1
+}
+
+origin_branch() {
+  local repo="$1" branch="$2" tracking
+  if [[ "$(git -C "$repo" config --get "branch.$branch.remote" || :)" == origin ]]; then
+    tracking=$(git -C "$repo" config --get "branch.$branch.merge" || :)
+  else
+    tracking=""
+  fi
+  printf '%s\n' "${tracking:-refs/heads/$branch}"
+}
+
+refresh_repo() {
+  local repo="$1" branch ref remote_ref tip status
+  if ! has_origin "$repo"; then
+    printf 'No origin in %s. Using local skills.\n' "$repo" >&2
+    return
+  fi
+  if ! branch=$(git -C "$repo" symbolic-ref --quiet --short HEAD); then
+    printf 'Skills checkout is detached at %s. Using local skills.\n' "$repo" >&2
+    return
+  fi
+  ref=$(origin_branch "$repo" "$branch")
+  if [[ "$ref" != refs/heads/* ]] || ! git check-ref-format "$ref"; then
+    printf 'Invalid origin branch for %s.\n' "$repo" >&2
+    return 1
+  fi
+  if ((dry_run)); then
+    printf 'Would fetch %s from origin in %s\n' "$ref" "$repo"
+    return
+  fi
+  remote_ref="refs/remotes/origin/${ref#refs/heads/}"
+  git -C "$repo" fetch --no-tags --no-write-fetch-head origin "+$ref:$remote_ref"
+  tip=$(git -C "$repo" rev-parse --verify "$remote_ref^{commit}")
+  status=$(git -C "$repo" status --porcelain)
+  if [[ -n "$status" ]]; then
+    printf 'Fetched origin in %s. Keeping local edits and using the current checkout.\n' "$repo" >&2
+  elif git -C "$repo" merge-base --is-ancestor "$tip" HEAD; then
+    printf 'Skills checkout %s already includes the fetched revision.\n' "$repo"
+  else
+    git -C "$repo" merge --ff-only "$tip"
+  fi
+}
+
 copy_skills_repo() {
-  local source="$1" target="$2"
-  if [[ ! -f "${source}/install.sh" || ! -d "${source}/agent-instructions" ]]; then
-    echo "error: ${source} is not a skills repository checkout" >&2
+  local source="$1" target="$2" origin
+  if [[ ! -f "$source/install.sh" || ! -d "$source/agent-instructions" ]]; then
+    printf 'Not a skills checkout: %s\n' "$source" >&2
     return 1
   fi
-  if [[ -e "$target" ]]; then
-    echo "error: ${target} already exists; remove it or use a different DEVSK_REPO" >&2
+  if [[ -e "$target" || -L "$target" ]]; then
+    printf 'Cannot seed an existing path: %s\n' "$target" >&2
     return 1
   fi
-  mkdir -p "$target"
-  # Copy the checkout without version control or dependency clutter.
-  (
-    cd "$source"
-    tar cf - --exclude='.git' --exclude='node_modules' --exclude='__pycache__' \
-        --exclude='.pytest_cache' --exclude='*.pyc' . | tar xf - -C "$target"
-  )
-  echo "Seeded skills repository at $target"
+  mkdir -p "$(dirname "$target")"
+  if has_origin "$source"; then
+    source=$(cd -P "$source" && pwd)
+    origin=$(git -C "$source" remote get-url origin)
+    case "$origin" in
+      /*|*:*) ;;
+      *) origin="$source/$origin" ;;
+    esac
+    git clone --no-hardlinks -- "$source" "$target"
+    git -C "$target" remote set-url origin "$origin"
+    # A local branch may track an origin branch with a different name.
+    local branch ref
+    if branch=$(git -C "$source" symbolic-ref --quiet --short HEAD); then
+      ref=$(origin_branch "$source" "$branch")
+      git -C "$target" config "branch.$branch.merge" "$ref"
+    fi
+  else
+    mkdir -p "$target"
+    (
+      cd "$source"
+      tar cf - --exclude='.git' --exclude='node_modules' --exclude='__pycache__' \
+          --exclude='.pytest_cache' --exclude='*.pyc' . | tar xf - -C "$target"
+    )
+  fi
+  printf 'Seeded skills checkout at %s\n' "$target"
 }
 
 run_install() {
@@ -146,7 +211,7 @@ cmd="${1:-}"
 shift || true
 
 case "$cmd" in
-  init)
+  init|fetch|update)
     workspace="${1:-$PWD}"
     DEVSK_REPO_OVERRIDE="$repo_override"
     repo="$(resolve_repo)"
@@ -158,14 +223,25 @@ case "$cmd" in
       echo "  devsk init" >&2
       exit 1
     fi
-    workspace="$(python3 -c 'from pathlib import Path; import sys; print(Path(sys.argv[1]).expanduser().absolute())' "$workspace")"
-    run_install "$repo" "$workspace" "$dry_run"
+    refresh_repo "$repo"
+    if [[ "$cmd" == init ]]; then
+      workspace="$(python3 -c 'from pathlib import Path; import sys; print(Path(sys.argv[1]).expanduser().absolute())' "$workspace")"
+      run_install "$repo" "$workspace" "$dry_run"
+    elif [[ "$cmd" == update ]]; then
+      update_args=(--personal --prompt-hooks)
+      if ((dry_run)); then update_args+=(--dry-run); fi
+      bash "$repo/install.sh" "${update_args[@]}"
+    fi
     ;;
   seed)
     source="${1:-$PWD}"
     DEVSK_REPO_OVERRIDE="$repo_override"
     target="${DEVSK_REPO_OVERRIDE:-$DEVSK_REPO}"
-    if [[ ! -f "$target/install.sh" ]]; then
+    if [[ "$target" != /* ]]; then target="$PWD/$target"; fi
+    if [[ -f "$target/install.sh" ]] && ! has_origin "$target" && has_origin "$source"; then
+      printf 'Using the Git checkout at %s. The earlier local snapshot remains at %s.\n' "$source" "$target"
+      target="$source"
+    elif [[ ! -f "$target/install.sh" ]]; then
       if ((dry_run)); then
         printf 'Would seed skills repository at %s\n' "$target"
       else
