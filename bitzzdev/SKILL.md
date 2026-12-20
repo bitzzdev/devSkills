@@ -7,8 +7,7 @@ personal: true
 # bitzzdev organization workflow
 
 Publish managed repositories under the GitHub organization `bitzzdev` and
-the GitLab group `bitzzdev`. Use the verified repository slug on both
-providers. For this skills repository, GitHub `bitzzdev/devSkills` on
+the GitLab group `bitzzdev`. Use the corresponding project on each provider. For this skills repository, GitHub `bitzzdev/devSkills` on
 `dev` is the source and the only publication destination.
 
 ## Check for skill folder updates
@@ -39,9 +38,14 @@ the installed copy when the source is unavailable.
   push to a managed project, use both verified organization destinations
   when both are in scope. A confirmed missing repository can be created
   under the organization or group when repository creation is authorized.
-- Confirm both destinations represent the same project through a documented
-  mapping or matching history. Push the same SHA and branch to each allowed
-  destination using authenticated Git transport. Verify each resulting SHA.
+- Discover the same-slug counterpart under `bitzzdev` even when only one
+  remote is configured locally. Verify shared Git history before treating
+  a discovered repository as the same project. If the verified counterpart
+  has a different slug, lives in a GitLab subgroup, or is empty, record its
+  path with `git config --local devsk.githubProject bitzzdev/REPO` or
+  `git config --local devsk.gitlabProject bitzzdev/GROUP/PROJECT`.
+- Preflight both requested destinations before writing. Push the same SHA
+  and branch using authenticated Git transport and verify each result.
   Keep credentials out of command arguments and output.
 - Use `push.sh [REMOTE] [--github-only|--gitlab-only]` for `dev` or
   `pre-prod`. The selected remote must identify the intended project under

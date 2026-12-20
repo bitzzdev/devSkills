@@ -26,7 +26,10 @@ then read its body and required references before acting. Autoloading the
 workspace rules does not load the skill bodies. Personal skill routes activate
 only when that skill is explicitly installed for the active harness.
 
-For managed bitzzdev projects, load the installed `bitzzdev` skill and apply its account and mirror rules.
+For managed bitzzdev projects, load the installed `bitzzdev` skill. For an
+authorized push, send the same branch and commit to the verified corresponding
+repositories in the GitHub organization `bitzzdev` and GitLab group `bitzzdev`,
+subject to the requested destination scope.
 
 ## Mandatory startup
 

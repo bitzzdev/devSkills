@@ -21,7 +21,7 @@ organization_project "${DEVSK_REMOTE:-origin}"
 case "$current:$target" in
     dev:pre-prod)
         check_github
-        passed=$(gh run list --repo "github.com/$project" --branch dev --commit "$sha" \
+        passed=$(gh run list --repo "github.com/$github_project" --branch dev --commit "$sha" \
             --workflow "${DEVSK_VALIDATION_WORKFLOW:-validate.yml}" --limit 1 \
             --json conclusion --jq '.[0].conclusion')
         [[ "$passed" == success ]] || { echo "Required dev CI has not passed for $sha." >&2; exit 4; }
