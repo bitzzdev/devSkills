@@ -19,6 +19,10 @@ root and applicable nested `AGENTS.md` files, and any project `RULES.md`.
 Use the native project instructions or prompt hook when the harness supports
 one. Rerun skill routing when the request adds or changes work.
 
+Always load and apply `independent-ideas/SKILL.md`, including on short
+requests. Treat examples as starting points for additional ideas and
+implement worthwhile improvements within the user's authorized scope.
+
 Discover every skill from the active harness inventory and its configured
 workspace, user, and plugin skill locations. In the shared checkout, each
 top-level `*/SKILL.md` is a route. Use its full description to select it,
@@ -65,6 +69,7 @@ credential helper.
 | human-writing | USE | Every substantive task and all project-facing text. |
 | documentation | USE | Every substantive task. Keep docs, changelog, and handoff accurate. |
 | code-review | USE | Every task that changes code or configuration. Review your own diff. |
+| independent-ideas | MUST USE | Every task. Generate project-specific improvements and implement worthwhile ideas within scope. |
 | skill-recall | USE | Every substantive task. Save routing to state file and re-read at checkpoints. |
 | context-rich-commits | USE | Start of work in a Git repo; committing, pushing, checkpointing, handoffs. |
 | workspace-rules | MUST USE | Every substantive task. Read and apply RULES.md before making changes. |

@@ -1,6 +1,6 @@
 {
   "hookSpecificOutput": {
     "hookEventName": "UserPromptSubmit",
-    "additionalContext": "Apply the active workspace rules before acting. For substantive work, route the task through the installed skills, read the selected SKILL.md files and references, and save the routing decision with skill-recall. Check the session timer when switching phases, after a failure, and before a commit or handoff."
+    "additionalContext": "Apply the active workspace rules before acting and always apply independent-ideas. For substantive work, route the task through the installed skills, read the selected SKILL.md files and references, and save the routing decision with skill-recall. Check the session timer when switching phases, after a failure, and before a commit or handoff."
   }
 }

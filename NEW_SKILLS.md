@@ -1,5 +1,11 @@
 # Skill workflow updates
 
+## Independent ideas
+
+`independent-ideas` is always active. When a request supplies an example
+feature or optimization, use it to generate project-specific alternatives,
+choose improvements that fit the request, and verify the ones implemented.
+
 ## Universal skill routing
 
 skill-router is the task-level selector. It inventories available skills, tags each one USE or SKIP with a reason, and loads the complete instructions for every relevant skill. It runs at the start of substantive tasks and whenever scope changes.

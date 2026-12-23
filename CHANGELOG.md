@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added the always-active independent-ideas skill for finding and verifying useful improvements beyond supplied examples.
+
 - Refresh one devsk skills checkout from its configured origin before copying skills to client directories.
 
 - Installed workspace rules, the personal skill, prompt hooks, and the background recall timer through `devsk init`.

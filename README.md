@@ -6,7 +6,8 @@ GitHub `bitzzdev/devSkills`, branch `dev`, is the source and publication destina
 
 ## Default task behavior
 
-Every substantive task starts with two skills:
+Every task uses **independent-ideas** to consider useful improvements within
+the requested scope. Substantive tasks also start with these skills:
 
 - **agent-self-awareness** identifies the active model and harness. The model tier may increase research depth, but never lowers the correctness bar or the requested outcome.
 - **skill-router** inventories all available skills and tags each one USE or SKIP with a reason. It reads the complete instructions for every relevant skill. It is the universal skill selector. **production-ready** is reserved for release readiness and production audits.
@@ -28,6 +29,7 @@ Model reasoning and provider settings are not modified by the skills.
 |---|---|
 | agent-self-awareness | Detects the active model and harness, then sets an evidence-based research protocol. |
 | skill-router | Inventories all skills and tags each USE or SKIP for every task. |
+| independent-ideas | Uses examples to generate and verify task-specific improvements within the requested scope. |
 | issue-research | Searches project and upstream issue trackers, pull requests, discussions, and maintainer fixes. |
 | andrej-karpathy-guidelines | Applies simplicity and surgical changes with an explicit behavior-preservation rule. |
 | android-app-dev | Native Android development with Kotlin/Java, Compose, Gradle, and CI guidance. |

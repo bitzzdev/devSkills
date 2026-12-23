@@ -24,7 +24,7 @@ A background timer or subagent cannot interrupt a running agent. What it can do 
 Right after skill-router picks skills, write a short state file outside the repository so it is never committed:
 
 - Path: `${TMPDIR:-/tmp}/skill-recall/<project>-<session>.md`. Create the folder first.
-- Contents, kept under 40 lines: the date and time, the task in one line, the always-on skills, each USE skill with one reason, the non-negotiable rules, and the paths of the SKILL.md files to re-read.
+- Contents, kept under 40 lines: the date and time, the task in one line, the always-on skills including independent-ideas, each USE skill with one reason, the non-negotiable rules, and the paths of the SKILL.md files to re-read.
 - Non-negotiable rules to copy in: fix the root cause and never delete the broken feature, file, registration, route, or test to silence an error; read error-docs-lookup before fixing a failed command; no dashes or emoji in written text; run credential-safety before commit or push; walk deploy-checklist before any promotion; add a regression test with every defect fix.
 - Store no secrets, tokens, or private data in it.
 

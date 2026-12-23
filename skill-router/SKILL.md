@@ -49,6 +49,7 @@ New top-level skills become candidates automatically. Do not rely on a fixed all
 | human-writing | USE | Every task and all project-facing text and communication. No assistant voice, no coaching, no checklist prose. Applies to commits, docs, comments, logs, and progress files. |
 | documentation | USE | Every substantive task. Keep the README, docs, changelog, and handoff accurate for what changed, and write any new technical document with it. |
 | code-review | USE | Every task that changes code or configuration. Review your own diff with it before reporting completion, and review any diff or pull request you are given. |
+| independent-ideas | USE | Every task, including short requests. Generate independent improvements within scope. |
 | skill-recall | USE | Every substantive task. Save this routing decision to the state file and re-read it at checkpoints so skills stay in force mid session. |
 | ci-watch | USE | Every development-branch push. Watch GitHub Actions for the exact SHA. |
 | cli-cicd-test | USE | Every new or modified software project, including apps, websites, services, APIs, libraries, packages, desktop and mobile software, and CLI tools. Ensure CI exists and map every public behavior to automated functional coverage through CLI or headless harnesses. |
@@ -148,7 +149,7 @@ Use these signals to shortlist skills quickly, then confirm against the inventor
 - Minecraft, Fabric, mixin, or Java mod work: minecraft-fabric-mod, plus the defect skills above when something fails.
 - Shader packs: iris-shaderpack-dev. Android apps: android-app-dev. Three.js or award-style sites: threejs-awwwards-site. Copying a site layout: website-layout-replicator. Search ranking work: google-seo-skill.
 - Wide research or comparison of sources: deep-research. Independent subtasks that can run at once: parallel-agent-orchestration. Several interactive agents on one server: bento-terminal-orchestration. Long goals that must survive interruptions: persistent-goal-execution.
-- Always on, even when not named: documentation, code-review, skill-recall, workspace-rules, stack-rules, error-docs-lookup, issue-research, debug-and-fix, systematic-issue-sweep, tech-debt, testing-strategy, ci-watch, cli-cicd-test, ponytail, ponytail-audit, ponytail-debt, ponytail-gain, ponytail-help. Reviewing a diff or pull request: code-review, plus credential-safety before merging. Structured bug sessions: debug-and-fix together with error-docs-lookup.
+- Always on, even when not named: independent-ideas, documentation, code-review, skill-recall, workspace-rules, stack-rules, error-docs-lookup, issue-research, debug-and-fix, systematic-issue-sweep, tech-debt, testing-strategy, ci-watch, cli-cicd-test, ponytail, ponytail-audit, ponytail-debt, ponytail-gain, ponytail-help. Reviewing a diff or pull request: code-review, plus credential-safety before merging. Structured bug sessions: debug-and-fix together with error-docs-lookup.
 - Long sessions, resumed or compacted work, or many agents: skill-recall.
 - Writing READMEs, API docs, runbooks, or guides: documentation with human-writing. Designing a new system, API, or data model: system-design, then architecture to record the decision as an ADR.
 - Writing or changing tests, or fixing a defect: testing-strategy for the plan and the regression test, with debug-and-fix for the fix.

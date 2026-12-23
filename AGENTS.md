@@ -67,6 +67,7 @@ Decide USE or SKIP for every skill, then show a concise table of the USE skills 
 | human-writing | USE | Every substantive task and all project-facing text. |
 | documentation | USE | Every substantive task. Keep docs, changelog, and handoff accurate. |
 | code-review | USE | Every task that changes code or configuration. Review your own diff. |
+| independent-ideas | MUST USE | Every task. Generate project-specific improvements and implement worthwhile ideas within scope. |
 | skill-recall | USE | Every substantive task. Save routing to state file and re-read at checkpoints. |
 | context-rich-commits | USE | Start of work in a Git repo; committing, pushing, checkpointing, handoffs. |
 | workspace-rules | MUST USE | Every substantive task. Read and apply RULES.md before making changes. |
@@ -208,6 +209,10 @@ Repeat the refresh after compaction, resume, model or harness switch, and before
 
 Before acting on a new request, apply the active harness instructions, the root and applicable nested `AGENTS.md` files, and any project `RULES.md`. Use the native project instructions or prompt hook when the harness supports one. Rerun skill routing when the request adds or changes work.
 
+Always load and apply `independent-ideas/SKILL.md`, including on short
+requests. Treat examples as starting points for additional ideas and
+implement worthwhile improvements within the user's authorized scope.
+
 Discover every skill from the active harness inventory and its configured workspace, user, and plugin skill locations. In the shared checkout, each top-level `*/SKILL.md` is a route. Use its full description to select it, then read its body and required references before acting. Autoloading the workspace rules does not load the skill bodies. Personal skill routes activate only when that skill is explicitly installed for the active harness.
 
 Read the [shared cloud and CI instructions](agent-instructions/AGENTS.md) before remote repository, CI, or cloud work. If the personal `bitzzdev` skill is installed, load it for remote and repository work, including read-only account and mirror discovery.
@@ -223,6 +228,10 @@ Before acting on a new request, apply the active harness instructions, the
 root and applicable nested `AGENTS.md` files, and any project `RULES.md`.
 Use the native project instructions or prompt hook when the harness supports
 one. Rerun skill routing when the request adds or changes work.
+
+Always load and apply `independent-ideas/SKILL.md`, including on short
+requests. Treat examples as starting points for additional ideas and
+implement worthwhile improvements within the user's authorized scope.
 
 Discover every skill from the active harness inventory and its configured
 workspace, user, and plugin skill locations. In the shared checkout, each
@@ -270,6 +279,7 @@ credential helper.
 | human-writing | USE | Every substantive task and all project-facing text. |
 | documentation | USE | Every substantive task. Keep docs, changelog, and handoff accurate. |
 | code-review | USE | Every task that changes code or configuration. Review your own diff. |
+| independent-ideas | MUST USE | Every task. Generate project-specific improvements and implement worthwhile ideas within scope. |
 | skill-recall | USE | Every substantive task. Save routing to state file and re-read at checkpoints. |
 | context-rich-commits | USE | Start of work in a Git repo; committing, pushing, checkpointing, handoffs. |
 | workspace-rules | MUST USE | Every substantive task. Read and apply RULES.md before making changes. |
