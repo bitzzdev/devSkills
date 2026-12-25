@@ -61,10 +61,14 @@ credential helper.
 - For GUI, web, desktop, and mobile software, provide a non-interactive CLI test runner or headless harness using browser, API, emulator, simulator, or integration tooling. Do not add meaningless CLI flags to GUI-only software.
 - Run builds, installs, tests, type checks, lint checks, and runtime checks through the project's configured CI. For this skills repository, GitHub Actions on dev is authoritative; never use GitLab pipeline status as validation evidence.
 - Before remote writes, inspect the full diff and commit range for credentials and private data.
-- Routine commits and pushes to the configured development branch are pre-authorized. Do not ask for confirmation before pushing completed work. Push this shared skills repository only to GitHub `bitzzdev/devSkills`.
-- After every push, monitor the configured CI for the exact SHA, inspect every required job, and repair failures until checks pass or a genuine external blocker is established. Before every repair, read error-docs-lookup and search the web for the exact error, then open official versioned documentation.
+- Routine commits and pushes to the configured development branch are pre-authorized. Do not ask for confirmation before pushing completed work. Push `dev` to `github.com/bitzzdev/devSkills` via `gh` CLI and to `gitlab.com/bitzzdev/devSkills` via `glab` CLI as the `bitzzdev` organization owner; verify write access before each push and sync all branches on every remote.
+- After every push, identify the GitHub Actions workflow run for the exact commit SHA, wait for every required job, and inspect failures and logs.
+  - If dev CI is green, promote `dev` -> `pre-prod` to all remotes using `gh`/`glab` CLI as the repository owner of each remote, then sync every branch (`dev`, `pre-prod`, `prod`, `main`) on every remote so all remotes stay in sync.
+  - If dev CI is red, fix until green (read `error-docs-lookup/SKILL.md`, search the web for the exact error, open official versioned documentation, use `debug-and-fix`/`issue-research`), re-push to dev, and re-watch CI - loop until green.
+  - Promotion `pre-prod` -> `prod` requires explicit human verification and is never automatic.
 - Never force-push or rewrite shared history. Promote only the exact verified commit after explicit user authorization.
 - Update the progress or handoff file with verified changes, tests, full commit SHA, CI result, unresolved issues, and next steps.
+  - Maintain `CURRENT_ISSUES.md`: read it before each substantive task, record every confirmed bug, regression, build failure, CI failure, or pending decision immediately (issue, affected file/component, required fix/next step), and move items to Resolved once the fix is committed and CI-green for the exact SHA. Carry an issues summary in `.progress.md`.
 
 ### Skills inventory and default tags
 

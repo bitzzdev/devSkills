@@ -16,6 +16,10 @@ root and applicable nested `AGENTS.md` files, and any project `RULES.md`.
 Use the native project instructions or prompt hook when the harness supports
 one. Rerun skill routing when the request adds or changes work.
 
+Always load and apply `independent-ideas/SKILL.md`, including on short
+requests. Treat examples as starting points for additional ideas and
+implement worthwhile improvements within the user's authorized scope.
+
 Discover every skill from the active harness inventory and its configured
 workspace, user, and plugin skill locations. In the shared checkout, each
 top-level `*/SKILL.md` is a route. Use its full description to select it,
@@ -23,18 +27,18 @@ then read its body and required references before acting. Autoloading the
 workspace rules does not load the skill bodies. Personal skill routes activate
 only when that skill is explicitly installed for the active harness.
 
-When the shared-skills MCP server is connected, call its
-`load_task_context` tool at the start of each substantive request. Use its
-catalog to select relevant skills and `read_skill` to open their full
-instructions and references. When MCP is unavailable, read the installed
-skill files directly. If `bitzzdev` is installed, load it for repository
-work and apply its account and mirror rules.
+For managed bitzzdev projects, load the installed `bitzzdev` skill. For an
+authorized push, send the same branch and commit to the verified corresponding
+repositories in the GitHub organization `bitzzdev` and GitLab group `bitzzdev`,
+subject to the requested destination scope. Authenticate GitHub pushes
+through the `gh` credential helper and GitLab pushes through the `glab`
+credential helper.
 
 ## Mandatory startup
 
 1. Read the project's existing instructions, including applicable nested instruction files and RULES.md. Preserve project-specific requirements unless they conflict with the user's current explicit request.
 2. Identify the active harness and model from direct evidence. Never guess.
-3. Synchronize the shared skills repository from GitHub https://github.com/bitzzzdev/skills, branch dev. GitLab https://gitlab.com/bitzzdev/skills is a mirror only. Preserve local changes and never reset or force-pull.
+3. Synchronize the shared skills repository from GitHub https://github.com/bitzzdev/devSkills, branch dev. Publish this skills repository only to GitHub. Preserve local changes and never reset or force-pull.
 4. Route every task inline using these instructions as the skill router. Read the name and full frontmatter description of every available skill, tag each one USE or SKIP with a task-specific reason, and read the complete SKILL.md for every USE skill plus its required references. Treat a personal skill as available only if installed in the active harness. Do not load every skill body by default.
 5. Inspect repository status, branch, remotes, recent commits, progress notes, TODOs, and prior-agent handoffs before editing.
 6. Load the task-specific skills and follow their prerequisites. Re-run routing when task scope, technology, files, or failure type changes.
@@ -48,10 +52,14 @@ work and apply its account and mirror rules.
 - For GUI, web, desktop, and mobile software, provide a non-interactive CLI test runner or headless harness using browser, API, emulator, simulator, or integration tooling. Do not add meaningless CLI flags to GUI-only software.
 - Run builds, installs, tests, type checks, lint checks, and runtime checks through the project's configured CI. For this skills repository, GitHub Actions on dev is authoritative; never use GitLab pipeline status as validation evidence.
 - Before remote writes, inspect the full diff and commit range for credentials and private data.
-- Routine commits and pushes to the configured development branch are pre-authorized. Do not ask for confirmation before pushing completed work. For the shared skills repository, push GitHub dev first and mirror to GitLab after GitHub Actions passes.
-- After every push, monitor the configured CI for the exact SHA, inspect every required job, and repair failures until checks pass or a genuine external blocker is established. Before every repair, read error-docs-lookup and search the web for the exact error, then open official versioned documentation.
+- Routine commits and pushes to the configured development branch are pre-authorized. Do not ask for confirmation before pushing completed work. Push `dev` to `github.com/bitzzdev/devSkills` via `gh` CLI and to `gitlab.com/bitzzdev/devSkills` via `glab` CLI as the `bitzzdev` organization owner; verify write access before each push and sync all branches on every remote.
+- After every push, identify the GitHub Actions workflow run for the exact commit SHA, wait for every required job, and inspect failures and logs.
+  - If dev CI is green, promote `dev` -> `pre-prod` to all remotes using `gh`/`glab` CLI as the repository owner of each remote, then sync every branch (`dev`, `pre-prod`, `prod`, `main`) on every remote so all remotes stay in sync.
+  - If dev CI is red, fix until green (read `error-docs-lookup/SKILL.md`, search the web for the exact error, open official versioned documentation, use `debug-and-fix`/`issue-research`), re-push to dev, and re-watch CI - loop until green.
+  - Promotion `pre-prod` -> `prod` requires explicit human verification and is never automatic.
 - Never force-push or rewrite shared history. Promote only the exact verified commit after explicit user authorization.
 - Update the progress or handoff file with verified changes, tests, full commit SHA, CI result, unresolved issues, and next steps.
+  - Maintain `CURRENT_ISSUES.md`: read it before each substantive task, record every confirmed bug, regression, build failure, CI failure, or pending decision immediately (issue, affected file/component, required fix/next step), and move items to Resolved once the fix is committed and CI-green for the exact SHA. Carry an issues summary in `.progress.md`.
 
 ### Skills inventory and default tags
 
@@ -62,6 +70,7 @@ work and apply its account and mirror rules.
 | human-writing | USE | Every substantive task and all project-facing text. |
 | documentation | USE | Every substantive task. Keep docs, changelog, and handoff accurate. |
 | code-review | USE | Every task that changes code or configuration. Review your own diff. |
+| independent-ideas | MUST USE | Every task. Generate project-specific improvements and implement worthwhile ideas within scope. |
 | skill-recall | USE | Every substantive task. Save routing to state file and re-read at checkpoints. |
 | context-rich-commits | USE | Start of work in a Git repo; committing, pushing, checkpointing, handoffs. |
 | workspace-rules | MUST USE | Every substantive task. Read and apply RULES.md before making changes. |
@@ -77,7 +86,7 @@ work and apply its account and mirror rules.
 | issue-research | USE | Research bug reports and unexpected behavior against upstream trackers before changing. |
 | ci-watch | USE | Every development-branch push. Watch GitHub Actions for the exact SHA. |
 | cli-cicd-test | USE | Every new or modified software project. Map public behavior to automated coverage. |
-| bitzzdev | Conditional | USE only when gh/gitlab CLI is signed in as bitzzdev or bitzzzdev on GitHub, or bitzzdev on GitLab. Otherwise SKIP. |
+| bitzzdev | Conditional | USE when installed for work on a managed bitzzdev repository. Verify the active member account and organization write access separately. |
 | context-search | Conditional | New sessions, resumed work, or possible prior agent work. |
 | credential-safety | Conditional | Before commits, pushes, releases, or credential changes. |
 | architecture | Conditional | Choosing between technologies or recording a design decision as an ADR. |
@@ -86,25 +95,14 @@ work and apply its account and mirror rules.
 | skill-creator | Conditional | Creating, editing, testing, or packaging a skill. |
 | production-ready | Conditional | Only when the user asks for release readiness or a release audit. |
 
-### MCP watcher subagent
+### Background skill reminders
 
-The shared-skills MCP server can run as a background subagent that watches the
-workspace for difficulties (build failures, stack issues, test failures) and
-sends skill followup notifications explaining why the main agent should use a
-specific skill.
-
-Use `devsk mcp` to configure it:
-
-- `devsk mcp same-model always-on codex` - watcher always-on, same model as
-  main agent, configured for Codex CLI.
-- `devsk mcp custom always-on claude --provider anthropic --model claude-3-5-sonnet` -
-  custom provider/model, always-on, configured for Claude Code.
-- `devsk mcp same-model on-demand all` - turn the watcher off.
-- `devsk status` - show current watcher configuration.
-- `devsk skill-followup` - show recent skill followup notifications.
-
-The watcher runs independently and writes notifications to
-`~/.local/share/agent-skills/mcp-notifications/`.
+After selecting skills, save the routing decision with `skill-recall` and
+start `devsk timer start SESSION`. Reuse the session ID from the prompt
+hook when one is shown. Run `devsk timer check SESSION` at skill-recall
+checkpoints. When a reminder is due, reread the saved decision and the
+applicable skill files. Run `devsk timer stop SESSION` when work ends. If the
+harness cannot start a background job, use the same checkpoints directly.
 
 ## Skill loading is a required action
 
@@ -136,7 +134,7 @@ When a CLI is missing, signed out, or scoped to a different project, use a conne
 
 Use the project's workflow files and instructions to identify its development branch, configured jobs, and CI provider. Load `ci-watch` for remote verification and `cli-cicd-test` with `testing-strategy` for software changes. Choose `ci-cd-build-only` when only build or artifact verification is requested. Choose `ci-cd-maximum-testing` for comprehensive, integration, or release-candidate testing. A build-only request still runs the repository's required checks.
 
-Use CI enabled for the project. Reuse the run triggered by the push when available. Dispatch or retry through the verified CLI or connector when needed and authorized. Check the exact commit and every required job. A Vercel build establishes deployment build status and covers tests only when the build ran those tests. A preview or production deployment needs authorization for that destination. For this shared skills repository, GitHub Actions on `dev` remains the validation source and GitLab mirrors the verified revision.
+Use CI enabled for the project. Reuse the run triggered by the push when available. Dispatch or retry through the verified CLI or connector when needed and authorized. Check the exact commit and every required job. A Vercel build establishes deployment build status and covers tests only when the build ran those tests. A preview or production deployment needs authorization for that destination. For this shared skills repository, GitHub Actions on `dev` remains the validation source.
 
 ## Mid-session instruction changes
 
