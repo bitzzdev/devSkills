@@ -55,6 +55,17 @@ the installed copy when the source is unavailable.
 - Use `promote.sh --to pre-prod` after the exact `dev` SHA passes required
   GitHub CI. Use `promote.sh --to prod` after explicit human verification
   of `pre-prod`. Both commands accept the same provider filters.
+- After any completed feature, update, or implementation on `dev`, push `dev`
+  to `github.com/bitzzdev/devSkills` via `gh` CLI and to
+  `gitlab.com/bitzzdev/devSkills` via `glab` CLI as the `bitzzdev`
+  organization owner (identity `bitzzdev <bitzzdev@gmail.com>`), then watch
+  GitHub Actions for the exact commit SHA. If dev CI is green, promote
+  `dev` -> `pre-prod` to all remotes using `gh`/`glab` CLI as the repository
+  owner of each remote, then sync every branch (`dev`, `pre-prod`, `prod`,
+  `main`) on every remote so all remotes stay in sync. If dev CI is red, fix
+  until green (`error-docs-lookup`, `debug-and-fix`, `issue-research`),
+  re-push to dev, and re-watch CI - loop until green. Promotion `pre-prod`
+  -> `prod` requires explicit human verification and is never automatic.
 - Use ordinary fast-forward pushes. Stop on divergent history, missing
   access, or an ambiguous owner and report the affected target. Use CI to
   validate the revision, and authenticate direct pushes through the provider.
