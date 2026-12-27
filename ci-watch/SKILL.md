@@ -1,20 +1,7 @@
----
-name: ci-watch
-description: >
-  Mandatory CI/CD verification after every development-branch push and before
-  production promotion. Watches the project's configured CI for the exact
-  commit SHA, diagnoses failures from logs and current documentation, and
-  follows repair commits until required checks pass.
----
-
-## Check for skill folder updates
-
-Before applying this skill, identify its installed directory. Run
-`git status --short --branch` from that directory, or run
-`git -C <skill-folder> status --short --branch` from elsewhere. Fetch the
-shared skills repository's latest `dev` branch and refresh this skill before
-proceeding. Preserve local changes.
-
+---name: ci-watch
+description: Mandatory CI/CD verification after every development-branch push and
+  before production promotion. Watches the project's configured CI for the exact commit
+  SHA,---
 # CI/CD Watch
 
 Read the cloud and CI section of the active workspace instructions for CLI authentication and target checks.
@@ -70,7 +57,6 @@ history.
 
 Before reporting completion, run `skill-router` and re-check the USE/SKIP
 decision. Read any newly relevant skill's complete instructions.
-
 
 ## Automatic development push and repair loop
 

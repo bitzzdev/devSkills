@@ -1,7 +1,6 @@
----
-name: web-app-layout-check
-description: Verifies a coded website or web app layout renders correctly across device screen sizes using the global Playwright MCP server and global Chromium. Activate for web projects before finalizing layout, UI, or responsive behavior.
----
+---name: web-app-layout-check
+description: Verifies a coded website or web app layout renders correctly across device
+  screen sizes using the global Playwright MCP server and global Chromium. Activate---
 
 # Web App Layout Check
 
@@ -67,13 +66,3 @@ Report the following for every screen size checked:
 - Whether global Playwright MCP and global Chromium were present or had to be installed
 
 A layout is considered acceptable only when all seven screen sizes pass without defects.
-
-## Check for skill folder updates
-
-Before applying this skill, identify its installed directory. Run
-`git status --short --branch` from that directory, or run
-`git -C <skill-folder> status --short --branch` from elsewhere. When network
-access is available, run `git -C <skill-folder> fetch --dry-run`. Pull
-available updates before proceeding. If the skill is not installed from a Git
-repository, use the current installed files and report that no upstream check
-was available.

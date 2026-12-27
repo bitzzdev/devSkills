@@ -1,18 +1,6 @@
----
-name: ci-cd-maximum-testing
-description: Comprehensive automated CI/CD testing, debugging, optimization, and integration validation across formatting, linting, static analysis, tests, builds, artifacts, performance, and cross-platform compatibility.
----
-
-## Check for skill folder updates
-
-Before applying this skill, identify its installed directory. Run
-`git status --short --branch` from that directory, or run
-`git -C <skill-folder> status --short --branch` from elsewhere. When network
-access is available, run `git -C <skill-folder> fetch --dry-run`. Pull
-available updates before proceeding. If the skill is not installed from a Git
-repository, use the current installed files and report that no upstream check
-was available.
-
+---name: ci-cd-maximum-testing
+description: Comprehensive automated CI/CD testing, debugging, optimization, and integration
+  validation across formatting, linting, static analysis, tests, builds,---
 # CI/CD maximum testing
 
 This skill performs the maximum meaningful automated validation appropriate to

@@ -1,22 +1,6 @@
----
-name: stack-rules
-description: >
-  Researches and tracks the latest stack conventions for any project:
-  current dependency versions, deprecated deps and their replacements,
-  new ways of developing, new syntax/format conventions, and upstream
-  changes. Use this skill before writing or editing any code, configuring
-  any dependency, or starting work in a new or existing project. Always
-  on - runs on every substantive task.
----
-
-## Check for skill folder updates
-
-Before applying this skill, check whether the skill folder has updates:
-
-1. Identify the directory where this skill is installed, such as the active repository or the agent's user-level skills directory.
-2. If the folder is inside a Git repository, run `git status --short --branch` from that directory, or run `git -C <skill-folder> status --short --branch` from elsewhere.
-3. When network access is available, run `git -C <skill-folder> fetch --dry-run`. Pull available updates before proceeding. If the folder is not inside a Git repository, use the current installed files and report that no upstream check was available.
-
+---name: stack-rules
+description: 'Researches and tracks the latest stack conventions for any project:
+  current dependency versions, deprecated deps and their replacements, new ways of'---
 # Stack Rules
 
 Stack Rules governs how an agent researches and applies current conventions

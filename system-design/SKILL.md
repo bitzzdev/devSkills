@@ -1,18 +1,7 @@
----
-name: system-design
-description: Designs systems, services, and architectures. Use for "design a system for", "how should we architect", "what's the right architecture for", API design, data modeling, service boundaries, and trade-off analysis. Use before building a new component, not for fixing a bug.
----
-
-## Check for skill folder updates
-
-Before applying this skill, identify its installed directory. Run
-`git status --short --branch` from that directory, or run
-`git -C <skill-folder> status --short --branch` from elsewhere. When network
-access is available, run `git -C <skill-folder> fetch --dry-run`. Pull
-available updates before proceeding. If the skill is not installed from a Git
-repository, use the current installed files and report that no upstream check
-was available.
-
+---name: system-design
+description: Designs systems, services, and architectures. Use for "design a system
+  for", "how should we architect", "what's the right architecture for", API design,
+  data---
 # System Design
 
 Help design systems and evaluate architectural decisions. Ground the design in the existing codebase and constraints before proposing anything new.

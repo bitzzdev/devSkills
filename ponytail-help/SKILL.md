@@ -4,11 +4,6 @@ description: >
   Quick reference for ponytail levels, skills and commands. One-shot display.
   Use for /ponytail-help, "ponytail help", "how do I use ponytail".
 ---
-
-## Check for skill folder updates
-
-Before using this skill, check the skills checkout with `git status --short --branch`. Check the upstream default branch with `git ls-remote https://github.com/DietrichGebert/ponytail.git refs/heads/main` and compare its SHA with the revision recorded in `ponytail/UPSTREAM.md`.
-
 # Ponytail Help
 
 Display this reference card when invoked. One-shot, do NOT change mode,

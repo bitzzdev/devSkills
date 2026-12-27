@@ -1,18 +1,7 @@
----
-name: skill-creator
-description: Creates new skills, improves existing skills, and tests how well a skill works. Use whenever the user wants to create a skill from scratch, edit or optimize an existing skill, turn a workflow into a reusable skill, run evals or benchmarks on a skill, or improve a skill description so it triggers correctly, even when they do not say the word skill.
----
-
-## Check for skill folder updates
-
-Before applying this skill, identify its installed directory. Run
-`git status --short --branch` from that directory, or run
-`git -C <skill-folder> status --short --branch` from elsewhere. When network
-access is available, run `git -C <skill-folder> fetch --dry-run`. Pull
-available updates before proceeding. If the skill is not installed from a Git
-repository, use the current installed files and report that no upstream check
-was available.
-
+---name: skill-creator
+description: Creates new skills, improves existing skills, and tests how well a skill
+  works. Use whenever the user wants to create a skill from scratch, edit or optimize
+  an---
 # Skill Creator
 
 Create a skill, test it on realistic prompts, and improve it until it works. Work out where the person is in the process and join there. They may have only an idea, a draft, or a skill that fails to trigger.
@@ -135,7 +124,6 @@ Keep the original name and folder. Copy the skill to a writable location before 
 
 State the skill created or changed, the tests run and their results, the validator and CI status, and anything not verified.
 
-
 ## GitHub Actions only verification
 
 This policy overrides any earlier instruction in this skill that suggests
@@ -147,7 +135,6 @@ to diagnose failures. Use `error-docs-lookup` to open and read current
 official online documentation before fixing syntax, build, dependency, or API
 errors. Push root-cause repairs to dev and re-watch each new SHA. GitLab mirror
 pipelines and local command output are not verification evidence.
-
 
 ## Mandatory remote validation
 

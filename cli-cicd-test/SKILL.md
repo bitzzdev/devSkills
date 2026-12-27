@@ -1,21 +1,6 @@
----
-name: cli-cicd-test
-description: >
-  Mandatory CI and functional test workflow for every new or modified
-  software project, including applications, websites, services, APIs,
-  libraries, packages, desktop and mobile software, and CLI tools. Ensures
-  automated CI exists, builds the deliverable, and exercises public behavior
-  through CLI or headless test interfaces.
----
-
-## Check for skill folder updates
-
-Before applying this skill, identify its installed directory. Run
-`git status --short --branch` from that directory, or run
-`git -C <skill-folder> status --short --branch` from elsewhere. When network
-access is available, run `git -C <skill-folder> fetch --dry-run`. Pull
-available updates before proceeding. Preserve local changes.
-
+---name: cli-cicd-test
+description: Mandatory CI and functional test workflow for every new or modified software
+  project, including applications, websites, services, APIs, libraries, packages,---
 # Software CI and Functional Testing
 
 Use this skill for every software project created, changed, or repaired.

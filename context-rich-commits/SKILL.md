@@ -1,7 +1,6 @@
----
-name: context-rich-commits
-description: Turns git history into the project's long-term memory. Use this skill every time you commit, write or suggest a commit message, push, finish a work session, hand work off, or start work on an existing repo (to read the history first). Commit messages explain why, what changed, decisions, gotchas, verification and next steps, and periodic checkpoint commits record the full state of the codebase so any person or agent who joins later can get up to speed from git log alone. Also trigger on requests like commit this, save my changes, checkpoint, handoff, document what changed, or get me up to speed on this repo.
----
+---name: context-rich-commits
+description: Turns git history into the project's long-term memory. Use this skill
+  every time you commit, write or suggest a commit message, push, finish a work session,---
 
 # Context-Rich Commits
 
@@ -12,22 +11,6 @@ It works in three layers:
 1. **Every commit** explains itself: the reason, the change, the decisions, the gotchas, how it was checked.
 2. **Checkpoint commits** record the complete state of the project at a point in time.
 3. **A reading routine** that anyone starting work runs first, so the knowledge actually gets used.
-
-## Check for skill folder updates
-
-Before applying this skill, check whether the skill folder has updates:
-
-1. Identify the directory where this skill is installed (such as `~/.copilot/skills/`, `~/.gemini/antigravity-cli/skills/`, `~/.claude/skills/`, or the active repository).
-2. If the folder is inside a git repository, check git status:
-   ```bash
-   git -C <skill-folder> status --short --branch
-   ```
-3. When network access is available, check for upstream changes:
-   ```bash
-   git -C <skill-folder> fetch --dry-run
-   ```
-4. If updates are available, pull them before proceeding so you use the latest instructions. If the folder is not a git repository, proceed with the installed files.
-
 ## Rules that always apply
 
 1. **Only record what you verified.** Facts come from the diff, command output, the files themselves, or the conversation. Never invent a reason, a test result, a decision or a file's purpose. If you didn't run the tests, write `Verified: not run`. If the reason is unknown, say so in the message instead of guessing.
@@ -175,7 +158,6 @@ Hooks live in `.git` and are not cloned, so each clone installs its own.
 The linter rejects emoji, em and en dashes, likely secrets, vague subjects such as `update` or `fix stuff`, over-long subjects, and substantial changes with no body. It also checks that a checkpoint has all its required sections. It prints each problem and exits non-zero, so a bad message fails loudly instead of slipping through.
 
 More worked examples are in `references/examples.md`.
-
 
 ## GitHub Actions only verification
 

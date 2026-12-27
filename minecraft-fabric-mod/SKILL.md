@@ -1,25 +1,8 @@
----
-name: minecraft-fabric-mod
-description: Use whenever the user asks to build, scaffold, create, or update a Minecraft Java Edition mod using Fabric (Gradle, Fabric Loom, Fabric API, Yarn mappings). Always use if the user names a Minecraft version, especially a recent one released after training data cutoff; do not rely on memorized version numbers, mappings, or loader/API versions, since these are frequently wrong for anything released recently. Trigger on phrases like "make a minecraft mod", "fabric mod for 1.X", "build a mod for the new version", "add an item/block/command to my mod", or requests touching build.gradle, fabric.mod.json, gradle.properties, or src/main/java mod entrypoints in a Fabric project. Enforces mandatory web-research before writing Gradle/version config, and requires every project to uses GitHub Actions for remote verification and permits local Gradle checks when the required toolchain is available.
----
+---name: minecraft-fabric-mod
+description: Use whenever the user asks to build, scaffold, create, or update a Minecraft
+  Java Edition mod using Fabric (Gradle, Fabric Loom, Fabric API, Yarn mappings).---
 
 # Minecraft Fabric Mod Builder
-
-## Check for skill folder updates
-
-Before applying this skill, check whether the skill folder has updates:
-
-1. Identify the directory where this skill is installed (such as `~/.copilot/skills/`, `~/.gemini/antigravity-cli/skills/`, `~/.claude/skills/`, or the active repository).
-2. If the folder is inside a git repository, check git status:
-   ```bash
-   git -C <skill-folder> status --short --branch
-   ```
-3. When network access is available, check for upstream changes:
-   ```bash
-   git -C <skill-folder> fetch --dry-run
-   ```
-4. If updates are available, pull them before proceeding so you use the latest instructions. If the folder is not a git repository, proceed with the installed files.
-
 ## Core principle: never guess versions
 
 The single biggest failure mode for AI-built Fabric mods is **hallucinated version numbers**: a plausible-looking but wrong Minecraft version, Yarn mappings build, Fabric Loader version, Fabric API version, or Loom plugin version. These numbers change constantly and the agent's training data is always stale relative to "the new version" a user mentions. A mod with even one wrong version string in `gradle.properties` will fail to sync or build.
@@ -148,13 +131,11 @@ If the user says "add an item/block/command" etc. to an already-scaffolded mod r
 
 Local Gradle checks are valid feedback when the toolchain is available. They do not replace the remote Actions result. If no authorized push has triggered CI, state that remote verification is pending.
 
-
 Don't run `./gradlew`, install a JDK, or otherwise attempt to build/compile the mod inside this sandbox or on the user's local machine as a substitute for CI. If the user asks "does it build?", the honest answer is "the CI workflow will tell us once it's pushed": check the Actions run, don't guess from local static inspection alone.
 
 ## Skill loop
 
 Before reporting completion, run `skill-router` to confirm this task's skill set is still correct. Read any newly relevant skill's `SKILL.md` and re-check the USE/SKIP decision. This keeps the skill loop closed so no relevant skill is forgotten.
-
 
 ## GitHub Actions only verification
 

@@ -5,11 +5,6 @@ description: >
   One-shot display. Use for /ponytail-gain, "what does ponytail save",
   "ponytail impact".
 ---
-
-## Check for skill folder updates
-
-Before using this skill, check the skills checkout with `git status --short --branch`. Check the upstream default branch with `git ls-remote https://github.com/DietrichGebert/ponytail.git refs/heads/main` and compare its SHA with the revision recorded in `ponytail/UPSTREAM.md`.
-
 # Ponytail Gain
 
 Display this scoreboard when invoked. One-shot: do NOT change mode, write flag

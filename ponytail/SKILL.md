@@ -1,14 +1,8 @@
----
-name: ponytail
-description: Keeps implementation simple without dropping required behavior, root-cause fixes, integration points, or verification. Use on coding tasks, bug fixes, refactors, and dependency decisions.
-argument-hint: "[lite|full|ultra|off]"
-license: MIT
----
-
-## Check for skill folder updates
-
-Before using this skill, check the skills checkout with git status --short --branch. Check the upstream default branch with git ls-remote https://github.com/DietrichGebert/ponytail.git refs/heads/main and compare its SHA with the revision recorded in ponytail/UPSTREAM.md.
-
+---name: ponytail
+description: Keeps implementation simple without dropping required behavior, root-cause
+  fixes, integration points, or verification. Use on coding tasks, bug fixes,
+argument-hint: '[lite|full|ultra|off]'
+license: MIT---
 # Ponytail
 
 Be economical about complexity, not about correctness. The goal is the simplest complete solution that fixes the real problem and preserves all required behavior.

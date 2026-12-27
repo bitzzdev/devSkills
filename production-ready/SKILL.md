@@ -1,29 +1,12 @@
----
-name: production-ready
-description: Orchestrates release readiness when the user requests productionization, a release audit, or launch preparation. Uses skill-router to select relevant skills, audits code and release documentation, verifies CI, and prepares a safe release. It is not the universal skill router for ordinary tasks.
----
+---name: production-ready
+description: Orchestrates release readiness when the user requests productionization,
+  a release audit, or launch preparation. Uses skill-router to select relevant skills,---
 
 # Production Ready
 
 A project is not finished when the code works. It is finished when someone else can install it, understand it, trust it, and see what changed. This skill directs the agent to orchestrate all other relevant skills in its toolkit to bring the codebase to a production-level release: recover prior agent context, changelog, documentation, terms and rules, followed by a multi-skill refresh pass that verifies tests through GitHub Actions on dev, looks up errors in official documentation, evaluates search indexing, verifies writing style, and commits with full context.
 
 Work on what the project actually has. Read the code and git history first, write second. Never invent features, versions, dates, company names, addresses, or legal facts. If a fact is unknown, leave a clearly marked placeholder like `[COMPANY NAME]` and list it in the final report.
-
-## Check for skill folder updates
-
-Before applying this skill, check whether the skill folder has updates:
-
-1. Identify the directory where this skill is installed (such as `~/.copilot/skills/`, `~/.gemini/antigravity-cli/skills/`, `~/.claude/skills/`, or the active repository).
-2. If the folder is inside a git repository, check git status:
-   ```bash
-   git -C <skill-folder> status --short --branch
-   ```
-3. When network access is available, check for upstream changes:
-   ```bash
-   git -C <skill-folder> fetch --dry-run
-   ```
-4. If updates are available, pull them before proceeding so you use the latest instructions. If the folder is not a git repository, proceed with the installed files.
-
 ## Skill routing
 
 Use skill-router for the universal task inventory and USE/SKIP tags. Do not duplicate its inventory or make this release skill the selector for ordinary coding, debugging, research, or writing tasks.
@@ -209,7 +192,6 @@ Provide a concise, factual summary:
 - Do not delete existing legal text. Extend or flag it.
 - Never put secrets, tokens, or personal emails found in the repository into public docs.
 - Match existing project voice, formatting, and file layout before applying templates.
-
 
 ## GitHub Actions only verification
 

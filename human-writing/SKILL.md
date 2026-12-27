@@ -1,24 +1,12 @@
----
-name: human-writing
-description: Makes project writing sound natural and impersonal. Apply the rules silently across documentation, papers, references, progress notes, commits, PRs, code comments, logs, UI copy, and assistant communication.
----
+---name: human-writing
+description: Makes project writing sound natural and impersonal. Apply the rules silently
+  across documentation, papers, references, progress notes, commits, PRs, code---
 
 # Human writing
 
 Write in passive, impersonal voice. Keep the wording natural, specific, and appropriate to the reader. A reader should not feel that they are reading a checklist, a writing policy, or an explanation of how the text was produced.
 
 This applies on every branch and in every environment, including dev, preview, release, production, and local branches. It also applies to every .progress.md and handoff file.
-
-## Check for skill folder updates
-
-Before applying this skill, identify its installed directory and read its
-current instructions. Run `git status --short --branch` from that directory,
-or run `git -C <skill-folder> status --short --branch` from elsewhere. When
-network access is available, run `git -C <skill-folder> fetch --dry-run`.
-Pull available updates before proceeding. If the skill is not installed from
-a Git repository, use the current installed files and report that no upstream
-check was available.
-
 ## Rules
 
 1. Do not use em dashes or en dashes as punctuation. Rewrite the sentence or use commas, periods, colons, or parentheses. Use a hyphen or "to" for ranges.

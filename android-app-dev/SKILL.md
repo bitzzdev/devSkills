@@ -1,25 +1,8 @@
----
-name: android-app-dev
-description: Use whenever the user asks to build, scaffold, edit, or debug a native Android app written in Kotlin or Java, using Jetpack Compose or the legacy View/XML system, Gradle, and Android Studio project conventions. Trigger on phrases like "make an android app", "build an app for android", "add a screen/activity/fragment", "fix my build.gradle", "add a Room database", or requests touching AndroidManifest.xml, build.gradle(.kts), libs.versions.toml, or files under app/src/main/java or app/src/main/kotlin. Always use when the user names a specific recent Android API level, Kotlin version, Compose version, or AGP version, since these change frequently and memorized defaults may be stale; verify current versions and patterns via web search before writing version-sensitive Gradle config. Requires every project to uses GitHub Actions for remote verification and permits local Gradle checks when the required toolchain is available.
----
+---name: android-app-dev
+description: Use whenever the user asks to build, scaffold, edit, or debug a native
+  Android app written in Kotlin or Java, using Jetpack Compose or the legacy View/XML---
 
 # Android App Development
-
-## Check for skill folder updates
-
-Before applying this skill, check whether the skill folder has updates:
-
-1. Identify the directory where this skill is installed (such as `~/.copilot/skills/`, `~/.gemini/antigravity-cli/skills/`, `~/.claude/skills/`, or the active repository).
-2. If the folder is inside a git repository, check git status:
-   ```bash
-   git -C <skill-folder> status --short --branch
-   ```
-3. When network access is available, check for upstream changes:
-   ```bash
-   git -C <skill-folder> fetch --dry-run
-   ```
-4. If updates are available, pull them before proceeding so you use the latest instructions. If the folder is not a git repository, proceed with the installed files.
-
 ## Scope
 
 Native Android apps: Kotlin (default, preferred over Java for new code unless the user's
@@ -202,7 +185,6 @@ verify: don't run Gradle locally for a small addition either.
 
 Local Gradle checks are valid feedback when the toolchain is available. They do not replace the remote Actions result. If no authorized push has triggered CI, state that remote verification is pending.
 
-
 Don't run `./gradlew`, install the Android SDK, or otherwise attempt to build/compile the app
 inside this sandbox or on the user's local machine as a substitute for CI. If the user asks "does
 it build?", the honest answer is "the CI workflow will tell us once it's pushed": check the
@@ -218,7 +200,6 @@ development if it seems relevant.
 ## Skill loop
 
 Before reporting completion, run `skill-router` to confirm this task's skill set is still correct. Read any newly relevant skill's `SKILL.md` and re-check the USE/SKIP decision. This keeps the skill loop closed so no relevant skill is forgotten.
-
 
 ## GitHub Actions only verification
 

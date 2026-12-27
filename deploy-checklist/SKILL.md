@@ -1,18 +1,6 @@
----
-name: deploy-checklist
-description: Pre-deployment verification checklist. Use when about to ship a release, deploy a change with database migrations or feature flags, verify CI status and approvals before going to production, promote dev to main or a production branch, or document rollback triggers ahead of time.
----
-
-## Check for skill folder updates
-
-Before applying this skill, identify its installed directory. Run
-`git status --short --branch` from that directory, or run
-`git -C <skill-folder> status --short --branch` from elsewhere. When network
-access is available, run `git -C <skill-folder> fetch --dry-run`. Pull
-available updates before proceeding. If the skill is not installed from a Git
-repository, use the current installed files and report that no upstream check
-was available.
-
+---name: deploy-checklist
+description: Pre-deployment verification checklist. Use when about to ship a release,
+  deploy a change with database migrations or feature flags, verify CI status and---
 # Deploy Checklist
 
 Generate and walk a pre-deployment checklist before anything is shipped or promoted. Tick an item only after you have seen the evidence for it. Never tick an item from memory or from an earlier run.
@@ -87,7 +75,6 @@ queued, or that belongs to a different commit, is not a pass.
 ## Skill loop
 
 Before reporting completion, run `skill-router` to confirm this task's skill set is still correct. Read any newly relevant skill's `SKILL.md` and re-check the USE/SKIP decision. This keeps the skill loop closed so no relevant skill is forgotten.
-
 
 ## GitHub Actions only verification
 

@@ -1,18 +1,7 @@
----
-name: testing-strategy
-description: Designs test strategies and test plans. Use for "how should we test", "test strategy for", "write tests for", "test plan", "what tests do we need", or help with testing approaches, coverage, regression tests, or test architecture.
----
-
-## Check for skill folder updates
-
-Before applying this skill, identify its installed directory. Run
-`git status --short --branch` from that directory, or run
-`git -C <skill-folder> status --short --branch` from elsewhere. When network
-access is available, run `git -C <skill-folder> fetch --dry-run`. Pull
-available updates before proceeding. If the skill is not installed from a Git
-repository, use the current installed files and report that no upstream check
-was available.
-
+---name: testing-strategy
+description: Designs test strategies and test plans. Use for "how should we test",
+  "test strategy for", "write tests for", "test plan", "what tests do we need", or
+  help---
 # Testing Strategy
 
 Design effective testing that balances coverage, speed, and maintenance. Base the plan on the code and tooling the project already uses.
@@ -65,7 +54,6 @@ A test plan with what to test, the test type for each area, coverage targets, ex
 
 Before reporting completion, run `skill-router` to confirm this task's skill set is still correct. Read any newly relevant skill's `SKILL.md` and re-check the USE/SKIP decision. This keeps the skill loop closed so no relevant skill is forgotten.
 
-
 ## GitHub Actions only verification
 
 This policy overrides any earlier instruction in this skill that suggests
@@ -77,7 +65,6 @@ to diagnose failures. Use `error-docs-lookup` to open and read current
 official online documentation before fixing syntax, build, dependency, or API
 errors. Push root-cause repairs to dev and re-watch each new SHA. GitLab mirror
 pipelines and local command output are not verification evidence.
-
 
 ## Software-wide functional coverage
 

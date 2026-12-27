@@ -1,18 +1,6 @@
----
-name: standup
-description: Generates a standup update from recent activity. Use when preparing for daily standup, summarizing yesterday's commits, pull requests, and ticket moves, formatting work into yesterday, today, and blockers, or structuring rough notes into a shareable update.
----
-
-## Check for skill folder updates
-
-Before applying this skill, identify its installed directory. Run
-`git status --short --branch` from that directory, or run
-`git -C <skill-folder> status --short --branch` from elsewhere. When network
-access is available, run `git -C <skill-folder> fetch --dry-run`. Pull
-available updates before proceeding. If the skill is not installed from a Git
-repository, use the current installed files and report that no upstream check
-was available.
-
+---name: standup
+description: Generates a standup update from recent activity. Use when preparing for
+  daily standup, summarizing yesterday's commits, pull requests, and ticket moves,---
 # Standup
 
 Build a short standup update from real activity. Report only work that happened and plans the person confirmed.

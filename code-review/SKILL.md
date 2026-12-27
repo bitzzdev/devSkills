@@ -1,24 +1,7 @@
----
-name: code-review
-description: >
-  Quality review of a change: is the logic right, is it safe, does it hold
-  under real load, is risky code tested, is it fast enough, and is every line
-  needed. Reads the connected code, not only the diff. Each finding is
-  explained in plain English. Use for "review this", "code review", "review
-  the last commit", "review my PR", "is this over-engineered", or reviewing a
-  PR URL or diff for security, performance, correctness, and preserved behavior.
----
-
-## Check for skill folder updates
-
-Before applying this skill, identify its installed directory. Run
-`git status --short --branch` from that directory, or run
-`git -C <skill-folder> status --short --branch` from elsewhere. When network
-access is available, run `git -C <skill-folder> fetch --dry-run`. Pull
-available updates before proceeding. If the skill is not installed from a Git
-repository, use the current installed files and report that no upstream check
-was available.
-
+---name: code-review
+description: 'Quality review of a change: is the logic right, is it safe, does it
+  hold under real load, is risky code tested, is it fast enough, and is every line
+  needed.'---
 # Code Review
 
 Review code changes with a structured lens on security, performance, correctness, and maintainability.

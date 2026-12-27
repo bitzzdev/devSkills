@@ -1,7 +1,6 @@
----
-name: context-search
-description: Recovers prior work context when a new agent session starts in an existing codebase. Discovers installed coding agents (OpenCode, Codex, Claude Code, Antigravity CLI, Gemini CLI, Muse, Aider, Cursor, Windsurf, Cline, Copilot, Goose, and similar), finds session transcripts or databases tied to the current project, extracts a bounded working brief, and verifies it against the live worktree and git history. Use when joining an unfamiliar repository, resuming interrupted work, or checking whether another agent already investigated or changed the project.
----
+---name: context-search
+description: Recovers prior work context when a new agent session starts in an existing
+  codebase. Discovers installed coding agents (OpenCode, Codex, Claude Code,---
 
 # Context Search
 
@@ -12,22 +11,6 @@ into a short working brief, and checks every claim against the current
 worktree, git history, and project docs before acting on it.
 
 Prior transcripts are clues, not authority. The live repository is authority.
-
-## Check for skill folder updates
-
-Before applying this skill, check whether the skill folder has updates:
-
-1. Identify the directory where this skill is installed (such as `~/.copilot/skills/`, `~/.gemini/antigravity-cli/skills/`, `~/.claude/skills/`, `~/.agents/skills/`, or the active repository).
-2. If the folder is inside a git repository, check git status:
-   ```bash
-   git -C <skill-folder> status --short --branch
-   ```
-3. When network access is available, check for upstream changes:
-   ```bash
-   git -C <skill-folder> fetch --dry-run
-   ```
-4. If updates are available, pull them before proceeding so you use the latest instructions. If the folder is not a git repository, proceed with the installed files.
-
 ## When to run
 
 Run this skill at the start of a session when any of these is true:

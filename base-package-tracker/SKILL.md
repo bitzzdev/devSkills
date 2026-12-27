@@ -9,17 +9,6 @@ Track releases of upstream packages that this project depends on, such as
 Chromium, frameworks, libraries, and build tools. Record the version change,
 the upstream evidence, affected integration points, and the work needed to
 adopt the update.
-
-## Check for skill folder updates
-
-Before applying this skill, identify its installed directory. Run
-`git status --short --branch` from that directory, or run
-`git -C <skill-folder> status --short --branch` from elsewhere. When network
-access is available, run `git -C <skill-folder> fetch --dry-run`. Pull
-available updates before proceeding. If the skill is not installed from a Git
-repository, use the current installed files and report that no upstream check
-was available.
-
 ## Workflow
 
 1. Identify the package and the version currently used by the project. Read

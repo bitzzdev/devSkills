@@ -1,23 +1,6 @@
----
-name: skill-router
-description: Selects and loads the right skills for a task automatically. Run it by default at the start of every non-trivial task, whenever the user tags or mentions skill-router, and whenever scope, framework, files, or failure type changes. It inventories every available skill, marks the relevant ones USE, and loads them without the user naming any skill. This is the universal skill selector, not production-ready.
----
-
-## Check for skill folder updates
-
-Before applying this skill, check whether the skill folder has updates:
-
-1. Identify the directory where this skill is installed, such as the active repository or the agent's user-level skills directory.
-2. If the folder is inside a Git repository, run `git status --short --branch` from that directory, or run `git -C <skill-folder> status --short --branch` from elsewhere:
-   ```bash
-   git -C <skill-folder> status --short --branch
-   ```
-3. When network access is available, check for upstream changes:
-   ```bash
-   git -C <skill-folder> fetch --dry-run
-   ```
-4. If updates are available, pull them before proceeding. If the folder is not inside a Git repository, use the current installed files and report that no upstream check was available.
-
+---name: skill-router
+description: Selects and loads the right skills for a task automatically. Run it by
+  default at the start of every non-trivial task, whenever the user tags or mentions---
 # Skill Router
 
 Route every substantive task through the skills that actually apply. Do not wait for the user to name a skill. Do not assume a skill is irrelevant because it is absent from a remembered list.
@@ -221,7 +204,6 @@ is dirty or on another branch, read the latest dev files through the GitHub
 connector or a separate clean checkout. Read and publish this skills repository through GitHub. Re-read changed applicable skills
 and rerun the routing matrix.
 New and updated shared rules apply immediately after synchronization.
-
 
 ## Mandatory project stack and CI policy
 

@@ -1,7 +1,6 @@
----
-name: agent-self-awareness
-description: Makes an agent identify its own harness and model, classify its coding capability, and switch into a mandatory research-first protocol when it is not running on a frontier coding model. Use at the start of every substantive task, after a model or harness switch, before version-sensitive or high-risk implementation, and whenever code quality matters more than speed. Requires official documentation, codebase inspection, upstream evidence, tests, and diff review before implementation so weaker models do not guess APIs or invent patterns.
----
+---name: agent-self-awareness
+description: Makes an agent identify its own harness and model, classify its coding
+  capability, and switch into a mandatory research-first protocol when it is not running---
 
 # Agent Self Awareness
 
@@ -18,22 +17,6 @@ risk the result.
 Model self-knowledge is internal. Do not apologize for the model, do not
 announce limitations to the user as an excuse, and do not lower the requested
 outcome. Compensate with evidence.
-
-## Check for skill folder updates
-
-Before applying this skill, check whether the skill folder has updates:
-
-1. Identify the directory where this skill is installed (such as `~/.copilot/skills/`, `~/.gemini/antigravity-cli/skills/`, `~/.claude/skills/`, `~/.agents/skills/`, or the active repository).
-2. If the folder is inside a git repository, check git status:
-   ```bash
-   git -C <skill-folder> status --short --branch
-   ```
-3. When network access is available, check for upstream changes:
-   ```bash
-   git -C <skill-folder> fetch --dry-run
-   ```
-4. If updates are available, pull them before proceeding so you use the latest instructions. If the folder is not a git repository, proceed with the installed files.
-
 ## When to run
 
 Run the detection at these moments:
@@ -138,8 +121,6 @@ high-risk task. Before implementation:
 Do not skip a step because the task looks familiar. Familiar tasks are where
 stale memory causes the most damage.
 
-
-
 ## Mandatory change-impact analysis
 
 Perform a change-impact analysis before every implementation, including small edits. Scale the depth to the size and risk of the change, but never skip the check. Repeat it after each meaningful implementation increment and after any adjustment that changes placement, structure, behavior, ownership, or dependencies.
@@ -210,7 +191,6 @@ For non-trivial changes, keep this compact record in the task plan or progress f
 Do not invent far-fetched scenarios or attempt to enumerate mathematically infinite outcomes. Cover outcomes supported by the architecture, actual references, user flows, and known failure modes. Prioritize by likelihood and impact. If the dependency graph is unclear, inspect more source or create a focused reproduction before editing.
 
 A change is not complete merely because the requested element moved, the edited file compiles, or the primary screenshot looks correct. The whole affected behavior must be checked.
-
 
 ## What counts as research
 
@@ -326,7 +306,6 @@ In the final report, include:
 - Research is a means to quality, not a performance. Stop when the evidence is
   sufficient and the work is verified.
 
-
 ## Universal build-failure override
 
 The build-failure gate applies to every model tier, including frontier models. Whenever a build, compile, type-check, lint, install, test, or CI command fails, load and follow `error-docs-lookup/SKILL.md` before editing a fix. This overrides the lighter Frontier mode above. A trivial syntax typo may be corrected without an external search only after reading the mandatory skill and following its failure-capture and verification steps. Never use model memory as the sole basis for a build fix.
@@ -334,7 +313,6 @@ The build-failure gate applies to every model tier, including frontier models. W
 ## Code search for non-frontier models
 
 For capable, efficient, and unknown models, read `references/code-search.md` whenever you need an implementation example or an unfamiliar API pattern. Search the current repository and exact-version official docs first, then use GitHub, Sourcegraph, or GitLab code search to find candidate examples. Verify the source revision and dependency version, inspect the full file and tests, and reproduce behavior only through GitHub Actions on dev. Never run builds or tests locally. Search results do not override official docs or installed types.
-
 
 ## Change-impact completion gate
 

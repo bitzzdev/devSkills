@@ -1,18 +1,6 @@
----
-name: ci-cd-build-only
-description: Efficient CI/CD build validation and artifact generation. Compiles the project, validates dependencies, produces release artifacts, and verifies them without running comprehensive test suites.
----
-
-## Check for skill folder updates
-
-Before applying this skill, identify its installed directory. Run
-`git status --short --branch` from that directory, or run
-`git -C <skill-folder> status --short --branch` from elsewhere. When network
-access is available, run `git -C <skill-folder> fetch --dry-run`. Pull
-available updates before proceeding. If the skill is not installed from a Git
-repository, use the current installed files and report that no upstream check
-was available.
-
+---name: ci-cd-build-only
+description: Efficient CI/CD build validation and artifact generation. Compiles the
+  project, validates dependencies, produces release artifacts, and verifies them without---
 # CI/CD build only
 
 This skill validates that a project compiles and produces usable build

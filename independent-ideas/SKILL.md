@@ -1,14 +1,7 @@
----
-name: independent-ideas
-description: Use on every task. Generate independent ideas that advance the user's objective, especially when given an example optimization, feature, or tool. Inspect the project, choose changes that fit the authorized scope, and verify the value of each implemented idea.
----
-
-## Check for skill folder updates
-
-Run `git status --short --branch` in the shared skills checkout and check
-its configured origin when network access is available. Preserve local
-edits. Use the installed copy if the shared checkout is unavailable.
-
+---name: independent-ideas
+description: Use on every task. Generate independent ideas that advance the user's
+  objective, especially when given an example optimization, feature, or tool. Inspect
+  the---
 # Independent ideas
 
 Every request gets a brief opportunity check. For a narrow or mechanical

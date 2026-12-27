@@ -1,23 +1,6 @@
----
-name: andrej-karpathy-guidelines
-description: Applies Andrej Karpathy's coding principles with a behavior-preservation and research-first fix rule. Use when implementing, reviewing, or refactoring code. Minimal changes must fully fix the root cause and preserve the requested feature, integrations, and regression coverage.
----
-
-## Check for skill folder updates
-
-Before applying this skill, check whether the skill folder has updates:
-
-1. Identify the directory where this skill is installed, such as the active repository or the agent's user-level skills directory.
-2. If the folder is inside a Git repository, run `git status --short --branch` from that directory, or run `git -C <skill-folder> status --short --branch` from elsewhere:
-   ```bash
-   git -C <skill-folder> status --short --branch
-   ```
-3. When network access is available, check for upstream changes:
-   ```bash
-   git -C <skill-folder> fetch --dry-run
-   ```
-4. If updates are available, pull them before proceeding. If the folder is not inside a Git repository, use the installed files and report that no upstream check was available.
-
+---name: andrej-karpathy-guidelines
+description: Applies Andrej Karpathy's coding principles with a behavior-preservation
+  and research-first fix rule. Use when implementing, reviewing, or refactoring code.---
 # Andrej Karpathy Coding Guidelines
 
 The upstream source is preserved verbatim under upstream/. The root CLAUDE.md is the local adaptation for this repository. Read it before implementation.

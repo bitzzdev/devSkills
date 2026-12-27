@@ -1,18 +1,7 @@
----
-name: architecture
-description: Creates or evaluates an architecture decision record (ADR). Use when choosing between technologies such as Kafka or SQS, documenting a design decision with trade-offs and consequences, reviewing a system design proposal, or designing a new component from requirements and constraints. Use system-design for the full design, and this skill to record the decision.
----
-
-## Check for skill folder updates
-
-Before applying this skill, identify its installed directory. Run
-`git status --short --branch` from that directory, or run
-`git -C <skill-folder> status --short --branch` from elsewhere. When network
-access is available, run `git -C <skill-folder> fetch --dry-run`. Pull
-available updates before proceeding. If the skill is not installed from a Git
-repository, use the current installed files and report that no upstream check
-was available.
-
+---name: architecture
+description: Creates or evaluates an architecture decision record (ADR). Use when
+  choosing between technologies such as Kafka or SQS, documenting a design decision
+  with---
 # Architecture Decision Records
 
 Create an Architecture Decision Record (ADR) or evaluate a proposed design. Ground every option in the existing codebase and constraints before comparing anything.

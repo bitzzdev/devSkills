@@ -1,7 +1,6 @@
----
-name: google-seo-skill
-description: Apply Google's official SEO and generative AI search (AEO/GEO) guidance when writing, reviewing, or auditing web pages, blog posts, or site architecture. Covers crawling, indexing, canonicalization, structured data, search appearance, and AI Overviews. Use when working on a web project where public search ranking and discoverability are needed. If working on a personal project, private repository, internal tool, or any site where search indexing is not desired, avoid this skill and configure noindex or disallow rules instead.
----
+---name: google-seo-skill
+description: Apply Google's official SEO and generative AI search (AEO/GEO) guidance
+  when writing, reviewing, or auditing web pages, blog posts, or site architecture.---
 
 # Google SEO Fundamentals
 
@@ -16,22 +15,6 @@ retrieval-augmented generation (RAG) and query fan-out. Everything below applies
 **One core principle underlies all of it:** would a real visitor find this page satisfying,
 helpful, and trustworthy? The mechanics below just remove friction between that content and the
 people (and AI systems) searching for it.
-
-## Check for skill folder updates
-
-Before applying this skill, check whether the skill folder has updates:
-
-1. Identify the directory where this skill is installed (such as `~/.copilot/skills/`, `~/.gemini/antigravity-cli/skills/`, `~/.claude/skills/`, or the active repository).
-2. If the folder is inside a git repository, check git status:
-   ```bash
-   git -C <skill-folder> status --short --branch
-   ```
-3. When network access is available, check for upstream changes:
-   ```bash
-   git -C <skill-folder> fetch --dry-run
-   ```
-4. If updates are available, pull them before proceeding so you use the latest instructions. If the folder is not a git repository, proceed with the installed files.
-
 ## When to apply this skill
 
 ## When to avoid this skill
@@ -40,7 +23,6 @@ Do NOT use this skill when:
 - Working on a personal project, private repository, internal dashboard, staging site, or enterprise intranet.
 - The project explicitly requires no indexing (`noindex`, password protected, or internal use only). In these cases, do not optimize for rankings: verify that `noindex` tags, `X-Robots-Tag: noindex` headers, or robots disallow rules are properly configured to prevent indexing.
 - The project is not a public website (for example: native mobile apps, desktop apps, Minecraft mods, shaderpacks, private APIs, CLI tools). Non-web projects need store listing copy, registry descriptions, or package metadata instead.
-
 
 - Drafting a new blog post, article, product page, or landing page intended to be discovered via search.
 - Reviewing/auditing existing content or a whole site for SEO gaps.

@@ -1,22 +1,13 @@
----
-name: bitzzdev
-description: GitHub and GitLab organization publishing, account and write-access checks, mirror synchronization, and release promotion for managed bitzzdev projects. Use for repository work when explicitly installed.
-personal: true
----
+---name: bitzzdev
+description: GitHub and GitLab organization publishing, account and write-access checks,
+  mirror synchronization, and release promotion for managed bitzzdev projects. Use
+personal: true---
 
 # bitzzdev organization workflow
 
 Publish managed repositories under the GitHub organization `bitzzdev` and
 the GitLab group `bitzzdev`. Use the corresponding project on each provider. For this skills repository, GitHub `bitzzdev/devSkills` on
 `dev` is the source and the only publication destination.
-
-## Check for skill folder updates
-
-Run `git status --short --branch` in the shared checkout. When network access
-is available, check the current `dev` revision from
-`https://github.com/bitzzdev/devSkills.git`. Preserve local changes and use
-the installed copy when the source is unavailable.
-
 ## Verify ownership and authentication
 
 1. Verify the active member account with `gh auth status --hostname github.com`

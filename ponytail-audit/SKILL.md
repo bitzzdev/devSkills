@@ -1,22 +1,6 @@
----
-name: ponytail-audit
-description: >
-  Quality audit of a whole repo: bugs, security holes, what breaks under real
-  load, risky code without tests, slow paths, and what to delete, merge or
-  split. Ranked, each finding explained in plain English. One-shot report,
-  changes nothing. Use for "audit this codebase", "review the whole repo",
-  "find bloat", "what can I delete", /ponytail-audit.
----
-
-## Check for skill folder updates
-
-Before using this skill, check the skills checkout with `git status --short --branch`. Check the upstream default branch with `git ls-remote https://github.com/DietrichGebert/ponytail.git refs/heads/main` and compare its SHA with the revision recorded in `ponytail/UPSTREAM.md`.
-
-Audit the whole repo like the senior developer who just inherited it and
-will be paged when it breaks. Order of importance: correct, safe, holds under
-load, tested, fast, lean. Lean still matters: every extra line must be read,
-tested and fixed later. This is a report the user asked for, so give it in full.
-
+---name: ponytail-audit
+description: 'Quality audit of a whole repo: bugs, security holes, what breaks under
+  real load, risky code without tests, slow paths, and what to delete, merge or split.'---
 ## 1. Map first
 
 - Audit what the user names: a folder, a package, or the whole repo.

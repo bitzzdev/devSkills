@@ -1,25 +1,8 @@
----
-name: threejs-awwwards-site
-description: Use when the user wants to build, redesign, or prototype a visually striking, awwwards-style website featuring Three.js or WebGL 3D scenes, scroll-driven animation, smooth scrolling, and cinematic page transitions, the genre of sites like agency showcases, product launch pages, or portfolios with a 3D hero, chapter-based scroll storytelling, and heavy motion polish built with Three.js, GSAP ScrollTrigger, Lenis smooth scroll, WebGL shaders, and post-processing. Trigger on phrases like "make a cool three.js website", "site like an awwwards winner", "3D hero section", "scroll-driven website with WebGL", or a request referencing a specific award-site-style URL as inspiration. Covers the technical architecture, including smooth scroll, scene setup, scroll-to-3D binding, performance, loading sequences. Pair with the frontend-design skill for the visual identity pass, since this is about making the motion and 3D layer work, not picking colors and type.
----
+---name: threejs-awwwards-site
+description: Use when the user wants to build, redesign, or prototype a visually striking,
+  awwwards-style website featuring Three.js or WebGL 3D scenes, scroll-driven---
 
 # Three.js / Awwwards-style Site Builder
-
-## Check for skill folder updates
-
-Before applying this skill, check whether the skill folder has updates:
-
-1. Identify the directory where this skill is installed (such as `~/.copilot/skills/`, `~/.gemini/antigravity-cli/skills/`, `~/.claude/skills/`, or the active repository).
-2. If the folder is inside a git repository, check git status:
-   ```bash
-   git -C <skill-folder> status --short --branch
-   ```
-3. When network access is available, check for upstream changes:
-   ```bash
-   git -C <skill-folder> fetch --dry-run
-   ```
-4. If updates are available, pull them before proceeding so you use the latest instructions. If the folder is not a git repository, proceed with the installed files.
-
 ## What this genre actually is
 
 Sites like the reference example (otsuka-air.jp) belong to a recognizable genre: full-viewport

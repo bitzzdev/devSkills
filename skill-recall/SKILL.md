@@ -1,18 +1,7 @@
----
-name: skill-recall
-description: Keeps the selected skills in force for the whole session by saving the skill-router decision to a state file and re-reading it at checkpoints, with an optional background timer or watcher subagent that flags when a reminder is due. Use in every long, multi-step, or multi-agent session, after context compaction or resume, and whenever the user says remind, remember the skills, or stay on the skills. Runs automatically after skill-router.
----
-
-## Check for skill folder updates
-
-Before applying this skill, identify its installed directory. Run
-`git status --short --branch` from that directory, or run
-`git -C <skill-folder> status --short --branch` from elsewhere. When network
-access is available, run `git -C <skill-folder> fetch --dry-run`. Pull
-available updates before proceeding. If the skill is not installed from a Git
-repository, use the current installed files and report that no upstream check
-was available.
-
+---name: skill-recall
+description: Keeps the selected skills in force for the whole session by saving the
+  skill-router decision to a state file and re-reading it at checkpoints, with an
+  optional---
 # Skill Recall
 
 Agents drift. Early in a session they follow the selected skills, then a long tool loop, a context compaction, or a hand-off to another agent pushes the rules out of attention. This skill keeps the decision from skill-router alive for the whole session.
@@ -80,7 +69,6 @@ Some hosts run a command on each user prompt or after each tool call and add its
 
 For long work, report where the state file lives, which mechanisms are running, and any reminder you noticed and acted on. At the end, report that the timer and watcher were stopped.
 
-
 ## Mandatory shared rule refresh
 
 At the start of every substantive task, synchronize the shared skills
@@ -88,7 +76,6 @@ repository's latest dev branch. At each phase checkpoint, check whether a
 newer dev commit exists. If it does, refresh the affected skills, rerun
 skill-router, and update the state file before continuing. Preserve local
 changes and report any synchronization blocker.
-
 
 ## Immediate user instruction updates
 

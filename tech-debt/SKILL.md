@@ -1,18 +1,6 @@
----
-name: tech-debt
-description: Identifies, categorizes, and prioritizes technical debt. Use for "tech debt", "technical debt audit", "what should we refactor", "code health", code quality questions, refactoring priorities, or a maintenance backlog.
----
-
-## Check for skill folder updates
-
-Before applying this skill, identify its installed directory. Run
-`git status --short --branch` from that directory, or run
-`git -C <skill-folder> status --short --branch` from elsewhere. When network
-access is available, run `git -C <skill-folder> fetch --dry-run`. Pull
-available updates before proceeding. If the skill is not installed from a Git
-repository, use the current installed files and report that no upstream check
-was available.
-
+---name: tech-debt
+description: Identifies, categorizes, and prioritizes technical debt. Use for "tech
+  debt", "technical debt audit", "what should we refactor", "code health", code quality---
 # Tech Debt Management
 
 Systematically find, categorize, and prioritize technical debt, then plan remediation that fits beside feature work.

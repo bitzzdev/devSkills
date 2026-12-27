@@ -1,29 +1,8 @@
----
-name: debug-and-fix
-description: >
-  Finds the cause of a bug or error and fixes it. Use for an error message or
-  stack trace, "works in staging but not prod", "broke after the deploy", or
-  behavior that diverges from expected when the cause is unclear. Also use when
-  the user asks to fix, debug, troubleshoot or investigate something broken,
-  including build and CI errors. Always pair build failures with
-  error-docs-lookup.
----
+---name: debug-and-fix
+description: Finds the cause of a bug or error and fixes it. Use for an error message
+  or stack trace, "works in staging but not prod", "broke after the deploy", or behavior---
 
 # Debug and Fix
-
-
-## Check for skill folder updates
-
-Before applying this skill, identify its installed directory. Run
-`git status --short --branch` from that directory, or run
-`git -C <skill-folder> status --short --branch` from elsewhere. When network
-access is available, run `git -C <skill-folder> fetch --dry-run`. Pull
-available updates before proceeding. If the skill is not installed from a Git
-repository, use the current installed files and report that no upstream check
-was available.
-
-Find the cause, fix it, and prove the fix works. Do not guess or patch symptoms.
-
 ## Mandatory build-failure pairing
 
 For every failed build, compile, type-check, lint, install, test, or CI command, read and follow `error-docs-lookup/SKILL.md` before changing code. This requirement applies to frontier, capable, efficient, and unknown models. The only possible exception is an external web search for a trivial syntax typo whose exact token is named by the compiler. Even then, read the skill and follow its capture, local inspection, and verification steps.
@@ -82,7 +61,6 @@ When reporting a debug-and-fix session, use this structure:
 
 Before reporting completion, run `skill-router` to confirm this task's skill set is still correct. Read any newly relevant skill's `SKILL.md` and re-check the USE/SKIP decision. This keeps the skill loop closed so no relevant skill is forgotten.
 
-
 ## GitHub Actions only verification
 
 This policy overrides any earlier instruction in this skill that suggests
@@ -94,7 +72,6 @@ to diagnose failures. Use `error-docs-lookup` to open and read current
 official online documentation before fixing syntax, build, dependency, or API
 errors. Push root-cause repairs to dev and re-watch each new SHA. GitLab mirror
 pipelines and local command output are not verification evidence.
-
 
 ## Mandatory documentation lookup for every failure
 

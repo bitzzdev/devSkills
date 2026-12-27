@@ -1,25 +1,9 @@
----
-name: iris-shaderpack-dev
-description: Use whenever the user asks to create, build, edit, or debug a Minecraft shaderpack for Iris or OptiFine-compatible shaders. Trigger on phrases like "make a shader", "iris shaderpack", "write a fragment shader for minecraft", "add fog or water or clouds or god rays to my shader", "fix my shaders.properties", or any request to touch vsh, fsh, or glsl files, shaders.properties, or a shaderpacks folder. Also use this skill whenever the user mentions a specific new Minecraft or Iris version, since supported shader features, gbuffers program names, and uniform availability change across versions and memorized knowledge of these may be stale. Enforces looking up current Iris ShaderDoc documentation before writing version-sensitive shader code instead of guessing GLSL uniforms, program names, or shaders.properties keys from memory.
----
+---name: iris-shaderpack-dev
+description: Use whenever the user asks to create, build, edit, or debug a Minecraft
+  shaderpack for Iris or OptiFine-compatible shaders. Trigger on phrases like "make
+  a---
 
 # Iris Shaderpack Development
-
-## Check for skill folder updates
-
-Before applying this skill, check whether the skill folder has updates:
-
-1. Identify the directory where this skill is installed (such as `~/.copilot/skills/`, `~/.gemini/antigravity-cli/skills/`, `~/.claude/skills/`, or the active repository).
-2. If the folder is inside a git repository, check git status:
-   ```bash
-   git -C <skill-folder> status --short --branch
-   ```
-3. When network access is available, check for upstream changes:
-   ```bash
-   git -C <skill-folder> fetch --dry-run
-   ```
-4. If updates are available, pull them before proceeding so you use the latest instructions. If the folder is not a git repository, proceed with the installed files.
-
 ## What this covers
 
 Writing and editing Minecraft shaderpacks compatible with **Iris** (the open-source, actively

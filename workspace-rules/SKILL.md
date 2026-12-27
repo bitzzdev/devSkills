@@ -1,24 +1,6 @@
----
-name: workspace-rules
-description: >
-  Guides an agent to create, read, and commit a workspace-specific rules file
-  named RULES.md at the repository root. Use it when recording conventions,
-  decisions, or constraints that apply to one workspace, when reading those
-  rules before starting work, or when saving and pushing the rules file to
-  git. Near misses: game rules, firewall rules, or a general git push with no
-  rules file.
----
-
-## Check for skill folder updates
-
-Before applying this skill, identify its installed directory. Run
-`git status --short --branch` from that directory, or run
-`git -C <skill-folder> status --short --branch` from elsewhere. When network
-access is available, run `git -C <skill-folder> fetch --dry-run`. Pull
-available updates before proceeding. If the skill is not installed from a Git
-repository, use the current installed files and report that no upstream check
-was available.
-
+---name: workspace-rules
+description: Guides an agent to create, read, and commit a workspace-specific rules
+  file named RULES.md at the repository root. Use it when recording conventions,---
 # Workspace Rules
 
 This skill manages a single workspace rules file, `RULES.md`, kept at the

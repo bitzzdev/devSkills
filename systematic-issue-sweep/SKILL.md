@@ -1,29 +1,13 @@
----
-name: systematic-issue-sweep
-description: Sweeps the entire workspace to find, fix, and prevent recurrences of any reported issue, bug, typo, style flaw, or logic error. Use whenever a user, test, or reviewer points out an issue or inconvenience in one place, or during a production-ready refresh pass. The skill abstracts the underlying mistake pattern, conducts a workspace-wide search across code, docs, tests, and config, systematically fixes every occurrence, and adds regression guards so the issue cannot recur. Pairs with debug-and-fix and production-ready.
----
+---name: systematic-issue-sweep
+description: Sweeps the entire workspace to find, fix, and prevent recurrences of
+  any reported issue, bug, typo, style flaw, or logic error. Use whenever a user,
+  test, or---
 
 # Systematic Issue Sweep
 
 When a bug, typo, bad copy, or logic flaw is found in one location, fixing only that single spot leaves identical or related problems scattered across the rest of the workspace. This skill eradicates the entire class of problem across the whole codespace.
 
 It treats every reported issue or user inconvenience not as an isolated accident, but as a symptom of a repeatable pattern.
-
-## Check for skill folder updates
-
-Before applying this skill, check whether the skill folder has updates:
-
-1. Identify the directory where this skill is installed (such as `~/.copilot/skills/`, `~/.gemini/antigravity-cli/skills/`, `~/.claude/skills/`, or the active repository).
-2. If the folder is inside a git repository, check git status:
-   ```bash
-   git -C <skill-folder> status --short --branch
-   ```
-3. When network access is available, check for upstream changes:
-   ```bash
-   git -C <skill-folder> fetch --dry-run
-   ```
-4. If updates are available, pull them before proceeding so you use the latest instructions. If the folder is not a git repository, proceed with the installed files.
-
 ## Hard rules
 
 1. **Never stop at the reported site.** Fixing only the exact line reported by the user or test is incomplete. Every fix requires checking for recurrences across the entire workspace.
@@ -117,7 +101,6 @@ Identifies the core invariant: every database query in the billing service must 
 ## Skill loop
 
 Before reporting completion, run `skill-router` to confirm this task's skill set is still correct. Read any newly relevant skill's `SKILL.md` and re-check the USE/SKIP decision. This keeps the skill loop closed so no relevant skill is forgotten.
-
 
 ## GitHub Actions only verification
 

@@ -1,19 +1,6 @@
----
-name: ponytail-debt
-description: >
-  List every `shortcut:` comment (and older `ponytail:` ones) as a debt ledger. One-shot report,
-  changes nothing. Use for "ponytail debt", "what did ponytail defer", "list the
-  shortcuts", /ponytail-debt.
----
-
-## Check for skill folder updates
-
-Before using this skill, check the skills checkout with `git status --short --branch`. Check the upstream default branch with `git ls-remote https://github.com/DietrichGebert/ponytail.git refs/heads/main` and compare its SHA with the revision recorded in `ponytail/UPSTREAM.md`.
-
-Every deliberate ponytail shortcut is marked with a `shortcut:` comment naming
-its ceiling and upgrade path (older code may say `ponytail:`). This collects them into one ledger so a deferral
-can't quietly become permanent.
-
+---name: ponytail-debt
+description: List every `shortcut:` comment (and older `ponytail:` ones) as a debt
+  ledger. One-shot report, changes nothing. Use for "ponytail debt", "what did ponytail---
 ## Scan
 
 Grep the repo for comment markers, skipping `.git` and everything the

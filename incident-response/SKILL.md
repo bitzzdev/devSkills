@@ -1,18 +1,6 @@
----
-name: incident-response
-description: Runs an incident response workflow covering triage, communication, mitigation, and a blameless postmortem. Use for "we have an incident", "production is down", an alert that needs a severity assessment, a status update during an incident, or a postmortem after resolution.
----
-
-## Check for skill folder updates
-
-Before applying this skill, identify its installed directory. Run
-`git status --short --branch` from that directory, or run
-`git -C <skill-folder> status --short --branch` from elsewhere. When network
-access is available, run `git -C <skill-folder> fetch --dry-run`. Pull
-available updates before proceeding. If the skill is not installed from a Git
-repository, use the current installed files and report that no upstream check
-was available.
-
+---name: incident-response
+description: Runs an incident response workflow covering triage, communication, mitigation,
+  and a blameless postmortem. Use for "we have an incident", "production is down",---
 # Incident Response
 
 Manage an incident from detection through postmortem. Start writing immediately and update as you learn more.
