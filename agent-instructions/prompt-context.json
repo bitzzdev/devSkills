@@ -1,6 +1,13 @@
 {
-  "hookSpecificOutput": {
-    "hookEventName": "UserPromptSubmit",
-    "additionalContext": "Apply the active workspace rules before acting and always apply independent-ideas. For substantive work, route the task through the installed skills, read the selected SKILL.md files and references, and save the routing decision with skill-recall. Check the session timer when switching phases, after a failure, and before a commit or handoff."
+  "hooks": {
+    "PreToolUse": [
+      { "matcher": "Bash", "command": "python3 scripts/block_push.py", "on": ["stdin"] }
+    ],
+    "PostToolUse": [
+      { "matcher": ["Edit", "Write"], "command": "python3 human-writing/scripts/scan.py ${file}", "on": ["file"] }
+    ],
+    "Stop": [
+      { "command": "devsk verify --changed" }
+    ]
   }
 }

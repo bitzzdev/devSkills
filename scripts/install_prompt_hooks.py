@@ -1,82 +1,80 @@
 #!/usr/bin/env python3
-"""Register shared UserPromptSubmit context for local Codex and Claude Code."""
+"""Install deterministic blocking hooks.
+
+Git hooks (target workspace .git/hooks):
+  pre-commit   -> devsk verify --staged
+  commit-msg   -> lint_commit.py
+  pre-push     -> block --force and direct prod pushes
+
+Tool hooks (Codex / Claude Code settings) are documented in
+agent-instructions/prompt-context.json:
+  PreToolUse (Bash)      -> scripts/block_push.py
+  PostToolUse (Edit/Write) -> human-writing/scripts/scan.py
+  Stop                   -> devsk verify --changed
+"""
 
 import argparse
-import json
 import os
-import shlex
+import shutil
+import stat
 import sys
-import tempfile
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[1]
 
-def plan_hook(path: Path, command: str, legacy: str) -> dict | None:
-    if path.is_symlink():
-        raise ValueError(f"Refusing to modify symlink: {path}")
-    settings = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-    if not isinstance(settings, dict):
-        raise ValueError(f"Expected a JSON object in {path}")
-    hooks = settings.setdefault("hooks", {})
-    if not isinstance(hooks, dict):
-        raise ValueError(f"Expected a hooks object in {path}")
-    entries = hooks.setdefault("UserPromptSubmit", [])
-    if not isinstance(entries, list):
-        raise ValueError(f"Expected a UserPromptSubmit array in {path}")
-    for entry in entries:
-        if not isinstance(entry, dict) or not isinstance(entry.get("hooks"), list):
-            raise ValueError(f"Invalid UserPromptSubmit entry in {path}")
-        for hook in entry["hooks"]:
-            if isinstance(hook, dict) and hook.get("command") == command:
-                return None
-            if isinstance(hook, dict) and hook.get("command") == legacy:
-                hook["command"] = command
-                return settings
-    entries.append({"hooks": [{"type": "command", "command": command}]})
-    return settings
+GIT_HOOKS = {
+    "pre-commit": """#!/usr/bin/env bash
+# Blocking pre-commit hook: run the deterministic devsk verify gate on staged changes.
+set -euo pipefail
+exec python3 "$(git rev-parse --show-toplevel)/scripts/verify.py" --staged
+""",
+    "commit-msg": """#!/usr/bin/env python3
+# Blocking commit-msg hook: lint the commit message.
+import sys
+sys.exit(__import__("subprocess").run(
+    ["python3", "$(git rev-parse --show-toplevel)/context-rich-commits/scripts/lint_commit.py", sys.argv[1]],
+).returncode)
+""",
+    "pre-push": """#!/usr/bin/env bash
+# Blocking pre-push hook: reject --force and direct prod pushes.
+set -euo pipefail
+while read -r local_ref local_sha remote_ref remote_url; do
+  case "$remote_ref" in
+    refs/heads/prod) echo "pre-push: direct prod push refused" >&2; exit 2 ;;
+  esac
+  case "$*" in
+    *--force*|*-f*|*--force-with-lease*) echo "pre-push: force push refused" >&2; exit 2 ;;
+  esac
+done
+""",
+}
 
 
-def save_settings(path: Path, settings: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(
-        mode="w", encoding="utf-8", dir=path.parent, delete=False
-    ) as stream:
-        staged = Path(stream.name)
-        try:
-            json.dump(settings, stream, indent=2, ensure_ascii=False)
-            stream.write("\n")
-            stream.flush()
-            os.replace(staged, path)
-        finally:
-            staged.unlink(missing_ok=True)
+def install_git_hooks(target: Path, dry_run: bool) -> None:
+    hooks_dir = target / ".git" / "hooks"
+    if not hooks_dir.is_dir():
+        print(f"no .git/hooks in {target}; skipping git hooks")
+        return
+    for name, body in GIT_HOOKS.items():
+        dest = hooks_dir / name
+        if dry_run:
+            print(f"would write {dest}")
+            continue
+        dest.write_text(body, encoding="utf-8")
+        dest.chmod(dest.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+        print(f"installed git hook: {dest}")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", required=True, type=Path)
+    parser.add_argument("--target", required=True, type=Path, help="workspace to install hooks into")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
-    codex = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex").expanduser()
-    claude = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude").expanduser()
-    try:
-        source = args.source.resolve(strict=True)
-        legacy = f"cat -- {shlex.quote(str(source))}"
-        timer = Path(__file__).with_name("skill_recall_timer.py").resolve()
-        command = shlex.join(["python3", str(timer), "hook", str(source)])
-        paths = (codex / "hooks.json", claude / "settings.json")
-        plans = [(path, plan_hook(path, command, legacy)) for path in paths]
-        for path, settings in plans:
-            if settings is None:
-                print(f"Prompt hook already installed in {path}")
-            elif args.dry_run:
-                print(f"Would install prompt hook in {path}")
-            else:
-                save_settings(path, settings)
-                print(f"Installed prompt hook in {path}")
-    except (OSError, ValueError) as error:
-        print(f"Prompt hook installation failed: {error}", file=sys.stderr)
-        return 1
+    target = args.target.expanduser().resolve()
+    install_git_hooks(target, args.dry_run)
+    print("Tool hooks are configured via agent-instructions/prompt-context.json")
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(main())

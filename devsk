@@ -23,6 +23,7 @@ usage() {
   cat <<EOF
 Usage: $SELF_NAME init [PATH] [--repo PATH] [--dry-run]
        $SELF_NAME fetch|update [--repo PATH] [--dry-run]
+       $SELF_NAME verify [--staged] [--commit-msg MSG] [--all]
        $SELF_NAME timer start|check|stop SESSION
        $SELF_NAME seed [PATH]
        $SELF_NAME --repo PATH init [WORKSPACE]
@@ -32,6 +33,8 @@ init   Install every skill (standard and personal), shared rules, shell helpers,
 fetch  Refresh the selected skills checkout from its origin.
 update Refresh the checkout, installed skills, and registered workspace rules.
 seed   Create one local skills checkout in DEVSK_REPO and install the launcher.
+verify Run the deterministic pre-commit gate: scan.py, validate_skills.py,
+       secret check on the staged diff, and optional commit-msg lint.
 
 Options:
   --repo PATH   Use PATH as the skills repository checkout (default: \$DEVSK_REPO
@@ -249,6 +252,12 @@ case "$cmd" in
       fi
     fi
     install_command "$target"
+    ;;
+  verify)
+    DEVSK_REPO_OVERRIDE="$repo_override"
+    repo="$(resolve_repo)"
+    [[ -n "$repo" ]] || { echo "No devsk checkout found." >&2; exit 1; }
+    exec python3 "$repo/scripts/verify.py" "$@"
     ;;
   timer)
     if ((dry_run)); then echo "Timer commands do not accept --dry-run." >&2; exit 2; fi

@@ -1,34 +1,33 @@
 #!/usr/bin/env python3
-"""Copy the canonical shared rules into every client instruction template."""
+"""Copy a lean shared-rule pointer into every client instruction template.
+
+Tool files keep only genuine tool-specific syntax/hooks plus a one-block
+pointer to AGENTS.md (canonical source: agent-instructions/AGENTS.md).
+"""
 
 import argparse
 from pathlib import Path
 
 from install_agent_instructions import BEGIN, END, FILES, template_parts
 
-RULES_BEGIN = "<!-- BEGIN COMMON AGENT RULES -->"
-RULES_END = "<!-- END COMMON AGENT RULES -->"
 ROOT = Path(__file__).resolve().parents[1]
+POINTER = (
+    f"{BEGIN}\n"
+    "This workspace follows the rules in AGENTS.md (canonical source:\n"
+    "agent-instructions/AGENTS.md). Read AGENTS.md first on every substantive\n"
+    "task; skills load strictly on demand. No skill is always-on by name.\n"
+    f"{END}\n"
+)
 
 
 def synchronize(source: Path, root_claude: Path, check: bool) -> list[Path]:
-    canonical = (source / "AGENTS.md").read_text(encoding="utf-8")
-    _, section, _ = template_parts(canonical, "AGENTS.md")
-    rules = section.removeprefix(BEGIN).removesuffix(END).strip()
-    block = f"{RULES_BEGIN}\n{rules}\n{RULES_END}"
     targets = [source / name for name in FILES if name != "AGENTS.md"]
     targets.append(root_claude)
     stale = []
     for path in targets:
-        original = path.read_text(encoding="utf-8")
-        prefix, content, suffix = template_parts(original, str(path))
-        if RULES_BEGIN in content:
-            start = content.index(RULES_BEGIN)
-            end = content.index(RULES_END, start) + len(RULES_END)
-            content = content[:start] + block + content[end:]
-        else:
-            content = content.removesuffix(END).rstrip() + f"\n\n{block}\n{END}"
-        updated = prefix + content + suffix
+        original = path.read_text(encoding="utf-8") if path.exists() else ""
+        prefix, _, suffix = template_parts(original, str(path)) if original and BEGIN in original and END in original else ("", "", original)
+        updated = prefix + POINTER + suffix
         if original != updated:
             stale.append(path)
             if not check:
