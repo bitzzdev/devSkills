@@ -1,8 +1,6 @@
-# Claude Code
+<!-- BEGIN SHARED SKILLS INSTRUCTIONS -->
+This workspace follows the rules in AGENTS.md (canonical source:
+agent-instructions/AGENTS.md). Read AGENTS.md first on every substantive
+task; skills load strictly on demand. No skill is always-on by name.
+<!-- END SHARED SKILLS INSTRUCTIONS -->
 
-Follow AGENTS.md (canonical source: agent-instructions/AGENTS.md). Skills load
-strictly on demand; none is always-on.
-
-Hooks (enforce, do not nag): PreToolUse Bash blocks `git push --force` and
-direct prod pushes; PostToolUse Edit/Write runs scan.py on the changed file;
-Stop runs devsk verify --changed before completion.

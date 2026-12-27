@@ -35,13 +35,13 @@ jobs:
         run: >-
           python -m py_compile
           scripts/validate_skills.py
+          scripts/verify.py
+          scripts/block_push.py
           scripts/sync_skills.py
           scripts/audit.py
           scripts/install_agent_instructions.py
           scripts/install_prompt_hooks.py
-          scripts/skill_recall_timer.py
           scripts/test_install_agent_instructions.py
-          agent-self-awareness/scripts/detect_model.py
           context-search/scripts/find_agent_sessions.py
           human-writing/scripts/scan.py
           human-writing/scripts/test_scan.py

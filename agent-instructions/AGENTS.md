@@ -1,5 +1,4 @@
-# devSkills agent rules (canonical)
-
+<!-- BEGIN SHARED SKILLS INSTRUCTIONS -->
 Baseline rules (always on, enforced by devsk verify + git hooks):
 - IF changing code or config -> run code-review on your own diff before committing.
 - IF a command fails (build/lint/test/CI) -> read error-docs-lookup, search the exact error, open versioned docs, fix root cause.
@@ -14,3 +13,4 @@ Baseline rules (always on, enforced by devsk verify + git hooks):
 
 Skills (load strictly on demand):
 - No skill is always-on by name. When a baseline trigger matches, load the matching SKILL.md and read only what applies. Move long guides into references/ (never eagerly loaded).
+<!-- END SHARED SKILLS INSTRUCTIONS -->

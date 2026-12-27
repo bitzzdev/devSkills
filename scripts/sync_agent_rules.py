@@ -11,12 +11,14 @@ from pathlib import Path
 from install_agent_instructions import BEGIN, END, FILES, template_parts
 
 ROOT = Path(__file__).resolve().parents[1]
+# POINTER ends at END (no trailing newline); callers add "\n" so that
+# template_parts' suffix handling (the newline after END) round-trips.
 POINTER = (
     f"{BEGIN}\n"
     "This workspace follows the rules in AGENTS.md (canonical source:\n"
     "agent-instructions/AGENTS.md). Read AGENTS.md first on every substantive\n"
     "task; skills load strictly on demand. No skill is always-on by name.\n"
-    f"{END}\n"
+    f"{END}"
 )
 
 
@@ -26,8 +28,11 @@ def synchronize(source: Path, root_claude: Path, check: bool) -> list[Path]:
     stale = []
     for path in targets:
         original = path.read_text(encoding="utf-8") if path.exists() else ""
-        prefix, _, suffix = template_parts(original, str(path)) if original and BEGIN in original and END in original else ("", "", original)
-        updated = prefix + POINTER + suffix
+        if original and BEGIN in original and END in original:
+            prefix, _, suffix = template_parts(original, str(path))
+            updated = prefix + POINTER + suffix
+        else:
+            updated = POINTER + "\n"
         if original != updated:
             stale.append(path)
             if not check:

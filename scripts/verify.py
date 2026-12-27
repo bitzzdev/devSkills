@@ -35,9 +35,19 @@ def run(cmd, **kw):
     return subprocess.run(cmd, capture_output=True, text=True, **kw)
 
 
+def changed_paths(staged):
+    diff_cmd = ["git", "diff", "--cached", "--name-only"] if staged else ["git", "diff", "--name-only"]
+    res = run(diff_cmd, cwd=ROOT)
+    if res.returncode != 0:
+        return []
+    return [l for l in res.stdout.splitlines() if l and (ROOT / l).is_file()]
+
+
 def scan_changed(staged):
-    target = ["--staged"] if staged else []
-    res = run(["python3", str(ROOT / "human-writing/scripts/scan.py")] + target, cwd=ROOT)
+    paths = changed_paths(staged)
+    if not paths:
+        return True
+    res = run(["python3", str(ROOT / "human-writing/scripts/scan.py")] + paths, cwd=ROOT)
     if res.returncode != 0:
         print(res.stdout)
         print(res.stderr, end="")

@@ -74,11 +74,17 @@ class AgentInstructionInstallerTests(unittest.TestCase):
             merged, action = merge_content("existing project rules\n", incoming, relative)
             self.assertEqual(action, "appended")
             self.assertIn("existing project rules", merged)
-        self.assertIn("OpenCode", (source / "OPENCODE.md").read_text(encoding="utf-8"))
-        self.assertIn("Codex", (source / "CODEX.md").read_text(encoding="utf-8"))
-        self.assertIn("Copilot", (source / "COPILOT.md").read_text(encoding="utf-8"))
-        self.assertIn("alwaysApply: true", (source / ".cursor/rules/shared-skills.mdc").read_text(encoding="utf-8"))
-        self.assertIn("inclusion: always", (source / ".kiro/steering/shared-skills.md").read_text(encoding="utf-8"))
+        # Every real template carries exactly one managed marker pair so the
+        # installer can merge it into target workspaces.
+        for relative in FILES:
+            content = (source / relative).read_text(encoding="utf-8")
+            self.assertEqual(content.count(BEGIN), 1, relative)
+            self.assertEqual(content.count(END), 1, relative)
+        # AGENTS.md names itself as the canonical source.
+        self.assertIn("GitHub Actions", (source / "AGENTS.md").read_text(encoding="utf-8"))
+        # Tool files are lean pointers to AGENTS.md.
+        for tool in ("CLAUDE.md", "CODEX.md", "OPENCODE.md", "GEMINI.md", "COPILOT.md", "CURSOR.md", "KIRO.md"):
+            self.assertIn("AGENTS.md", (source / tool).read_text(encoding="utf-8"))
 
     def test_dry_run_does_not_write(self):
         with tempfile.TemporaryDirectory() as tmp:

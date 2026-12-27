@@ -1,4 +1,6 @@
-# Kiro steering
+<!-- BEGIN SHARED SKILLS INSTRUCTIONS -->
+This workspace follows the rules in AGENTS.md (canonical source:
+agent-instructions/AGENTS.md). Read AGENTS.md first on every substantive
+task; skills load strictly on demand. No skill is always-on by name.
+<!-- END SHARED SKILLS INSTRUCTIONS -->
 
-Follow AGENTS.md (agent-instructions/AGENTS.md). Skills load strictly on
-demand; none is always-on. Enforcement: devsk verify + git hooks.
