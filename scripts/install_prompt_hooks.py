@@ -1,53 +1,82 @@
 #!/usr/bin/env python3
 """Install deterministic blocking hooks.
 
-Git hooks (target workspace .git/hooks):
-  pre-commit   -> devsk verify --staged
-  commit-msg   -> lint_commit.py
-  pre-push     -> block --force and direct prod pushes
+--source <prompt-context.json>
+  Install tool hooks (Codex hooks.json, Claude Code settings.json) from the
+  hook definitions in prompt-context.json:
+    PreToolUse (Bash)      -> scripts/block_push.py
+    PostToolUse (Edit/Write) -> human-writing/scripts/scan.py
+    Stop                   -> devsk verify --changed
 
-Tool hooks (Codex / Claude Code settings) are documented in
-agent-instructions/prompt-context.json:
-  PreToolUse (Bash)      -> scripts/block_push.py
-  PostToolUse (Edit/Write) -> human-writing/scripts/scan.py
-  Stop                   -> devsk verify --changed
+--target <workspace>
+  Install git hooks into <workspace>/.git/hooks:
+    pre-commit  -> devsk verify --staged
+    commit-msg  -> lint_commit.py
+    pre-push    -> block --force and direct prod pushes
 """
 
 import argparse
+import json
 import os
-import shutil
 import stat
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
+HOOKS = {
+    "PreToolUse": [
+        {"matcher": "Bash", "command": "python3 scripts/block_push.py"}
+    ],
+    "PostToolUse": [
+        {"matcher": ["Edit", "Write"], "command": "python3 human-writing/scripts/scan.py ${file}"}
+    ],
+    "Stop": [
+        {"command": "devsk verify --changed"}
+    ],
+}
+
 GIT_HOOKS = {
     "pre-commit": """#!/usr/bin/env bash
-# Blocking pre-commit hook: run the deterministic devsk verify gate on staged changes.
 set -euo pipefail
 exec python3 "$(git rev-parse --show-toplevel)/scripts/verify.py" --staged
 """,
     "commit-msg": """#!/usr/bin/env python3
-# Blocking commit-msg hook: lint the commit message.
-import sys
-sys.exit(__import__("subprocess").run(
+import subprocess, sys
+sys.exit(subprocess.run(
     ["python3", "$(git rev-parse --show-toplevel)/context-rich-commits/scripts/lint_commit.py", sys.argv[1]],
 ).returncode)
 """,
     "pre-push": """#!/usr/bin/env bash
-# Blocking pre-push hook: reject --force and direct prod pushes.
 set -euo pipefail
 while read -r local_ref local_sha remote_ref remote_url; do
-  case "$remote_ref" in
-    refs/heads/prod) echo "pre-push: direct prod push refused" >&2; exit 2 ;;
+  case "$remote_ref" in refs/heads/prod)
+    echo "pre-push: direct prod push refused" >&2; exit 2 ;;
   esac
-  case "$*" in
-    *--force*|*-f*|*--force-with-lease*) echo "pre-push: force push refused" >&2; exit 2 ;;
+  case "$ *" in *--force*|*-f*|*--force-with-lease*)
+    echo "pre-push: force push refused" >&2; exit 2 ;;
   esac
 done
 """,
 }
+
+
+def install_tool_hooks(source: Path, dry_run: bool) -> None:
+    data = json.loads(source.read_text(encoding="utf-8"))
+    hooks = data.get("hooks", {})
+    codex = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex").expanduser() / "hooks.json"
+    claude = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude").expanduser() / "settings.json"
+    for path in (codex, claude):
+        existing = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        if not isinstance(existing, dict):
+            existing = {}
+        existing["hooks"] = hooks
+        if dry_run:
+            print(f"would write tool hooks to {path}")
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(existing, indent=2) + "\n", encoding="utf-8")
+            print(f"installed tool hooks in {path}")
 
 
 def install_git_hooks(target: Path, dry_run: bool) -> None:
@@ -67,12 +96,17 @@ def install_git_hooks(target: Path, dry_run: bool) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--target", required=True, type=Path, help="workspace to install hooks into")
+    parser.add_argument("--source", type=Path, help="prompt-context.json with hook definitions")
+    parser.add_argument("--target", type=Path, help="workspace to install git hooks into")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
-    target = args.target.expanduser().resolve()
-    install_git_hooks(target, args.dry_run)
-    print("Tool hooks are configured via agent-instructions/prompt-context.json")
+    if not args.source and not args.target:
+        parser.error("either --source or --target is required")
+    if args.source:
+        install_tool_hooks(args.source, args.dry_run)
+    if args.target:
+        target = args.target.expanduser().resolve()
+        install_git_hooks(target, args.dry_run)
     return 0
 
 
