@@ -153,6 +153,7 @@ grep -q 'Follow AGENTS.md' "$hook_workspace/CODEX.md" || fail "Codex pointer mis
 [[ ! -e "$hook_workspace/CLOUD.md" ]] || fail "installer created the retired CLOUD.md"
 python3 - "$hook_codex/hooks.json" "$hook_claude/settings.json" <<'PYEOF'
 import json
+import sys
 from pathlib import Path
 
 codex, claude = (json.loads(Path(path).read_text()) for path in sys.argv[1:])
@@ -182,20 +183,6 @@ printf 'exit 99\n' > "$devsk_home/.local/share/devsk/skills/install.sh"
 (cd "$devsk_project" && "${devsk_env[@]}" "$devsk_home/.local/bin/devsk" init --dry-run) >/dev/null
 
 
-timer="devsk-ci-$$"
-timer_dir="$TMP/timer"
-mkdir -p "$timer_dir"
-timer_env=(env "TMPDIR=$timer_dir")
-"${timer_env[@]}" "$ROOT_DIR/devsk" --repo "$ROOT_DIR" timer start "$timer" 1
-reminder=""
-for _ in 1 2 3 4 5; do
-  reminder=$("${timer_env[@]}" "$ROOT_DIR/devsk" --repo "$ROOT_DIR" timer check "$timer")
-  [[ -z "$reminder" ]] || break
-  sleep 1
-done
-"${timer_env[@]}" "$ROOT_DIR/devsk" --repo "$ROOT_DIR" timer stop "$timer"
-[[ "$reminder" == *"Skill recall is due"* ]] || fail "background timer did not fire"
-[[ -z "$("${timer_env[@]}" "$ROOT_DIR/devsk" --repo "$ROOT_DIR" timer check "$timer")" ]] || fail "stopped timer still pending"
 
 # The existing client clones share the source origin and refresh over local Git.
 holder="$TMP/current skills checkout"

@@ -24,11 +24,9 @@ usage() {
 Usage: $SELF_NAME init [PATH] [--repo PATH] [--dry-run]
        $SELF_NAME fetch|update [--repo PATH] [--dry-run]
        $SELF_NAME verify [--staged] [--commit-msg MSG] [--all]
-       $SELF_NAME timer start|check|stop SESSION
        $SELF_NAME seed [PATH]
        $SELF_NAME --repo PATH init [WORKSPACE]
 init   Install every skill (standard and personal), shared rules, shell helpers,
-       timer and prompt hooks into PATH (default: current directory).
        Refresh the selected checkout from its origin and register the workspace.
 fetch  Refresh the selected skills checkout from its origin.
 update Refresh the checkout, installed skills, and registered workspace rules.
@@ -258,13 +256,6 @@ case "$cmd" in
     repo="$(resolve_repo)"
     [[ -n "$repo" ]] || { echo "No devsk checkout found." >&2; exit 1; }
     exec python3 "$repo/scripts/verify.py" "$@"
-    ;;
-  timer)
-    if ((dry_run)); then echo "Timer commands do not accept --dry-run." >&2; exit 2; fi
-    DEVSK_REPO_OVERRIDE="$repo_override"
-    repo="$(resolve_repo)"
-    [[ -n "$repo" ]] || { echo "No devsk checkout found." >&2; exit 1; }
-    exec python3 "$repo/scripts/skill_recall_timer.py" "$@"
     ;;
   install-command)
     install_command "$SELF_DIR"

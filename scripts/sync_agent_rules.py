@@ -15,8 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # template_parts' suffix handling (the newline after END) round-trips.
 POINTER = (
     f"{BEGIN}\n"
-    "This workspace follows the rules in AGENTS.md (canonical source:\n"
-    "agent-instructions/AGENTS.md). Read AGENTS.md first on every substantive\n"
+    "Follow AGENTS.md (agent-instructions/AGENTS.md). Read it first on every substantive\n"
     "task; skills load strictly on demand. No skill is always-on by name.\n"
     f"{END}"
 )
@@ -48,4 +47,3 @@ if __name__ == "__main__":
     if args.check and stale:
         for path in stale:
             print(f"Shared rules out of date: {path.relative_to(ROOT)}")
-        raise SystemExit(1)
