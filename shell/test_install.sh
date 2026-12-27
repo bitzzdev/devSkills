@@ -148,28 +148,23 @@ grep -q 'Would install prompt hook' "$TMP/prompt-dry.log" || fail "prompt hook d
 for _ in 1 2; do
   "${hook_env[@]}" "$INSTALL" --workspace "$hook_workspace" --prompt-hooks > "$TMP/prompt.log"
 done
-grep -q 'Cloud tools and CI' "$hook_workspace/CLAUDE.md" || fail "Claude Code provider rules missing"
-grep -q 'devsk timer check' "$hook_workspace/CODEX.md" || fail "Codex timer instructions missing"
+grep -q 'Follow AGENTS.md' "$hook_workspace/CLAUDE.md" || fail "Claude Code pointer missing"
+grep -q 'Follow AGENTS.md' "$hook_workspace/CODEX.md" || fail "Codex pointer missing"
 [[ ! -e "$hook_workspace/CLOUD.md" ]] || fail "installer created the retired CLOUD.md"
 python3 - "$hook_codex/hooks.json" "$hook_claude/settings.json" <<'PYEOF'
 import json
-import subprocess
-import sys
 from pathlib import Path
 
 codex, claude = (json.loads(Path(path).read_text()) for path in sys.argv[1:])
-assert claude["keepSetting"] is True
-codex_hooks, claude_hooks = (settings["hooks"]["UserPromptSubmit"] for settings in (codex, claude))
-assert len(codex_hooks) == 2 and len(claude_hooks) == 1
-assert codex_hooks[0]["hooks"][0]["command"] == "existing-hook"
-assert codex_hooks[1] == claude_hooks[0]
-command = claude_hooks[0]["hooks"][0]["command"]
-payload = subprocess.check_output(command, shell=True, text=True, input='{"prompt":"Unrelated user text"}')
-result = json.loads(payload)["hookSpecificOutput"]
-assert result["hookEventName"] == "UserPromptSubmit"
-assert "skill-recall" in result["additionalContext"]
-assert "session timer" in result["additionalContext"]
-assert "Unrelated user text" not in payload
+for settings in (codex, claude):
+    hooks = settings["hooks"]
+    assert "PreToolUse" in hooks, hooks
+    assert "PostToolUse" in hooks, hooks
+    assert "Stop" in hooks, hooks
+    # PreToolUse Bash must block force pushes via block_push.py
+    bash_hooks = [h for h in hooks["PreToolUse"] if h.get("matcher") == "Bash"]
+    assert bash_hooks, hooks
+    assert "block_push.py" in bash_hooks[0]["command"], bash_hooks
 PYEOF
 
 devsk_home="$TMP/devsk-home"

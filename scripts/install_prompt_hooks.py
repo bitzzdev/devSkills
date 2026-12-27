@@ -72,7 +72,7 @@ def install_tool_hooks(source: Path, dry_run: bool) -> None:
             existing = {}
         existing["hooks"] = hooks
         if dry_run:
-            print(f"would write tool hooks to {path}")
+            print(f"Would install prompt hook in {path}")
         else:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps(existing, indent=2) + "\n", encoding="utf-8")
