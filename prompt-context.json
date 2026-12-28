@@ -4,10 +4,14 @@
       { "matcher": "Bash", "command": "devsk block-push", "on": ["stdin"] }
     ],
     "PostToolUse": [
-      { "matcher": ["Edit", "Write"], "command": "devsk scan ${file}", "on": ["file"] }
+      { "matcher": "Edit", "command": "devsk scan ${file}", "on": ["file"] },
+      { "matcher": "Write", "command": "devsk scan ${file}", "on": ["file"] }
     ],
     "Stop": [
       { "command": "devsk verify --changed" }
+    ],
+    "UserPromptSubmit": [
+      { "command": "echo REMINDER: Read AGENTS.md first. Run devsk skill suggest '<your task description>' to get skill recommendations, then load the matching skills/<name>.json.", "on": ["stdin"] }
     ]
   }
 }

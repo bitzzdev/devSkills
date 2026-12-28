@@ -32,7 +32,7 @@ Usage: $SELF_NAME init [PATH] [--repo PATH] [--dry-run]
        $SELF_NAME mcp status
        $SELF_NAME mcp skill-followup
        $SELF_NAME skills
-       $SELF_NAME skill <name>
+       $SELF_NAME skill <name> | suggest <description>
        $SELF_NAME seed [PATH]
        $SELF_NAME --repo PATH init [WORKSPACE]
 init   Install every skill (standard and personal), shared rules, shell helpers,
@@ -303,11 +303,68 @@ case "$cmd" in
     DEVSK_REPO_OVERRIDE="$repo_override"
     repo="$(resolve_repo)"
     [[ -n "$repo" ]] || { echo "No devsk checkout found." >&2; exit 1; }
-    skill_name="${1:-}"
-    [[ -n "$skill_name" ]] || { echo "Usage: devsk skill <name>" >&2; exit 2; }
-    skill_json="$repo/skills/${skill_name}.json"
-    [[ -f "$skill_json" ]] || { echo "Skill not found: $skill_name" >&2; exit 1; }
-    python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print('=== '+d['name']+' ==='); print('Description: '+d['description']); print('Trigger: '+d['trigger']); print(); print('DO:'); [print('  - '+item) for item in d.get('do',[])]; print('DONT:'); [print('  - '+item) for item in d.get('dont',[])]" "$skill_json"
+    skill_subcmd="${1:-}"
+    [[ -n "$skill_subcmd" ]] || { echo "Usage: devsk skill <name> | suggest <description>" >&2; exit 2; }
+    if [[ "$skill_subcmd" == "suggest" ]]; then
+      shift
+      suggest_desc="${*:-}"
+      [[ -n "$suggest_desc" ]] || { echo "Usage: devsk skill suggest <description>" >&2; exit 2; }
+      python3 - "$suggest_desc" "$repo" <<'PYEOF'
+import json, sys, re
+from pathlib import Path
+
+desc = sys.argv[1].lower()
+repo = Path(sys.argv[2])
+skills = []
+
+for skill_json in sorted((repo / "skills").glob("*.json")):
+    try:
+        data = json.loads(skill_json.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError):
+        continue
+    name = data.get("name", skill_json.stem)
+    trigger = data.get("trigger", "").lower()
+    content = data.get("content", "").lower()
+    do_text = " ".join(data.get("do", [])).lower()
+    dont_text = " ".join(data.get("dont", [])).lower()
+    personal = data.get("personal", False)
+
+    score = 0
+    desc_words = set(re.findall(r'\w+', desc))
+    for word in desc_words:
+        if word in trigger:
+            score += 5
+        if word in content:
+            score += 2
+        if word in do_text:
+            score += 2
+        if word in dont_text:
+            score += 1
+    if score > 0:
+        skills.append((score, name, data.get("description", ""), trigger, personal))
+
+skills.sort(reverse=True, key=lambda x: x[0])
+
+if not skills:
+    print("No skills matched your description.")
+    print("Try: devsk skills  (to list all skills with triggers)")
+    sys.exit(0)
+
+print("=== Suggested skills (matched by description) ===\n")
+for score, name, skill_desc, trigger, personal in skills[:10]:
+    marker = " (personal)" if personal else ""
+    print(f"{name}{marker}")
+    print(f"  Description: {skill_desc}")
+    print(f"  Trigger: {trigger}")
+    print(f"  Run: devsk skill {name}")
+    print()
+PYEOF
+    else
+      skill_name="$skill_subcmd"
+      skill_json="$repo/skills/${skill_name}.json"
+      [[ -f "$skill_json" ]] || { echo "Skill not found: $skill_name" >&2; exit 1; }
+      python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print('=== '+d['name']+' ==='); print('Description: '+d['description']); print('Trigger: '+d['trigger']); print(); print('DO:'); [print('  - '+item) for item in d.get('do',[])]; print('DONT:'); [print('  - '+item) for item in d.get('dont',[])]" "$skill_json"
+    fi
     ;;
   install-command)
     install_command "$SELF_DIR"

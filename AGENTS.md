@@ -6,7 +6,7 @@
 - IF command fails -> errorDocs, search exact error, open versioned docs, fix root cause.
 - IF writing text -> writing: passive, impersonal, no emoji, no em/en dashes.
 - IF user statement is a rule (should/must/always/never) -> save to cstate/rules.json before committing.
-- IF starting in git repo -> read latest checkpoint, history, branch, worktree first.
+- IF starting in git repo -> read latest checkpoint, history, branch, worktree first, then run devsk skill suggest <project description> to get skill recommendations.
 - IF pushing -> verify gh/glab write access; if user is bitzzdev, identity bitzzdev <bitzzdev@gmail.com> and push dev via gh (GitHub) and glab (GitLab); otherwise push as the authenticated developer.
 - IF critical thinking needed -> criticalThinking: question premise, verify before coding (always-on default).
 - IF dev CI green -> promote dev -> pre-prod on all remotes, sync all branches (dev, pre-prod, prod, main).
@@ -20,7 +20,7 @@
 
 ## Skills (load strictly on demand)
 
-No other skill is always-on. Run `devsk skills` to list all skills with triggers. Load the matching skills/<name>.json and read only what applies.
+No other skill is always-on. Run `devsk skills` to list all skills with triggers. Run `devsk skill suggest <description>` to get skill recommendations for your task. Load the matching skills/<name>.json and read only what applies.
 
 | Skill | Trigger |
 |-------|---------|
@@ -29,6 +29,7 @@ No other skill is always-on. Run `devsk skills` to list all skills with triggers
 | architecture | designing a new system, service, API, or component |
 | bitzzdev | managed bitzzdev repository work (personal, MUST USE when user is bitzzdev) |
 | credentialSafety | before commits, pushes, releases |
+| criticalThinking | question user premise; verify before coding (always-on default) |
 | deepResearch | reconstruct feature from repo before porting |
 | deployChecklist | before deploy, release, or production promotion |
 | docs | write docs for a feature, API, or project |
@@ -66,5 +67,6 @@ A trigger match is not proof the skill was read. Open the matching skills/<name>
 
 Run `devsk skills` to list all skills with triggers.
 Run `devsk skill <name>` to read a specific skill's JSON content.
+Run `devsk skill suggest <description>` to get skill recommendations for your task.
 
 -- END --
