@@ -89,8 +89,16 @@ def load_followup():
 def _load_toml(path: Path):
     try:
         import tomllib  # Python 3.11+
-        with path.open("rb") as f:
-            return tomllib.load(f)
+        raw = path.read_bytes()
+        # Pre-process: quote unquoted project path keys like [projects./path] -> [projects."/path"]
+        import re
+        def _repl(m):
+            key = m.group(1)
+            if not (key.startswith(b'"') and key.endswith(b'"')):
+                return f'[projects."{key.decode()}"]'.encode()
+            return m.group(0)
+        fixed = re.sub(rb'\[projects\.([^\]]+)\]', _repl, raw)
+        return tomllib.loads(fixed.decode('utf-8'))
     except ImportError:
         pass
     try:
@@ -119,18 +127,23 @@ def _dump_toml(data: dict) -> str:
     def emit_table(table, prefix=""):
         for key, value in table.items():
             full_key = f"{prefix}.{key}" if prefix else key
+            # Quote keys that look like paths or contain special characters
+            display_key = key
+            if key.startswith("/") or "/" in key or " " in key or "." in key and not key.replace(".", "").isdigit():
+                display_key = f'"{key}"'
+            full_display = f"{prefix}.{display_key}" if prefix else display_key
             if isinstance(value, dict):
-                lines.append(f"[{full_key}]")
+                lines.append(f"[{full_display}]")
                 emit_table(value, full_key)
             elif isinstance(value, bool):
-                lines.append(f'{key} = {"true" if value else "false"}')
+                lines.append(f'{display_key} = {"true" if value else "false"}')
             elif isinstance(value, int):
-                lines.append(f'{key} = {value}')
+                lines.append(f'{display_key} = {value}')
             elif isinstance(value, float):
-                lines.append(f'{key} = {value}')
+                lines.append(f'{display_key} = {value}')
             else:
                 escaped = str(value).replace('\\', '\\\\').replace('"', '\\"')
-                lines.append(f'{key} = "{escaped}"')
+                lines.append(f'{display_key} = "{escaped}"')
 
     emit_table(data)
     return "\n".join(lines) + "\n"
