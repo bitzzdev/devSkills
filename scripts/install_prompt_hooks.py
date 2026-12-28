@@ -38,7 +38,7 @@ HOOKS = {
         {"command": "devsk verify --changed"}
     ],
     "UserPromptSubmit": [
-        {"command": "echo REMINDER: Read AGENTS.md first. Run devsk skill suggest '<your task description>' to get skill recommendations, then load the matching skills/<name>.json.", "on": ["stdin"]}
+        {"command": "devsk mcp notify", "on": ["stdin"]}
     ],
 }
 
