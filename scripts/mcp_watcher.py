@@ -1,33 +1,15 @@
 #!/usr/bin/env python3
-"""devsk mcp - smart, configurable MCP server watcher.
+"""devsk mcp - background subagent watcher.
 
-The watcher is the parent orchestrator. On every prompt submit it runs:
-  1. RECORD  - auto-captures recent shell command failures to the activity log
-  2. WATCH   - scans activity log, cstate/progress.json ci_status, and commit
-               messages for difficulties
-  3. NOTIFY  - prints the active skill follow-up or the skill-check reminder
+On every prompt submit the UserPromptSubmit hook runs `devsk mcp watch`.
+It records recent shell history, then polls (record -> watch -> notify)
+forever until interrupted. When it detects a difficulty (build failure,
+CI red, traceback, permission denied, etc.) it prints a prominent skill
+follow-up notification and keeps polling. When clean, it prints a
+reminder and keeps polling. Exits on SIGINT/SIGTERM (prompt end) and
+restarts fresh on the next prompt submit.
 
-No persistent daemon is required between prompts; watch restarts fresh on each
-submission. An optional background daemon (watch start|stop|status) is available
-for continuous polling.
-
-Usage:
-  devsk mcp same-model always-on <harness>
-  devsk mcp custom always-on <harness> --provider <p> --model <m> [--api-base <url>]
-  devsk mcp same-model on-demand all
-  devsk mcp status
-  devsk mcp skill-followup
-  devsk mcp watch                  # record + watch + notify (per-prompt orchestrator)
-  devsk mcp watch start [--interval 10]
-  devsk mcp watch stop
-  devsk mcp watch status
-  devsk mcp notify                 # alias for watch (per-prompt check)
-  devsk mcp record --type <command|error|tool> [--command CMD] [--exit-code N]
-                                  [--output TEXT] [--message TEXT] [--context TEXT]
-                                  [--cwd PATH] [--tool NAME] [--file PATH]
-                                  [--result TEXT] [--auto]
-
-Harnesses: codex, claude, opencode, aider, kilo, pi, all
+Optional background daemon: devsk mcp watch start|stop|status
 """
 
 import argparse
@@ -61,29 +43,28 @@ HARNESSES = {
     "pi": Path.home() / ".pi" / "config.json",
 }
 
-MODES = ("always-on", "on-demand")
 VARIANTS = ("same-model", "custom")
 
-# (keywords, skill, reason). First matching keyword wins.
+# (keywords, skill, reason)
 SKILL_MAP = [
-    (("traceback", "segmentation fault", "panic:", "fatal error", "undefined reference", "segmentation violation"),
+    (("traceback", "segmentation fault", "panic:", "fatal error", "undefined reference"),
      "errorDocs",
-     "Stack trace or crash detected in recent output. Search the exact error, open versioned docs, fix the root cause."),
-    (("syntax error", "compile error", "build fail", "build failed", "make: ***", "error:", "warning: error"),
+     "Stack trace or crash detected. Search the exact error, open versioned docs, fix root cause."),
+    (("syntax error", "compile error", "build fail", "build failed", "make: ***", "error:"),
      "errorDocs",
-     "Build/compile failure detected. Search the exact error, open versioned docs, fix the root cause."),
-    (("test fail", "assertionerror", "expected but got", "tests failed"),
+     "Build/compile failure detected. Search the exact error, open versioned docs, fix root cause."),
+    (("test fail", "assertionerror", "tests failed"),
      "errorDocs",
-     "Test failure detected. Search the exact error, open versioned docs, fix the root cause, add regression coverage."),
+     "Test failure detected. Fix root cause, add regression coverage."),
     (("ci", "github actions", "workflow", "pipeline"),
      "errorDocs",
-     "CI/pipeline failure detected. Search the exact error, open versioned docs, fix the root cause, re-push to dev and re-watch CI until green."),
+     "CI/pipeline failure detected. Fix root cause, re-push to dev, re-watch CI until green."),
     (("permission denied", "access denied", "unauthorized", "403", "invalid token"),
      "credentialSafety",
-     "Credential or access issue detected. Verify your identity and repository access before pushing."),
+     "Credential or access issue. Verify identity and repo access before pushing."),
     (("deploy", "release", "production"),
      "deployChecklist",
-     "Deploy/release activity detected. Run the deploy checklist before promoting."),
+     "Deploy/release activity detected. Run the deploy checklist first."),
 ]
 
 
@@ -108,18 +89,16 @@ def save_config(cfg):
 def set_followup(skill, reason):
     ensure_mcp_dir()
     SKILL_FOLLOWUP_FILE.write_text(
-        json.dumps(
-            {"skill": skill, "reason": reason, "at": datetime.now(timezone.utc).isoformat()},
-            indent=2,
-        )
-        + "\n",
-        encoding="utf-8",
-    )
+        json.dumps({"skill": skill, "reason": reason,
+                    "at": datetime.now(timezone.utc).isoformat()}, indent=2) + "\n",
+        encoding="utf-8")
 
 
 def clear_followup():
-    if SKILL_FOLLOWUP_FILE.exists():
+    try:
         SKILL_FOLLOWUP_FILE.unlink()
+    except FileNotFoundError:
+        pass
 
 
 def load_followup():
@@ -137,57 +116,112 @@ def log_watcher(msg):
         f.write(f"{datetime.now(timezone.utc).isoformat()} {msg}\n")
 
 
-def run(cmd, **kw):
-    return subprocess.run(cmd, capture_output=True, text=True, **kw)
-
-
 def _now():
     return datetime.now(timezone.utc).isoformat()
 
 
 # ---------------------------------------------------------------------------
-# RECORD: record agent activity to the activity log
+# RECORD: capture shell history into the activity log
 # ---------------------------------------------------------------------------
 
-def cmd_record(args):
-    """Record an agent activity to the activity log.
+def _shell_history_files():
+    home = Path.home()
+    return [p for p in [
+        home / ".bash_history",
+        home / ".zsh_history",
+        home / ".local/share/fish/fish_history",
+    ] if p.exists()]
 
-    With --auto, scans recent shell history for commands and records them so
-    the watcher can detect difficulties without manual input.
-    """
+
+def _read_fish_history(path):
+    entries = []
+    try:
+        raw = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return entries
+    for line in raw.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            obj = json.loads(line)
+        except (json.JSONDecodeError, ValueError):
+            continue
+        entries.append(obj.get("command", ""))
+    return entries
+
+
+def _read_plain_history(path):
+    entries = []
+    try:
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return entries
+    return [l.strip() for l in lines if l.strip() and not l.startswith("#")]
+
+
+def read_recent_commands(limit=30):
+    all_cmds = []
+    for path in _shell_history_files():
+        try:
+            if "fish" in str(path):
+                all_cmds.extend(_read_fish_history(path))
+            else:
+                all_cmds.extend(_read_plain_history(path))
+        except OSError:
+            continue
+    seen = set()
+    uniq = []
+    for cmd in all_cmds:
+        if cmd not in seen:
+            seen.add(cmd)
+            uniq.append(cmd)
+    return uniq[-limit:]
+
+
+def _flush_shell_history():
+    """Force shell history to disk so just-run commands are readable."""
+    try:
+        subprocess.run(["bash", "-c", "history -w"], capture_output=True, timeout=2)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    try:
+        subprocess.run(["zsh", "-c", "fc -W"], capture_output=True, timeout=2)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+
+
+def cmd_record(args):
+    """Record agent activity to the activity log."""
     ensure_mcp_dir()
     if getattr(args, "auto", False):
-        # Dedupe: only record commands not already in the activity log
-        existing_cmds = set()
+        # Dedupe against existing log entries
+        existing = set()
         try:
-            for line in _read_activity_lines(limit=500):
+            for line in ACTIVITY_LOG_FILE.read_text(encoding="utf-8").splitlines():
                 try:
                     obj = json.loads(line)
                     if obj.get("type") == "command":
-                        existing_cmds.add(obj.get("command", ""))
+                        existing.add(obj.get("command", ""))
                 except (json.JSONDecodeError, ValueError):
                     continue
         except OSError:
             pass
+        _flush_shell_history()
         recorded = 0
-        for cmd, _when in read_recent_commands(limit=20):
-            if cmd in existing_cmds:
+        for cmd in read_recent_commands():
+            if cmd in existing:
                 continue
-            entry = {
-                "ts": _now(),
-                "type": "command",
-                "command": cmd,
-                "exit_code": -1,
-                "output": "",
-                "cwd": str(Path.cwd()),
-                "source": "shell_history",
-            }
-            existing_cmds.add(cmd)
+            entry = {"ts": _now(), "type": "command", "command": cmd,
+                     "exit_code": -1, "output": "", "cwd": str(Path.cwd()),
+                     "source": "shell_history"}
+            existing.add(cmd)
             with ACTIVITY_LOG_FILE.open("a", encoding="utf-8") as f:
                 f.write(json.dumps(entry) + "\n")
             recorded += 1
         print(f"record: auto-captured {recorded} shell history commands")
         return 0
+
     entry = {"ts": _now(), "type": args.type}
     if args.type == "command":
         entry["command"] = args.command
@@ -213,8 +247,7 @@ def cmd_record(args):
 def _read_activity_lines(limit=ACTIVITY_WINDOW):
     if not ACTIVITY_LOG_FILE.exists():
         return []
-    lines = ACTIVITY_LOG_FILE.read_text(encoding="utf-8").splitlines()
-    return lines[-limit:]
+    return ACTIVITY_LOG_FILE.read_text(encoding="utf-8").splitlines()[-limit:]
 
 
 def _parse_activity(lines):
@@ -228,74 +261,7 @@ def _parse_activity(lines):
 
 
 # ---------------------------------------------------------------------------
-# Shell history reading
-# ---------------------------------------------------------------------------
-
-def _shell_history_files():
-    home = Path.home()
-    candidates = [
-        home / ".bash_history",
-        home / ".zsh_history",
-        home / ".local/share/fish/fish_history",
-    ]
-    return [p for p in candidates if p.exists()]
-
-
-def _read_fish_history(path):
-    entries = []
-    try:
-        raw = path.read_text(encoding="utf-8", errors="replace")
-    except OSError:
-        return entries
-    for line in raw.splitlines():
-        line = line.strip()
-        if not line:
-            continue
-        try:
-            obj = json.loads(line)
-        except (json.JSONDecodeError, ValueError):
-            continue
-        cmd = obj.get("command", "")
-        when = obj.get("entered", "")
-        entries.append((cmd, when))
-    return entries
-
-
-def _read_plain_history(path):
-    entries = []
-    try:
-        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
-    except OSError:
-        return entries
-    for line in lines:
-        line = line.strip()
-        if line and not line.startswith("#"):
-            entries.append((line, ""))
-    return entries
-
-
-def read_recent_commands(limit=80):
-    """Return list of (command, timestamp) from shell history, most recent last."""
-    all_cmds = []
-    for path in _shell_history_files():
-        try:
-            if "fish" in str(path):
-                all_cmds.extend(_read_fish_history(path))
-            else:
-                all_cmds.extend(_read_plain_history(path))
-        except OSError:
-            continue
-    seen = set()
-    uniq = []
-    for cmd, when in all_cmds:
-        if cmd not in seen:
-            seen.add(cmd)
-            uniq.append((cmd, when))
-    return uniq[-limit:]
-
-
-# ---------------------------------------------------------------------------
-# WATCH: smarter difficulty detection
+# WATCH: detect difficulties
 # ---------------------------------------------------------------------------
 
 def _match_skill(text):
@@ -308,16 +274,10 @@ def _match_skill(text):
 
 
 def detect_difficulty_from_activity(entries):
-    """Scan recent activity entries for signs the agent is stuck / build not passing.
-
-    Only confirmed non-zero exit codes (not -1 unknown from shell history)
-    count as failures. Shell-history entries are recorded for context but do
-    not themselves trigger detection unless their output matches an error pattern.
-    """
     if not entries:
         return None
     recent_errors = []
-    recent_commands = []  # all command entries in order
+    recent_commands = []
     recent_failed_cmds = []
     for e in entries:
         t = e.get("type")
@@ -328,32 +288,23 @@ def detect_difficulty_from_activity(entries):
             exit_code = e.get("exit_code", 0)
             output = e.get("output", "") or ""
             cmd = e.get("command", "")
-            source = e.get("source", "")
-            # Only treat confirmed non-zero exits as failures (-1 = unknown from shell history)
             if exit_code != 0 and exit_code != -1:
                 recent_failed_cmds.append((cmd, output))
-            # For unknown exit codes, check if output contains error keywords
             elif exit_code == -1 and output:
                 blob = cmd + "\n" + output
                 skill, _ = _match_skill(blob)
                 if skill:
                     recent_errors.append(blob)
-    combined = []
-    combined.extend(recent_errors)
+    combined = list(recent_errors)
     for cmd, output in recent_failed_cmds:
         combined.append(cmd)
         combined.append(output)
     if not combined:
         return None
-    # Prioritize the most recent confirmed command: if it succeeded (exit 0),
-    # the previous difficulty is considered resolved. Skip shell-history
-    # entries (exit_code == -1) for this resolution check.
-    confirmed_commands = [e for e in recent_commands if e.get("exit_code", 0) != -1]
-    if confirmed_commands:
-        last_cmd = confirmed_commands[-1]
-        if last_cmd.get("exit_code", 0) == 0:
-            return None
-    # Any confirmed non-zero exit code means the build/command is not passing.
+    # Most recent confirmed command succeeded -> previous difficulty resolved
+    confirmed = [e for e in recent_commands if e.get("exit_code", 0) != -1]
+    if confirmed and confirmed[-1].get("exit_code", 0) == 0:
+        return None
     failed = recent_failed_cmds[-1]
     blob = failed[0] + "\n" + failed[1]
     skill, reason = _match_skill(blob)
@@ -362,25 +313,17 @@ def detect_difficulty_from_activity(entries):
     return (
         "errorDocs",
         f"Command failed with non-zero exit code: {failed[0]}. "
-        "Search the exact error, open versioned docs, fix the root cause, "
+        "Search the exact error, open versioned docs, fix root cause, "
         "then re-run until green before pushing.",
     )
 
 
 def detect_difficulty(workspace: Path):
-    """Return (skill, reason) if a difficulty is detected, else None.
-
-    Sources (checked in order):
-      1. Activity log (main agent's command outputs, tool results, errors)
-      2. cstate/progress.json ci_status
-      3. Most recent commit message
-    """
-    # 1. Activity log (agent's actual responses)
+    # 1. Activity log
     entries = _parse_activity(_read_activity_lines())
     result = detect_difficulty_from_activity(entries)
     if result:
         return result
-
     # 2. CI status
     progress = workspace / "cstate" / "progress.json"
     if progress.exists():
@@ -393,44 +336,32 @@ def detect_difficulty(workspace: Path):
             return (
                 "errorDocs",
                 "CI is red on dev. Search the exact error, open versioned docs, "
-                "fix the root cause, re-push to dev and re-watch CI until green.",
+                "fix root cause, re-push to dev, re-watch CI until green.",
             )
         if ci == "green":
             return None
-
-    # 3. Commit message fallback
+    # 3. Commit message
     git_dir = workspace / ".git"
     if git_dir.exists():
-        res = run(["git", "log", "-1", "--pretty=%B"], cwd=workspace)
+        res = subprocess.run(["git", "log", "-1", "--pretty=%B"],
+                             cwd=workspace, capture_output=True, text=True)
         msg = res.stdout.lower()
-        for kw in (
-            "build fail",
-            "compile error",
-            "syntax error",
-            "traceback",
-            "test fail",
-            "ci fail",
-            "error:",
-        ):
+        for kw in ("build fail", "compile error", "syntax error", "traceback",
+                   "test fail", "ci fail", "error:"):
             if kw in msg:
                 return (
                     "errorDocs",
                     f"Recent commit indicates a failure ({kw}). Search the exact error, "
-                    "open versioned docs and fix the root cause.",
+                    "open versioned docs and fix root cause.",
                 )
     return None
 
 
 # ---------------------------------------------------------------------------
-# NOTIFY: print follow-up or reminder
+# NOTIFY: prominent output
 # ---------------------------------------------------------------------------
 
 def cmd_notify():
-    """Print a prominent skill follow-up notification for the main agent.
-
-    Output is designed to be injected into the AI response so the user can
-    clearly see what difficulty was detected and which skill to use.
-    """
     fup = load_followup()
     if fup:
         print()
@@ -455,22 +386,12 @@ def cmd_notify():
 
 
 # ---------------------------------------------------------------------------
-# WATCH parent orchestrator: record + watch + notify (per-prompt)
+# WATCH parent: continuous foreground loop (record + watch + notify)
 # ---------------------------------------------------------------------------
 
 def cmd_watch(argv):
-    """watch is the parent orchestrator.
-
-    With no subcommand: runs a continuous foreground watcher loop that fires
-    on every UserPromptSubmit hook. It records shell history, then polls
-    (record -> watch -> notify) every interval, notifying immediately on
-    detection. Runs until interrupted (SIGINT/SIGTERM) — i.e. when the main
-    agent stops the prompt. Restarts fresh on the next prompt submit.
-    With start|stop|status: manages the optional background daemon.
-    """
     if not argv:
         # Per-prompt continuous watcher loop
-        # 1. RECORD: auto-capture recent shell history once at start
         class _AutoArgs:
             auto = True
         cmd_record(_AutoArgs())
@@ -481,7 +402,6 @@ def cmd_watch(argv):
         print("Press Ctrl-C or end the prompt to stop the watcher.")
         try:
             while True:
-                # 2. WATCH: full per-prompt detection
                 difficulty = detect_difficulty(Path.cwd())
                 if difficulty:
                     skill, reason = difficulty
@@ -545,7 +465,6 @@ def cmd_watch_start(rest):
             return 0
         print("watcher failed to start; see ~/.local/share/devsk/mcp/watcher.log", file=sys.stderr)
         return 1
-
     try:
         os.setsid()
     except OSError:
@@ -560,7 +479,6 @@ def cmd_watch_start(rest):
         os.close(log_fd)
     except OSError:
         pass
-
     write_pid()
     try:
         watch_loop(interval, workspace)
@@ -607,11 +525,6 @@ def cmd_watch_status():
             print(f"follow-up: {fup.get('skill')} - {fup.get('reason')}")
         else:
             print("follow-up: none")
-        try:
-            n = len(_read_activity_lines())
-            print(f"activity entries scanned: {n}")
-        except OSError:
-            pass
         return 0
     print("watcher not running")
     return 0
@@ -666,14 +579,14 @@ def watch_loop(interval, workspace):
                 fup = load_followup()
                 if fup:
                     clear_followup()
-                    log_watcher("follow-up cleared (no active difficulty)")
-        except Exception as exc:  # keep the daemon alive
+                    log_watcher("follow-up cleared")
+        except Exception as exc:
             log_watcher(f"watcher error: {exc}")
         time.sleep(interval)
 
 
 # ---------------------------------------------------------------------------
-# Install / status / skill-followup commands
+# Install / status / skill-followup
 # ---------------------------------------------------------------------------
 
 def _load_toml(path: Path):
@@ -687,7 +600,6 @@ def _load_toml(path: Path):
             if not (key.startswith(b'"') and key.endswith(b'"')):
                 return f'[projects."{key.decode()}"]'.encode()
             return m.group(0)
-
         fixed = re.sub(rb"\[projects\.([^\]]+)\]", _repl, raw)
         return tomllib.loads(fixed.decode("utf-8"))
     except ImportError:
@@ -744,7 +656,6 @@ def _dump_toml(data: dict) -> str:
             else:
                 escaped = str(value).replace("\\", "\\\\").replace('"', '\\"')
                 lines.append(f'{display_key} = "{escaped}"')
-
     emit_table(data)
     return "\n".join(lines) + "\n"
 
@@ -753,36 +664,25 @@ def cmd_install(variant, mode, harness, provider, model, api_base):
     cfg = load_config()
     enabled_harnesses = set(cfg.get("harnesses", []))
     targets = list(HARNESSES.keys()) if harness == "all" else [harness]
-
     entry = {
-        "enabled": True,
-        "mode": mode,
-        "variant": variant,
-        "provider": provider,
-        "model": model,
-        "api_base": api_base,
+        "enabled": True, "mode": mode, "variant": variant,
+        "provider": provider, "model": model, "api_base": api_base,
         "skill_followup": True,
     }
-
     for h in targets:
         path = HARNESSES.get(h)
         if not path:
             print(f"unsupported harness: {h}", file=sys.stderr)
             continue
         path.parent.mkdir(parents=True, exist_ok=True)
-
         suffix = path.suffix.lower()
-
         if suffix == ".toml":
             data = _load_toml(path) if path.exists() else {}
             if not isinstance(data, dict):
                 data = {}
             data["devsk_mcp"] = entry
-            content = _dump_toml(data)
-            path.write_text(content, encoding="utf-8")
-            print(
-                f"Installed MCP watcher for {h} at {path} (TOML preserved, variant={variant}, mode={mode})"
-            )
+            path.write_text(_dump_toml(data), encoding="utf-8")
+            print(f"Installed MCP watcher for {h} at {path} (TOML preserved, variant={variant}, mode={mode})")
         elif suffix in (".json",):
             existing = {}
             if path.exists():
@@ -794,9 +694,7 @@ def cmd_install(variant, mode, harness, provider, model, api_base):
                 existing = {}
             existing["devsk_mcp"] = entry
             path.write_text(json.dumps(existing, indent=2) + "\n", encoding="utf-8")
-            print(
-                f"Installed MCP watcher for {h} at {path} (JSON merged, variant={variant}, mode={mode})"
-            )
+            print(f"Installed MCP watcher for {h} at {path} (JSON merged, variant={variant}, mode={mode})")
         elif suffix in (".yml", ".yaml"):
             try:
                 import yaml
@@ -809,9 +707,7 @@ def cmd_install(variant, mode, harness, provider, model, api_base):
                 existing["devsk_mcp"] = entry
                 with path.open("w", encoding="utf-8") as f:
                     yaml.safe_dump(existing, f, default_flow_style=False, sort_keys=False)
-                print(
-                    f"Installed MCP watcher for {h} at {path} (YAML merged, variant={variant}, mode={mode})"
-                )
+                print(f"Installed MCP watcher for {h} at {path} (YAML merged, variant={variant}, mode={mode})")
             except ImportError:
                 existing_text = path.read_text(encoding="utf-8") if path.exists() else ""
                 block = "\ndevsk_mcp:\n"
@@ -823,21 +719,15 @@ def cmd_install(variant, mode, harness, provider, model, api_base):
                     else:
                         block += f'  {k}: "{v}"\n'
                 path.write_text(existing_text.rstrip() + block + "\n", encoding="utf-8")
-                print(
-                    f"Installed MCP watcher for {h} at {path} (YAML appended, variant={variant}, mode={mode})"
-                )
+                print(f"Installed MCP watcher for {h} at {path} (YAML appended, variant={variant}, mode={mode})")
         else:
             existing_text = path.read_text(encoding="utf-8") if path.exists() else ""
             path.write_text(
                 existing_text.rstrip() + "\n# devsk_mcp: " + json.dumps(entry) + "\n",
                 encoding="utf-8",
             )
-            print(
-                f"Installed MCP watcher for {h} at {path} (appended block, variant={variant}, mode={mode})"
-            )
-
+            print(f"Installed MCP watcher for {h} at {path} (appended block, variant={variant}, mode={mode})")
         enabled_harnesses.add(h)
-
     cfg["enabled"] = True
     cfg["mode"] = mode
     cfg["variant"] = variant
@@ -882,13 +772,12 @@ def main():
         print("       mcp_watcher.py status")
         print("       mcp_watcher.py skill-followup")
         print("       mcp_watcher.py watch              (continuous foreground watcher: record+watch+notify loop)")
-        print("       mcp_matcher.py watch start [--interval 10] | stop | status")
+        print("       mcp_watcher.py watch start [--interval 10] | stop | status")
         print("       mcp_watcher.py notify             (alias for watch)")
         print("       mcp_watcher.py record --type <command|error|tool> [--auto]")
         return 2
 
     command = sys.argv[1]
-
     if command == "status":
         return cmd_status()
     if command == "skill-followup":
@@ -917,20 +806,17 @@ def main():
         print(f"unknown variant: {command} (expected {VARIANTS})", file=sys.stderr)
         return 2
     variant = command
-
     if len(sys.argv) < 3:
         print("missing mode (always-on|on-demand)", file=sys.stderr)
         return 2
     mode = sys.argv[2]
-    if mode not in MODES:
-        print(f"unknown mode: {mode} (expected {MODES})", file=sys.stderr)
+    if mode not in ("always-on", "on-demand"):
+        print(f"unknown mode: {mode}", file=sys.stderr)
         return 2
-
     if len(sys.argv) < 4:
         print("missing harness (codex|claude|opencode|aider|kilo|pi|all)", file=sys.stderr)
         return 2
     harness = sys.argv[3]
-
     provider = "same-as-main"
     model = "same-as-main"
     api_base = "default"
@@ -938,21 +824,16 @@ def main():
     i = 0
     while i < len(remaining):
         if remaining[i] == "--provider" and i + 1 < len(remaining):
-            provider = remaining[i + 1]
-            i += 2
+            provider = remaining[i + 1]; i += 2
         elif remaining[i] == "--model" and i + 1 < len(remaining):
-            model = remaining[i + 1]
-            i += 2
+            model = remaining[i + 1]; i += 2
         elif remaining[i] == "--api-base" and i + 1 < len(remaining):
-            api_base = remaining[i + 1]
-            i += 2
+            api_base = remaining[i + 1]; i += 2
         else:
             i += 1
-
     if variant == "custom" and provider == "same-as-main":
         print("--provider is required for custom variant", file=sys.stderr)
         return 2
-
     return cmd_install(variant, mode, harness, provider, model, api_base)
 
 
