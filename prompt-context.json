@@ -1,17 +1,42 @@
 {
   "hooks": {
     "PreToolUse": [
-      { "matcher": "Bash", "command": "devsk block-push", "on": ["stdin"] }
+      {
+        "matcher": "Bash",
+        "command": "devsk block-push",
+        "on": [
+          "stdin"
+        ]
+      }
     ],
     "PostToolUse": [
-      { "matcher": "Edit", "command": "devsk scan ${file}", "on": ["file"] },
-      { "matcher": "Write", "command": "devsk scan ${file}", "on": ["file"] }
+      {
+        "matcher": "Edit",
+        "command": "devsk scan ${file}",
+        "on": [
+          "file"
+        ]
+      },
+      {
+        "matcher": "Write",
+        "command": "devsk scan ${file}",
+        "on": [
+          "file"
+        ]
+      }
     ],
     "Stop": [
-      { "command": "devsk verify --changed" }
+      {
+        "command": "devsk verify --changed"
+      }
     ],
     "UserPromptSubmit": [
-      { "command": "echo '=== SKILL CHECK REQUIRED === Read AGENTS.md. Run: devsk skill suggest <your task description>. Then load the matching skills/<name>.json. Do not proceed without selecting skills.'", "on": ["stdin"] }
+      {
+        "command": "devsk mcp watch",
+        "on": [
+          "stdin"
+        ]
+      }
     ]
   }
 }
