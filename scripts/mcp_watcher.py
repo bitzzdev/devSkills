@@ -524,34 +524,30 @@ def watch_status():
 
 
 def cmd_notify():
-    """Print the active skill follow-up, if any.
+    """Per-prompt watcher check.
 
-    When no follow-up is active, scan recent activity on-demand and print
-    a difficulty if found, otherwise the standard skill-check reminder.
-    Intended for hook injection (UserPromptSubmit) so the main agent is
-    notified whenever the watcher detects a difficulty.
+    Runs on every UserPromptSubmit hook. Scans the agent's recent activity
+    (command outputs, errors, tool results), CI status, and recent commit
+    messages for difficulties. Prints a skill follow-up if a problem is
+    detected, otherwise the standard skill-check reminder. Exits after one
+    check — no persistent daemon; restarts on the next prompt.
     """
-    fup = load_followup()
-    if fup:
-        print("=== SKILL FOLLOW-UP ===")
-        print(f"{fup.get('skill')}: {fup.get('reason')}")
-        print(f"Run: devsk skill {fup.get('skill')}")
-        print(f"Detected at: {fup.get('at')}")
-        return 0
-    # On-demand scan of recent activity so notify works even when the
-    # watcher daemon is not running.
-    entries = _parse_activity(_read_activity_lines())
-    difficulty = detect_difficulty_from_activity(entries)
+    # Full per-prompt detection: activity log + CI status + commit messages
+    difficulty = detect_difficulty(Path.cwd())
     if difficulty:
         skill, reason = difficulty
-        print("=== SKILL FOLLOW-UP (on-demand scan) ===")
+        # Persist the follow-up so subsequent hooks can surface it too
+        set_followup(skill, reason)
+        print("=== SKILL FOLLOW-UP ===")
         print(f"{skill}: {reason}")
         print(f"Run: devsk skill {skill}")
-    else:
-        print(
-            "REMINDER: Read AGENTS.md first. Run devsk skill suggest '<your task description>' "
-            "to get skill recommendations, then load the matching skills/<name>.json."
-        )
+        return 0
+    # No difficulty detected — clear any stale follow-up and show reminder
+    clear_followup()
+    print(
+        "REMINDER: Read AGENTS.md first. Run devsk skill suggest '<your task description>' "
+        "to get skill recommendations, then load the matching skills/<name>.json."
+    )
     return 0
 
 
