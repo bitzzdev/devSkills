@@ -7,24 +7,28 @@
 - IF writing text -> writing: passive, impersonal, no emoji, no em/en dashes.
 - IF user statement is a rule (should/must/always/never) -> save to cstate/rules.json before committing.
 - IF starting in git repo -> read latest checkpoint, history, branch, worktree first.
-- IF pushing -> verify gh/glab bitzzdev/bitzzzdev write access; identity bitzzdev <bitzzdev@gmail.com>; push dev via gh (GitHub) and glab (GitLab).
+- IF pushing -> verify gh/glab write access; if user is bitzzdev, identity bitzzdev <bitzzdev@gmail.com> and push dev via gh (GitHub) and glab (GitLab); otherwise push as the authenticated developer.
+- IF critical thinking needed -> criticalThinking: question premise, verify before coding (always-on default).
 - IF dev CI green -> promote dev -> pre-prod on all remotes, sync all branches (dev, pre-prod, prod, main).
 - IF dev CI red -> fix until green, re-push to dev, re-watch CI; loop until green.
 - IF pre-prod -> prod -> explicit human verification only, never automatic.
 - CI: run fast local checks (devsk verify, scan.py, unit tests) before committing; GitHub Actions on dev is authoritative.
 
+## Always-on skills (defaults)
+
+- criticalThinking - question user premise; verify before coding
+
 ## Skills (load strictly on demand)
 
-No skill is always-on. Run `devsk skills` to list all skills with triggers. Load the matching skills/<name>.json and read only what applies.
+No other skill is always-on. Run `devsk skills` to list all skills with triggers. Load the matching skills/<name>.json and read only what applies.
 
 | Skill | Trigger |
 |-------|---------|
 | simplicity | coding, reviewing, or refactoring code |
 | androidDev | native Android app development |
 | architecture | designing a new system, service, API, or component |
-| bitzzdev | managed bitzzdev repository work (personal, MUST USE) |
+| bitzzdev | managed bitzzdev repository work (personal, MUST USE when user is bitzzdev) |
 | credentialSafety | before commits, pushes, releases |
-| criticalThinking | question user premise; verify before coding |
 | deepResearch | reconstruct feature from repo before porting |
 | deployChecklist | before deploy, release, or production promotion |
 | docs | write docs for a feature, API, or project |
