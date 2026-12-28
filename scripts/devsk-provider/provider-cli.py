@@ -117,7 +117,9 @@ def main():
             sys.exit(1)
         cmd_models(sys.argv[2])
     elif cmd == "config":
-        cmd_config()
+        # Launch interactive config TUI
+        import subprocess
+        subprocess.run([sys.executable, str(PROVIDER_DIR / "interactive_config.py")])
     else:
         print(f"Unknown command: {cmd}")
         sys.exit(1)

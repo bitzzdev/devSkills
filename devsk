@@ -3,6 +3,7 @@
 #
 # Usage:
 #   devsk <agent> [--skill-repo PATH] [--provider PROVIDER] [--model MODEL] [--api-key KEY] [--base-url URL] [AGENT_ARGS...]
+#   devsk --config | -c                    (interactive configuration)
 #   devsk provider <list|select|models|config> [name]
 #   devsk container <start|stop|status> [agent]
 #
@@ -34,9 +35,31 @@ DEVSK_MODEL="${DEVSK_MODEL:-}"
 DEVSK_API_KEY="${DEVSK_API_KEY:-}"
 DEVSK_BASE_URL="${DEVSK_BASE_URL:-}"
 
+# Visual notification function
+notify() {
+  local type="$1"
+  local msg="$2"
+  case "$type" in
+    info)    echo -e "\033[36m[INFO]\033[0m $msg" ;;
+    success) echo -e "\033[32m[✓]\033[0m $msg" ;;
+    warning) echo -e "\033[33m[⚠]\033[0m $msg" ;;
+    error)   echo -e "\033[31m[✗]\033[0m $msg" ;;
+    banner)  echo -e "\033[1;34m===\033[0m $msg \033[1;34m===\033[0m" ;;
+  esac
+}
+
+banner() {
+  echo ""
+  echo -e "\033[1;34m================================================================\033[0m"
+  echo -e "\033[1;34m  $1\033[0m"
+  echo -e "\033[1;34m================================================================\033[0m"
+  echo ""
+}
+
 usage() {
   cat <<EOF
 Usage: $SELF_NAME <agent> [options] [AGENT_ARGS...]
+       $SELF_NAME --config | -c                    (interactive configuration)
        $SELF_NAME provider <list|select|models|config> [name]
        $SELF_NAME container <start|stop|status> [agent]
 
@@ -57,6 +80,7 @@ Options:
   --no-monitor        Disable the sub-engine skill monitor
   --no-clone          Skip cloning the skills repo (use existing)
   --dry-run           Show what would be done without executing
+  -c, --config        Interactive configuration (secrets hidden, models from API)
   -h, --help          Show this help
 
 Provider subcommands:
@@ -81,23 +105,20 @@ Environment:
   NVIDIA_API_KEY      NVIDIA API key
 
 Examples:
-  # Wrap codex with devsk container (auto-clones skills, starts monitor)
-  devsk codex
-
-  # Wrap claude with custom provider and model
-  devsk claude --provider nvidia --model nemotron --api-key \$NVIDIA_API_KEY
-
-  # Use existing skills repo, skip clone
-  devsk opencode --no-clone
-
-  # Configure provider
+  devsk codex                                    # Wrap codex with devsk container
+  devsk --config                                 # Interactive config (secrets masked)
+  devsk claude --provider nvidia --model nemotron
   devsk provider select openrouter
-  devsk provider models openrouter
-
-  # Run agent with extra args
-  devsk codex -- "my task description"
+  devsk container status
 EOF
 }
+
+# Handle config flag first
+case "${1:-}" in
+  -c|--config)
+    exec python3 "$SELF_DIR/scripts/devsk-provider/interactive_config.py"
+    ;;
+esac
 
 # Handle subcommands
 SUBCMD=""
@@ -132,13 +153,13 @@ if [[ "$SUBCMD" == "container" ]]; then
       STOP_FILE="$MONITOR_DIR/stop.flag"
       mkdir -p "$MONITOR_DIR"
       touch "$STOP_FILE"
-      echo "Stop flag set for container: ${CONTAINER_AGENT:-all}"
+      notify success "Stop flag set for container: ${CONTAINER_AGENT:-all}"
       exit 0
       ;;
     status)
       MONITOR_DIR="${DEVSK_HOME}/monitor"
       CONTEXT_DIR="${DEVSK_CONTAINER_DIR}"
-      echo "=== devsk container status ==="
+      banner "DEVSK CONTAINER STATUS"
       if [[ -d "$CONTEXT_DIR" ]]; then
         for agent_dir in "$CONTEXT_DIR"/*/; do
           agent="$(basename "$agent_dir")"
@@ -146,16 +167,16 @@ if [[ "$SUBCMD" == "container" ]]; then
           if [[ -f "$ctx" ]]; then
             monitor_pid=$(python3 -c "import json; print(json.load(open('$ctx')).get('monitor_pid', 0))" 2>/dev/null || echo 0)
             started=$(python3 -c "import json; print(json.load(open('$ctx')).get('started_at', 'unknown'))" 2>/dev/null || echo unknown)
-            echo "  $agent: monitor_pid=$monitor_pid started=$started"
+            echo -e "  \033[36m$agent\033[0m: monitor_pid=$monitor_pid started=$started"
             if [[ "$monitor_pid" != "0" ]] && kill -0 "$monitor_pid" 2>/dev/null; then
-              echo "    Monitor: RUNNING"
+              notify success "    Monitor: RUNNING"
             else
-              echo "    Monitor: STOPPED"
+              notify error "    Monitor: STOPPED"
             fi
           fi
         done
       else
-        echo "  No containers found"
+        notify warning "No containers found"
       fi
       exit 0
       ;;
@@ -256,7 +277,7 @@ resolve_provider() {
       : # Use provided values as-is
       ;;
     *)
-      echo "Warning: Unknown provider '$DEVSK_PROVIDER', using custom defaults" >&2
+      notify warning "Unknown provider '$DEVSK_PROVIDER', using custom defaults"
       ;;
   esac
 }
@@ -264,30 +285,27 @@ resolve_provider
 
 run() {
   if [[ "$DRY_RUN" -eq 1 ]]; then
-    echo "[dry-run] $*"
+    notify info "[dry-run] $*"
   else
     "$@"
   fi
 }
 
-echo "============================================================"
-echo "  devsk container - $AGENT"
-echo "============================================================"
-echo "  Agent:        $AGENT"
-echo "  Provider:     $DEVSK_PROVIDER"
-echo "  Model:        $DEVSK_MODEL"
-echo "  Base URL:     $DEVSK_BASE_URL"
-echo "  Skill repo:   $DEVSK_SKILL_REPO"
-echo "  Skill dir:    $DEVSK_SKILL_DIR"
-echo "  Monitor:      $([[ $SKIP_MONITOR -eq 1 ]] && echo disabled || echo enabled)"
-echo "============================================================"
+banner "DEVSK CONTAINER - $AGENT"
+notify info "Agent:        $AGENT"
+notify info "Provider:     $DEVSK_PROVIDER"
+notify info "Model:        $DEVSK_MODEL"
+notify info "Base URL:     $DEVSK_BASE_URL"
+notify info "Skill repo:   $DEVSK_SKILL_REPO"
+notify info "Skill dir:    $DEVSK_SKILL_DIR"
+notify info "Monitor:      $([[ $SKIP_MONITOR -eq 1 ]] && echo disabled || echo enabled)"
 
 # Step 1: Clone skills repo
 if [[ "$SKIP_CLONE" -eq 0 ]]; then
-  echo "[devsk] Cloning skills repo: $DEVSK_SKILL_REPO"
+  notify info "Cloning skills repo: $DEVSK_SKILL_REPO"
   run mkdir -p "$DEVSK_SKILL_DIR"
   if [[ -d "$DEVSK_SKILL_DIR/.git" ]]; then
-    echo "[devsk] Skills repo exists, refreshing..."
+    notify info "Skills repo exists, refreshing..."
     run git -C "$DEVSK_SKILL_DIR" fetch origin
     run git -C "$DEVSK_SKILL_DIR" reset --hard origin/dev
   else
@@ -296,17 +314,19 @@ if [[ "$SKIP_CLONE" -eq 0 ]]; then
     run git -C "$DEVSK_SKILL_DIR" fetch origin --depth 1
     run git -C "$DEVSK_SKILL_DIR" checkout -b dev origin/dev
   fi
+  notify success "Skills repo ready"
 else
-  echo "[devsk] Skipping clone, using existing: $DEVSK_SKILL_DIR"
+  notify info "Skipping clone, using existing: $DEVSK_SKILL_DIR"
 fi
 
 # Step 2: Install agent prompt hooks
-echo "[devsk] Installing prompt hooks for $AGENT"
+notify info "Installing prompt hooks for $AGENT"
 run python3 "$SELF_DIR/scripts/install_prompt_hooks.py" --source "$SELF_DIR/prompt-context.json"
+notify success "Prompt hooks installed"
 
 # Step 3: Write provider config for the monitor
-echo "[devsk] Writing provider config"
-mkdir -p "$DEVSK_PROVIDER_DIR"
+notify info "Writing provider config"
+run mkdir -p "$DEVSK_PROVIDER_DIR"
 cat > "$DEVSK_PROVIDER_DIR/config.json" <<PROVIDEOF
 {
   "provider": "$DEVSK_PROVIDER",
@@ -316,11 +336,12 @@ cat > "$DEVSK_PROVIDER_DIR/config.json" <<PROVIDEOF
   "agent": "$AGENT"
 }
 PROVIDEOF
+notify success "Provider config written"
 
 # Step 4: Start sub-engine monitor (background)
 MONITOR_PID=""
 if [[ "$SKIP_MONITOR" -eq 0 ]]; then
-  echo "[devsk] Starting sub-engine monitor..."
+  notify info "Starting sub-engine monitor..."
   run python3 "$SELF_DIR/scripts/devsk-monitor/monitor.py" \
     --agent "$AGENT" \
     --provider "$DEVSK_PROVIDER" \
@@ -330,11 +351,11 @@ if [[ "$SKIP_MONITOR" -eq 0 ]]; then
     --skill-repo "$DEVSK_SKILL_DIR" \
     &
   MONITOR_PID=$!
-  echo "[devsk] Monitor PID: $MONITOR_PID"
+  notify success "Monitor started (PID: $MONITOR_PID)"
 fi
 
 # Step 5: Save container context for the agent
-mkdir -p "$DEVSK_CONTAINER_DIR/$AGENT"
+run mkdir -p "$DEVSK_CONTAINER_DIR/$AGENT"
 cat > "$DEVSK_CONTAINER_DIR/$AGENT/context.json" <<CONTEXTEOF
 {
   "agent": "$AGENT",
@@ -358,12 +379,12 @@ export DEVSK_CONTAINER_DIR="$DEVSK_CONTAINER_DIR/$AGENT"
 # Step 7: Launch the agent wrapper
 AGENT_WRAPPER="$SELF_DIR/scripts/devsk-agent/${AGENT}.sh"
 if [[ -f "$AGENT_WRAPPER" ]]; then
-  echo "[devsk] Launching agent wrapper: $AGENT_WRAPPER"
-  echo "============================================================"
+  notify success "Launching agent wrapper: $AGENT_WRAPPER"
+  banner "AGENT SESSION STARTED"
   run bash "$AGENT_WRAPPER" "${AGENT_ARGS[@]}"
 else
-  echo "[devsk] No wrapper for $AGENT, launching agent directly"
-  echo "============================================================"
+  notify warning "No wrapper for $AGENT, launching agent directly"
+  banner "AGENT SESSION STARTED"
   case "$AGENT" in
     codex) run codex "${AGENT_ARGS[@]}" ;;
     claude) run claude "${AGENT_ARGS[@]}" ;;
@@ -378,10 +399,10 @@ AGENT_EXIT=$?
 
 # Step 8: Stop monitor
 if [[ -n "$MONITOR_PID" ]] && kill -0 "$MONITOR_PID" 2>/dev/null; then
-  echo "[devsk] Stopping monitor (PID: $MONITOR_PID)..."
+  notify info "Stopping monitor (PID: $MONITOR_PID)..."
   kill "$MONITOR_PID" 2>/dev/null || true
   wait "$MONITOR_PID" 2>/dev/null || true
 fi
 
-echo "[devsk] Container exited with code: $AGENT_EXIT"
+banner "AGENT SESSION ENDED (exit code: $AGENT_EXIT)"
 exit "$AGENT_EXIT"
