@@ -1,0 +1,7 @@
+{
+  "name": "iris-shaderpack-dev",
+  "description": "Use whenever the user asks to create, build, edit, or debug a Minecraft shaderpack for Iris or OptiFine-compatible shaders. Trigger on phrases like \"make a",
+  "trigger": "",
+  "personal": false,
+  "content": "# iris-shaderpack-dev\n\n# Iris Shaderpack Development\n## What this covers\n\n## Do\n\n- Program/file names follow specific conventions (`gbuffers_terrain.fsh`, `composite1.fsh`,\n- Available uniforms, and which ones are populated in which program, have grown/changed\n- `shaders.properties` option/key syntax (sliders, profiles, `program.<name>` overrides,\n- OptiFine's own documentation is unlicensed and must never be copied/reproduced verbatim: only IrisShaders' own ShaderDoc project may be quoted from, and even then sparingly per\n\n## Don't\n\n- Program/file names follow specific conventions (`gbuffers_terrain.fsh`, `composite1.fsh`,\n- Available uniforms, and which ones are populated in which program, have grown/changed\n- `shaders.properties` option/key syntax (sliders, profiles, `program.<name>` overrides,\n- OptiFine's own documentation is unlicensed and must never be copied/reproduced verbatim: only IrisShaders' own ShaderDoc project may be quoted from, and even then sparingly per\n\n## References\n\nSee `references/iris-shaderpack-dev.md` for the full guide, examples, and tables."
+}

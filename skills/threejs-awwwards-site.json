@@ -1,0 +1,7 @@
+{
+  "name": "threejs-awwwards-site",
+  "description": "Use when the user wants to build, redesign, or prototype a visually striking, awwwards-style website featuring Three.js or WebGL 3D scenes, scroll-driven",
+  "trigger": "",
+  "personal": false,
+  "content": "# threejs-awwwards-site\n\n# Three.js / Awwwards-style Site Builder\n## What this genre actually is\n\n## Do\n\n- Read the matching references/<name>.md before acting on this domain.\n\n## Don't\n\n- Do not fix from memory or guess; open versioned docs for errors.\n\n## References\n\nSee `references/threejs-awwwards-site.md` for the full guide, examples, and tables."
+}

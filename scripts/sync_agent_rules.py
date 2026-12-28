@@ -1,49 +1,49 @@
 #!/usr/bin/env python3
-"""Copy a lean shared-rule pointer into every client instruction template.
+"""Validate rules/ JSON files and AGENTS.md budget.
 
-Tool files keep only genuine tool-specific syntax/hooks plus a one-block
-pointer to AGENTS.md (canonical source: agent-instructions/AGENTS.md).
+Checks that every rules/*.json is valid JSON with name and content fields,
+and that AGENTS.md is within the line budget.
 """
 
 import argparse
+import json
+import sys
 from pathlib import Path
 
-from install_agent_instructions import BEGIN, END, FILES, template_parts
-
 ROOT = Path(__file__).resolve().parents[1]
-# POINTER ends at END (no trailing newline); callers add "\n" so that
-# template_parts' suffix handling (the newline after END) round-trips.
-POINTER = (
-    f"{BEGIN}\n"
-    "Follow AGENTS.md (agent-instructions/AGENTS.md). Read it first on every substantive\n"
-    "task; skills load strictly on demand. No skill is always-on by name.\n"
-    f"{END}"
-)
+MAX_AGENTS_LINES = 200
 
 
-def synchronize(source: Path, root_claude: Path, check: bool) -> list[Path]:
-    targets = [source / name for name in FILES if name != "AGENTS.md"]
-    targets.append(root_claude)
-    stale = []
-    for path in targets:
-        original = path.read_text(encoding="utf-8") if path.exists() else ""
-        if original and BEGIN in original and END in original:
-            prefix, _, suffix = template_parts(original, str(path))
-            updated = prefix + POINTER + suffix
-        else:
-            updated = POINTER + "\n"
-        if original != updated:
-            stale.append(path)
-            if not check:
-                path.write_text(updated, encoding="utf-8")
-    return stale
-
-
-if __name__ == "__main__":
+def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    stale = synchronize(ROOT / "agent-instructions", ROOT / "CLAUDE.md", args.check)
-    if args.check and stale:
-        for path in stale:
-            print(f"Shared rules out of date: {path.relative_to(ROOT)}")
+    errors = []
+
+    rules_dir = ROOT / "rules"
+    if not rules_dir.is_dir():
+        errors.append("rules/ directory missing")
+    else:
+        for rule_json in sorted(rules_dir.glob("*.json")):
+            try:
+                data = json.loads(rule_json.read_text(encoding="utf-8"))
+                if not isinstance(data, dict) or "name" not in data or "content" not in data:
+                    errors.append(f"{rule_json.name}: missing name or content field")
+            except json.JSONDecodeError as exc:
+                errors.append(f"{rule_json.name}: invalid JSON ({exc})")
+
+    if (ROOT / "AGENTS.md").is_file():
+        lines = len((ROOT / "AGENTS.md").read_text(encoding="utf-8").splitlines())
+        if lines > MAX_AGENTS_LINES:
+            errors.append(f"AGENTS.md: {lines} lines (> {MAX_AGENTS_LINES})")
+
+    if errors:
+        for line in errors:
+            print(f"error: {line}")
+        return 1
+    print("Rules and AGENTS.md validation passed.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

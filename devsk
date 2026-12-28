@@ -43,7 +43,7 @@ seed   Create one local skills checkout in DEVSK_REPO and install the launcher.
 verify Run the deterministic pre-commit gate: scan.py, validate_skills.py,
        secret check on the staged diff, and optional commit-msg lint.
 skills   List all available skills with their triggers.
-skill    Read a specific SKILL.md by name.
+skill    Read a specific skills/<name>.json by name.
 
 Options:
   --repo PATH   Use PATH as the skills repository checkout (default: \$DEVSK_REPO
@@ -290,12 +290,13 @@ case "$cmd" in
     DEVSK_REPO_OVERRIDE="$repo_override"
     repo="$(resolve_repo)"
     [[ -n "$repo" ]] || { echo "No devsk checkout found." >&2; exit 1; }
-    echo "Available skills (load on demand):"
-    for skill_file in "$repo"/*/SKILL.md; do
+    echo "Available skills (load on demand from skills/):"
+    for skill_file in "$repo"/skills/*.json; do
       [[ -f "$skill_file" ]] || continue
-      name="$(basename "$(dirname "$skill_file")")"
-      desc="$(python3 -c "import sys; text=open(sys.argv[1]).read(); parts=text.split('---',2); import yaml; m=yaml.safe_load(parts[1]) if parts[1] else {}; print(m.get('description',''))" "$skill_file" 2>/dev/null | head -1)"
-      echo "  $name - $desc"
+      name="$(basename "$skill_file" .json)"
+      desc="$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('description',''))" "$skill_file" 2>/dev/null | head -1)"
+      trigger="$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('trigger',''))" "$skill_file" 2>/dev/null | head -1)"
+      echo "  $name - $desc [trigger: $trigger]"
     done
     ;;
   skill)
@@ -304,9 +305,9 @@ case "$cmd" in
     [[ -n "$repo" ]] || { echo "No devsk checkout found." >&2; exit 1; }
     skill_name="${1:-}"
     [[ -n "$skill_name" ]] || { echo "Usage: devsk skill <name>" >&2; exit 2; }
-    skill_md="$repo/$skill_name/SKILL.md"
-    [[ -f "$skill_md" ]] || { echo "Skill not found: $skill_name" >&2; exit 1; }
-    cat "$skill_md"
+    skill_json="$repo/skills/${skill_name}.json"
+    [[ -f "$skill_json" ]] || { echo "Skill not found: $skill_name" >&2; exit 1; }
+    python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print('=== '+d['name']+' ==='); print('Description: '+d['description']); print('Trigger: '+d['trigger']); print(); print(d['content'])" "$skill_json"
     ;;
   install-command)
     install_command "$SELF_DIR"

@@ -1,0 +1,7 @@
+{
+  "name": "skill-creator",
+  "description": "Creates new skills, improves existing skills, and tests how well a skill works. Use whenever the user wants to create a skill from scratch, edit or optimize an",
+  "trigger": "",
+  "personal": false,
+  "content": "# skill-creator\n\n# Skill Creator\n\n## Do\n\n- Read the matching references/<name>.md before acting on this domain.\n\n## Don't\n\n- Do not fix from memory or guess; open versioned docs for errors.\n\n## References\n\nSee `references/skill-creator.md` for the full guide, examples, and tables."
+}

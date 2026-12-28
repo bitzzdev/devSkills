@@ -75,7 +75,7 @@ if [[ "$MODE" == "manage" ]] && ((INSTALL_PROMPT_HOOKS || INSTALL_SHELL)); then
 fi
 
 if [[ "$MODE" == "manage" ]]; then
-  manage_args=(--source "$ROOT_DIR/agent-instructions" "$MANAGE_ACTION")
+  manage_args=(--source "$ROOT_DIR" "$MANAGE_ACTION")
   if [[ "$MANAGE_ACTION" == "--forget" ]]; then manage_args+=("$WORKSPACE"); fi
   if ((DRY_RUN)); then manage_args+=(--dry-run); fi
   python3 "$ROOT_DIR/scripts/install_agent_instructions.py" "${manage_args[@]}"
@@ -84,15 +84,15 @@ fi
 
 if [[ "$MODE" == "workspace" || "$MODE" == "all" ]]; then
   [[ -n "$WORKSPACE" ]] || WORKSPACE="$PWD"
-  python_args=(--source "$ROOT_DIR/agent-instructions" --target "$WORKSPACE")
+  python_args=(--source "$ROOT_DIR" --target "$WORKSPACE")
 else
-  python_args=(--source "$ROOT_DIR/agent-instructions" --refresh-registered)
+  python_args=(--source "$ROOT_DIR" --refresh-registered)
 fi
 if ((DRY_RUN)); then python_args+=(--dry-run); fi
 python3 "$ROOT_DIR/scripts/install_agent_instructions.py" "${python_args[@]}"
 
 if ((INSTALL_PROMPT_HOOKS)); then
-  hook_args=(--source "$ROOT_DIR/agent-instructions/prompt-context.json")
+  hook_args=(--source "$ROOT_DIR/prompt-context.json")
   if ((DRY_RUN)); then hook_args+=(--dry-run); fi
   python3 "$ROOT_DIR/scripts/install_prompt_hooks.py" "${hook_args[@]}"
 fi
@@ -202,12 +202,12 @@ shopt -s nullglob
 copied=0
 replaced=0
 skill_count=0
-for skill_file in "$ROOT_DIR"/*/SKILL.md; do
+for skill_file in "$ROOT_DIR"/skills/*.json; do
   [[ -f "$skill_file" ]] || continue
   skill_count=$((skill_count + 1))
 done
 if ((skill_count == 0)); then
-  echo "No skill directories containing SKILL.md found in $ROOT_DIR" >&2
+  echo "No skills found in skills/ directory" >&2
   exit 1
 fi
 
@@ -230,14 +230,14 @@ for target in "${targets[@]}"; do
     continue
   fi
   if ((DRY_RUN)); then printf 'Target: %s\n' "$target"; else mkdir -p "$target"; fi
-  for skill_file in "$ROOT_DIR"/*/SKILL.md; do
+  for skill_file in "$ROOT_DIR"/skills/*.json; do
     [[ -f "$skill_file" ]] || continue
     skill_dir="$(dirname "$skill_file")"
-    skill_name="$(basename "$skill_dir")"
+    skill_name="$(basename "$skill_file" .json)"
     if [[ "$PERSONAL" == "0" ]] && is_personal_skill "$skill_file"; then
       continue
     fi
-    destination="$target/$skill_name"
+    destination="$target/$skill_name.json"
     if [[ ! -L "$destination" && -e "$destination/.git" ]]; then
       printf 'Using existing Git skill at %s.\n' "$destination"
       continue
@@ -251,7 +251,7 @@ for target in "${targets[@]}"; do
       rm -rf -- "$destination"
       replaced=$((replaced + 1))
     fi
-    cp -R -- "$skill_dir" "$target/"
+    cp -- "$skill_file" "$target/"
     copied=$((copied + 1))
   done
 done

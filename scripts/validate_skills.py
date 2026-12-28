@@ -1,23 +1,18 @@
 #!/usr/bin/env python3
-"""Validate every skill folder and enforce token/size budgets.
+"""Validate every skill in skills/*.json and enforce token/size budgets.
 
-A skill folder is any top-level directory that contains SKILL.md. Each one
-needs YAML frontmatter with a name matching the folder and a description.
+Each skill JSON needs: name, description, content. Budgets:
+- description <= 160 characters
+- content <= 100 lines unless in BUDGET_ALLOWLIST
+- root AGENTS.md <= 200 lines
 
-Budgets (fail CI when exceeded):
-- frontmatter description <= 160 characters
-- SKILL.md body <= 100 lines unless the folder is in BUDGET_ALLOWLIST
-- root AGENTS.md (consolidated skill parent) <= 200 lines
-
-Also checks for disallowed em dashes, emoji, and the removed
-"skill folder update / git status" boilerplate (no longer required).
+Also checks for disallowed em dashes, emoji.
 """
 
+import json
 import re
 import sys
 from pathlib import Path
-
-import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 errors = []
@@ -30,14 +25,13 @@ EMOJI = re.compile(
 )
 DASHES = re.compile("[\u2014\u2013\u2015]")
 
-# Folders exempt from the body line budget (keep full references inline).
 BUDGET_ALLOWLIST = {
     "human-writing",
     "workspace-rules",
 }
 
 MAX_DESC = 160
-MAX_BODY_LINES = 100
+MAX_CONTENT_LINES = 100
 MAX_AGENTS_LINES = 200
 
 
@@ -48,47 +42,37 @@ def check_text(text, label):
         errors.append(f"{label}: contains emoji (human-writing rule)")
 
 
-# --- frontmatter + body per skill ---
-for skill_md in sorted(ROOT.glob("*/SKILL.md")):
-    folder = skill_md.parent.name
+for skill_json in sorted((ROOT / "skills").glob("*.json")):
+    name = skill_json.stem
     count += 1
-    text = skill_md.read_text(encoding="utf-8")
-    check_text(text, folder)
-    if not text.startswith("---"):
-        errors.append(f"{folder}: SKILL.md has no frontmatter")
-        continue
-    parts = text.split("---", 2)
-    if len(parts) < 3:
-        errors.append(f"{folder}: frontmatter is not closed")
-        continue
     try:
-        meta = yaml.safe_load(parts[1]) or {}
-    except yaml.YAMLError as exc:
-        errors.append(f"{folder}: invalid YAML frontmatter ({exc})")
+        data = json.loads(skill_json.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        errors.append(f"{name}: invalid JSON ({exc})")
         continue
-    if meta.get("name") != folder:
-        errors.append(f"{folder}: name is {meta.get('name')!r}, expected {folder!r}")
-    desc = str(meta.get("description", "")).strip()
+    skill_name = data.get("name", name)
+    desc = str(data.get("description", "")).strip()
+    content = str(data.get("content", ""))
+    full_text = f"{skill_name} {desc} {content}"
+    check_text(full_text, name)
+    if skill_name != name:
+        errors.append(f"{name}: name is {skill_name!r}, expected {name!r}")
     if not desc:
-        errors.append(f"{folder}: missing description")
+        errors.append(f"{name}: missing description")
     elif len(desc) > MAX_DESC:
-        errors.append(f"{folder}: description is {len(desc)} chars (> {MAX_DESC})")
-    body = parts[2]
-    body_lines = len(body.splitlines())
-    if body_lines > MAX_BODY_LINES and folder not in BUDGET_ALLOWLIST:
+        errors.append(f"{name}: description is {len(desc)} chars (> {MAX_DESC})")
+    content_lines = len(content.splitlines())
+    if content_lines > MAX_CONTENT_LINES and name not in BUDGET_ALLOWLIST:
         errors.append(
-            f"{folder}: SKILL.md body is {body_lines} lines (> {MAX_BODY_LINES}; "
-            "move detail into references/ or add to BUDGET_ALLOWLIST)"
+            f"{name}: content is {content_lines} lines (> {MAX_CONTENT_LINES})"
         )
 
-# --- AGENTS.md line budgets ---
-for agents_file in (ROOT / "AGENTS.md", ROOT / "agent-instructions" / "AGENTS.md"):
-    if agents_file.is_file():
-        lines = len(agents_file.read_text(encoding="utf-8").splitlines())
-        if lines > MAX_AGENTS_LINES:
-            errors.append(
-                f"{agents_file}: {lines} lines (> {MAX_AGENTS_LINES})"
-            )
+
+if (ROOT / "AGENTS.md").is_file():
+    lines = len((ROOT / "AGENTS.md").read_text(encoding="utf-8").splitlines())
+    if lines > MAX_AGENTS_LINES:
+        errors.append(f"AGENTS.md: {lines} lines (> {MAX_AGENTS_LINES})")
+
 
 if count == 0:
     errors.append("no skills found")

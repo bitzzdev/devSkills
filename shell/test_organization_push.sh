@@ -58,25 +58,25 @@ STUB
 chmod +x "$tmp/git" "$tmp/gh" "$tmp/glab"
 export PATH="$tmp:$PATH"
 
-PUSH_TEST_REMOTE=https://github.com/bitzzdev/example.git "$root/bitzzdev/push.sh"
+PUSH_TEST_REMOTE=https://github.com/bitzzdev/example.git "$root/scripts/push.sh"
 grep -Fxq "push https://github.com/bitzzdev/example.git $PUSH_TEST_SHA:refs/heads/dev" "$PUSH_TEST_LOG"
 grep -Fxq "push https://gitlab.com/bitzzdev/example.git $PUSH_TEST_SHA:refs/heads/dev" "$PUSH_TEST_LOG"
 
 : > "$PUSH_TEST_LOG"
-PUSH_TEST_REMOTE=https://github.com/bitzzdev/devSkills.git "$root/bitzzdev/push.sh"
+PUSH_TEST_REMOTE=https://github.com/bitzzdev/devSkills.git "$root/scripts/push.sh"
 grep -Fxq "push https://github.com/bitzzdev/devSkills.git $PUSH_TEST_SHA:refs/heads/dev" "$PUSH_TEST_LOG"
 if grep -q gitlab "$PUSH_TEST_LOG"; then exit 1; fi
 
 : > "$PUSH_TEST_LOG"
-if PUSH_TEST_REMOTE=https://github.com/other/example.git "$root/bitzzdev/push.sh"; then exit 1; fi
+if PUSH_TEST_REMOTE=https://github.com/other/example.git "$root/scripts/push.sh"; then exit 1; fi
 [[ ! -s "$PUSH_TEST_LOG" ]]
 
 : > "$PUSH_TEST_LOG"
 PUSH_TEST_REMOTE=https://github.com/bitzzdev/example.git \
     PUSH_TEST_GITLAB_MAPPING=bitzzdev/tools/example-mirror \
-    "$root/bitzzdev/push.sh"
+    "$root/scripts/push.sh"
 grep -Fxq "push https://gitlab.com/bitzzdev/tools/example-mirror.git $PUSH_TEST_SHA:refs/heads/dev" "$PUSH_TEST_LOG"
 
 : > "$PUSH_TEST_LOG"
-if PUSH_TEST_REMOTE=https://github.com/bitzzdev/example.git PUSH_TEST_UNRELATED=1 "$root/bitzzdev/push.sh"; then exit 1; fi
+if PUSH_TEST_REMOTE=https://github.com/bitzzdev/example.git PUSH_TEST_UNRELATED=1 "$root/scripts/push.sh"; then exit 1; fi
 if grep -Eq '^push https://' "$PUSH_TEST_LOG"; then exit 1; fi

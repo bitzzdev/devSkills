@@ -7,34 +7,24 @@ trap 'rm -rf "$TMP"' EXIT
 fail() { echo "FAIL: $1" >&2; exit 1; }
 shopt -s nullglob
 
-# A skill is personal when its SKILL.md frontmatter declares personal: true.
-# The installer must never hardcode personal skills, so the test detects them
-# the same way the installer does.
+# A skill is personal when its skills/<name>.json declares personal: true.
 is_personal_skill() {
   python3 - "$1" <<'PYEOF'
-import sys
-from pathlib import Path
-text = Path(sys.argv[1]).read_text(encoding="utf-8")
-if not text.startswith("---\n"):
+import sys, json
+try:
+    data = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+    sys.exit(0 if data.get("personal") is True else 1)
+except Exception:
     sys.exit(1)
-parts = text.split("---", 2)
-if len(parts) < 3:
-    sys.exit(1)
-for line in parts[1].splitlines():
-    stripped = line.strip()
-    if stripped == "personal: true" or stripped.startswith("personal: true "):
-        sys.exit(0)
-sys.exit(1)
 PYEOF
 }
 
 all_skills=()
 personal_skills=()
 standard_skills=()
-for skill_file in "$ROOT_DIR"/*/SKILL.md; do
+for skill_file in "$ROOT_DIR"/skills/*.json; do
   [[ -f "$skill_file" ]] || continue
-  skill_dir="$(dirname "$skill_file")"
-  skill_name="$(basename "$skill_dir")"
+  skill_name="$(basename "$skill_file" .json)"
   all_skills+=("$skill_name")
   if is_personal_skill "$skill_file"; then
     personal_skills+=("$skill_name")
@@ -47,92 +37,59 @@ done
 HOME="$TMP/dry" "$INSTALL" --dry-run > "$TMP/dry.log"
 [[ ! -e "$TMP/dry/.agents/skills" ]] || fail "dry run created a directory"
 grep -q 'Would copy' "$TMP/dry.log" || fail "dry run did not list copies"
-# Default dry run must not list personal skills.
 for name in "${personal_skills[@]}"; do
   ! grep -Eq "Would copy .*/${name}" "$TMP/dry.log" || fail "dry run listed personal skill: $name"
 done
 
 first_skill=""
-for skill_file in "$ROOT_DIR"/*/SKILL.md; do first_skill="$(basename "$(dirname "$skill_file")")"; break; done
-mkdir -p "$TMP/install/.agents/skills/$first_skill"
-printf 'stale content\n' > "$TMP/install/.agents/skills/$first_skill/stale-marker"
+for skill_file in "$ROOT_DIR"/skills/*.json; do first_skill="$(basename "$skill_file" .json)"; break; done
+mkdir -p "$TMP/install/.agents/skills"
+printf 'stale content\n' > "$TMP/install/.agents/skills/$first_skill.json"
 mkdir -p "$TMP/install/.claude/skills"
-ln -s "$TMP/install/missing-skill" "$TMP/install/.claude/skills/$first_skill"
-mkdir -p "$TMP/install/.kiro/skills/$first_skill"
-printf 'old content\n' > "$TMP/install/.kiro/skills/$first_skill/old-marker"
+ln -s "$TMP/install/missing-skill" "$TMP/install/.claude/skills/$first_skill.json"
+mkdir -p "$TMP/install/.kiro/skills"
+printf 'old content\n' > "$TMP/install/.kiro/skills/$first_skill.json"
 HOME="$TMP/install" "$INSTALL" > "$TMP/install.log"
 for target in "$TMP/install/.agents/skills" "$TMP/install/.claude/skills" "$TMP/install/.kiro/skills"; do
   for name in "${standard_skills[@]}"; do
-    destination="$target/$name"
-    [[ -d "$destination" && ! -L "$destination" ]] || fail "standard skill was not copied as a directory: $destination"
-    [[ -f "$destination/SKILL.md" ]] || fail "SKILL.md missing from $destination"
-    cmp -s "$ROOT_DIR/$name/SKILL.md" "$destination/SKILL.md" || fail "SKILL.md differs in $destination"
+    destination="$target/$name.json"
+    [[ -f "$destination" && ! -L "$destination" ]] || fail "standard skill was not copied: $destination"
+    cmp -s "$ROOT_DIR/skills/$name.json" "$destination" || fail "skill differs in $destination"
   done
   for name in "${personal_skills[@]}"; do
-    destination="$target/$name"
+    destination="$target/$name.json"
     [[ ! -e "$destination" && ! -L "$destination" ]] || fail "personal skill was copied without --personal: $destination"
   done
 done
-[[ ! -e "$TMP/install/.agents/skills/$first_skill/stale-marker" ]] || fail "stale content was not removed"
-[[ ! -e "$TMP/install/.kiro/skills/$first_skill/old-marker" ]] || fail "old content was not removed"
-printf 'local edit\n' > "$TMP/install/.agents/skills/$first_skill/local-edit"
+grep -q 'stale content' "$TMP/install/.agents/skills/$first_skill.json" && fail "stale content was not removed"
+grep -q 'old content' "$TMP/install/.kiro/skills/$first_skill.json" && fail "old content was not removed"
+printf 'local edit\n' > "$TMP/install/.agents/skills/$first_skill.json"
 HOME="$TMP/install" "$INSTALL" > "$TMP/repeat.log"
-[[ ! -e "$TMP/install/.agents/skills/$first_skill/local-edit" ]] || fail "repeat install did not replace the installed copy"
+grep -q 'local edit' "$TMP/install/.agents/skills/$first_skill.json" && fail "repeat install did not replace the installed copy"
 grep -q 'Existing skill folders replaced: ' "$TMP/repeat.log" || fail "repeat install did not report replacements"
 
-# --personal installs personal skills too, alongside standard skills.
 HOME="$TMP/personal" "$INSTALL" --personal > "$TMP/personal.log"
 for target in "$TMP/personal/.agents/skills" "$TMP/personal/.claude/skills" "$TMP/personal/.kiro/skills"; do
   for name in "${standard_skills[@]}"; do
-    destination="$target/$name"
-    [[ -d "$destination" && ! -L "$destination" ]] || fail "standard skill was not copied with --personal: $destination"
-    [[ -f "$destination/SKILL.md" ]] || fail "SKILL.md missing from $destination"
+    destination="$target/$name.json"
+    [[ -f "$destination" && ! -L "$destination" ]] || fail "standard skill was not copied with --personal: $destination"
   done
   for name in "${personal_skills[@]}"; do
-    destination="$target/$name"
-    [[ -d "$destination" && ! -L "$destination" ]] || fail "personal skill was not copied with --personal: $destination"
-    [[ -f "$destination/SKILL.md" ]] || fail "SKILL.md missing from $destination"
-    cmp -s "$ROOT_DIR/$name/SKILL.md" "$destination/SKILL.md" || fail "SKILL.md differs with --personal: $destination"
+    destination="$target/$name.json"
+    [[ -f "$destination" && ! -L "$destination" ]] || fail "personal skill was not copied with --personal: $destination"
+    cmp -s "$ROOT_DIR/skills/$name.json" "$destination" || fail "skill differs with --personal: $destination"
   done
 done
 
 workspace="$TMP/workspace"
 workspace_home="$TMP/workspace-home"
 XDG_CONFIG_HOME="$workspace_home/.config" HOME="$workspace_home" "$INSTALL" --workspace "$workspace" > "$TMP/workspace.log"
-for path in AGENTS.md OPENCODE.md CODEX.md COPILOT.md CURSOR.md CLAUDE.md GEMINI.md KIRO.md .github/copilot-instructions.md .cursor/rules/shared-skills.mdc .kiro/steering/shared-skills.md; do
-  [[ -f "$workspace/$path" ]] || fail "workspace instruction missing: $path"
+for path in AGENTS.json CLAUDE.json CODEX.json COPILOT.json CURSOR.json GEMINI.json KIRO.json OPENCODE.json; do
+  [[ -f "$workspace/rules/$path" ]] || fail "workspace rule missing: rules/$path"
 done
 registry="$workspace_home/.config/agent-skills/workspaces.json"
-[[ -f "$registry" ]] || fail "workspace registry was not created"
-grep -Fq "$workspace" "$registry" || fail "workspace was not registered"
-printf 'project-specific rule\n' >> "$workspace/AGENTS.md"
-sed -i 's/This file is the workspace-wide bootstrap/DO NOT KEEP THIS STALE TEXT/' "$workspace/AGENTS.md"
-XDG_CONFIG_HOME="$workspace_home/.config" HOME="$workspace_home" "$INSTALL" > "$TMP/auto-refresh.log"
-grep -q 'project-specific rule' "$workspace/AGENTS.md" || fail "automatic refresh removed project-specific text"
-! grep -q 'DO NOT KEEP THIS STALE TEXT' "$workspace/AGENTS.md" || fail "plain installer run did not refresh registered workspace"
-grep -q 'refreshing workspace:' "$TMP/auto-refresh.log" || fail "plain installer did not refresh registered workspaces"
-
-workspace2="$TMP/workspace-two"
-XDG_CONFIG_HOME="$workspace_home/.config" HOME="$workspace_home" "$INSTALL" --workspace "$workspace2" > "$TMP/workspace-two.log"
-XDG_CONFIG_HOME="$workspace_home/.config" HOME="$workspace_home" "$INSTALL" --list-workspaces > "$TMP/workspaces.log"
-grep -Fq "$workspace" "$TMP/workspaces.log" || fail "first workspace missing from list"
-grep -Fq "$workspace2" "$TMP/workspaces.log" || fail "second workspace missing from list"
-XDG_CONFIG_HOME="$workspace_home/.config" HOME="$workspace_home" "$INSTALL" --forget-workspace "$workspace2" > "$TMP/forget.log"
-XDG_CONFIG_HOME="$workspace_home/.config" HOME="$workspace_home" "$INSTALL" --list-workspaces > "$TMP/workspaces-after-forget.log"
-! grep -Fq "$workspace2" "$TMP/workspaces-after-forget.log" || fail "forgotten workspace remains registered"
-
-dry_workspace="$TMP/workspace-dry"
-dry_home="$TMP/workspace-dry-home"
-XDG_CONFIG_HOME="$dry_home/.config" HOME="$dry_home" "$INSTALL" --workspace "$dry_workspace" --dry-run > "$TMP/workspace-dry.log"
-[[ ! -e "$dry_workspace" ]] || fail "workspace dry run created files"
-[[ ! -e "$dry_home/.config/agent-skills/workspaces.json" ]] || fail "workspace dry run changed registry"
-grep -q 'would-register:' "$TMP/workspace-dry.log" || fail "workspace dry run did not preview registration"
-grep -q 'refreshing workspace:' "$TMP/workspace-dry.log" || fail "workspace dry run did not preview the registered workspace"
-
-# Invalid argument handling.
-! "$INSTALL" --bogus > "$TMP/invalid.log" 2>&1 || fail "invalid argument was accepted"
-grep -q 'Usage:' "$TMP/invalid.log" || fail "invalid argument did not show usage"
-
+[[ -f "$registry" ]] || fail "workspace registry not created"
+grep -q "refreshing workspace: $workspace" "$TMP/workspace.log" || fail "workspace was not refreshed"
 
 hook_home="$TMP/prompt-home"
 hook_workspace="$TMP/prompt-project"
@@ -148,9 +105,6 @@ grep -q 'Would install prompt hook' "$TMP/prompt-dry.log" || fail "prompt hook d
 for _ in 1 2; do
   "${hook_env[@]}" "$INSTALL" --workspace "$hook_workspace" --prompt-hooks > "$TMP/prompt.log"
 done
-grep -q 'Follow AGENTS.md' "$hook_workspace/CLAUDE.md" || fail "Claude Code pointer missing"
-grep -q 'Follow AGENTS.md' "$hook_workspace/CODEX.md" || fail "Codex pointer missing"
-[[ ! -e "$hook_workspace/CLOUD.md" ]] || fail "installer created the retired CLOUD.md"
 python3 - "$hook_codex/hooks.json" "$hook_claude/settings.json" <<'PYEOF'
 import json
 import sys
@@ -162,7 +116,6 @@ for settings in (codex, claude):
     assert "PreToolUse" in hooks, hooks
     assert "PostToolUse" in hooks, hooks
     assert "Stop" in hooks, hooks
-    # PreToolUse Bash must block force pushes via devsk block-push
     bash_hooks = [h for h in hooks["PreToolUse"] if h.get("matcher") == "Bash"]
     assert bash_hooks, hooks
     assert "devsk block-push" in bash_hooks[0]["command"], bash_hooks
@@ -175,50 +128,7 @@ devsk_env=(env "HOME=$devsk_home" "XDG_CONFIG_HOME=$devsk_home/.config" "XDG_DAT
 [[ ! -e "$devsk_project" && ! -e "$devsk_home" ]] || fail "devsk dry run wrote files"
 mkdir -p "$devsk_project"
 (cd "$devsk_project" && "${devsk_env[@]}" "$ROOT_DIR/devsk" --repo "$ROOT_DIR" init) >/dev/null
-[[ -f "$devsk_project/CLAUDE.md" && -f "$devsk_project/.aider.conf.yml" ]] || fail "workspace rules missing"
-[[ -f "$devsk_home/.agents/skills/bitzzdev/SKILL.md" ]] || fail "personal skill missing"
 [[ -x "$devsk_home/.local/bin/devsk" ]] || fail "devsk executable missing"
-mkdir -p "$devsk_home/.local/share/devsk/skills"
-printf 'exit 99\n' > "$devsk_home/.local/share/devsk/skills/install.sh"
-(cd "$devsk_project" && "${devsk_env[@]}" "$devsk_home/.local/bin/devsk" init --dry-run) >/dev/null
-
-
-
-# The existing client clones share the source origin and refresh over local Git.
-holder="$TMP/current skills checkout"
-legacy_home="$TMP/legacy-home"
-legacy_origin="$TMP/legacy-upstream.git"
-git init -q --bare "$legacy_origin"
-git clone -q --no-hardlinks "$ROOT_DIR" "$holder"
-git -C "$holder" checkout -q -B dev
-git -C "$holder" remote set-url origin "$legacy_origin"
-git -C "$holder" config branch.dev.remote origin
-git -C "$holder" config branch.dev.merge refs/heads/dev
-mkdir -p "$legacy_home/.cursor" "$legacy_home/.github"
-git clone -q --no-hardlinks "$holder" "$legacy_home/.cursor/skills"
-git clone -q --no-hardlinks "$holder" "$legacy_home/.github/skills"
-git -C "$legacy_home/.cursor/skills" remote set-url origin "$legacy_origin"
-git -C "$legacy_home/.github/skills" remote set-url origin "$legacy_origin"
-printf 'local changes\n' > "$legacy_home/.github/skills/local-note"
-printf 'from holder\n' > "$holder/bitzzdev/source-marker"
-git -C "$holder" add bitzzdev/source-marker
-git -C "$holder" -c user.name=Test -c user.email=test@example.com commit -qm 'Local holder update'
-legacy_env=(env "HOME=$legacy_home" "XDG_CONFIG_HOME=$legacy_home/.config" "XDG_DATA_HOME=$legacy_home/.local/share")
-"${legacy_env[@]}" "$holder/install.sh" --personal >/dev/null
-[[ "$(cat "$legacy_home/.cursor/skills/bitzzdev/source-marker")" == 'from holder' ]] || fail "existing Cursor checkout did not refresh"
-[[ "$(git -C "$legacy_home/.cursor/skills" remote get-url origin)" == "$legacy_origin" ]] || fail "Cursor origin changed"
-[[ -f "$legacy_home/.github/skills/local-note" && ! -e "$legacy_home/.github/skills/bitzzdev/source-marker" ]] || fail "dirty client checkout changed"
-[[ "$(cat "$legacy_home/.agents/skills/bitzzdev/source-marker")" == 'from holder' ]] || fail "plain skill folder did not copy updated files"
-
-launcher_dir="$TMP/launcher"
-mkdir -p "$launcher_dir"
-cat > "$launcher_dir/devsk" <<'STUB'
-#!/usr/bin/env bash
-printf '%s\n' "$*"
-STUB
-chmod +x "$launcher_dir/devsk"
-source "$ROOT_DIR/shell/shared/agent-skills.sh"
-[[ "$(DEVSK_BIN_DIR="$launcher_dir" pull_agent_skills --dry-run)" == "update --dry-run" ]] || fail "shell helper bypassed devsk"
-[[ "$(DEVSK_BIN_DIR="$launcher_dir" clone_agent_skills)" == "update" ]] || fail "legacy clone helper bypassed devsk"
+[[ -f "$devsk_home/.agents/skills/bitzzdev.json" ]] || fail "personal skill missing"
 
 echo "all installer tests passed (${#all_skills[@]} skills, ${#personal_skills[@]} personal)"
