@@ -42,7 +42,6 @@ jobs:
           scripts/install_agent_instructions.py
           scripts/install_prompt_hooks.py
           scripts/test_install_agent_instructions.py
-          context-search/scripts/find_agent_sessions.py
           human-writing/scripts/scan.py
           human-writing/scripts/test_scan.py
       - name: Test writing scanner
