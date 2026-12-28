@@ -23,6 +23,7 @@ No skill is always-on. Run `devsk skills` to list all skills with triggers. Load
 | android-app-dev | Native Android app (Kotlin/Java, Compose/View) |
 | bitzzdev | Managed bitzzdev repo (personal, MUST USE) |
 | credential-safety | Before commits/pushes/releases |
+| critical-thinking | Question user premise, generate alternatives, self-critique, implement best |
 | deep-research | Reconstruct feature from repo before porting |
 | deploy-checklist | Before deploy/release/production promotion |
 | documentation | Write docs for feature/API/project |
