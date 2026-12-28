@@ -26,6 +26,11 @@ Usage: $SELF_NAME init [PATH] [--repo PATH] [--dry-run]
        $SELF_NAME verify [--staged] [--commit-msg MSG] [--all]
        $SELF_NAME block-push
        $SELF_NAME scan [FILE...]
+       $SELF_NAME mcp same-model always-on <harness>
+       $SELF_NAME mcp custom always-on <harness> --provider <provider> --model <model>
+       $SELF_NAME mcp same-model on-demand all
+       $SELF_NAME mcp status
+       $SELF_NAME mcp skill-followup
        $SELF_NAME seed [PATH]
        $SELF_NAME --repo PATH init [WORKSPACE]
 init   Install every skill (standard and personal), shared rules, shell helpers,
@@ -270,6 +275,12 @@ case "$cmd" in
     repo="$(resolve_repo)"
     [[ -n "$repo" ]] || { echo "No devsk checkout found." >&2; exit 1; }
     exec python3 "$repo/human-writing/scripts/scan.py" "$@"
+    ;;
+  mcp)
+    DEVSK_REPO_OVERRIDE="$repo_override"
+    repo="$(resolve_repo)"
+    [[ -n "$repo" ]] || { echo "No devsk checkout found." >&2; exit 1; }
+    exec python3 "$repo/scripts/mcp_watcher.py" "$@"
     ;;
   install-command)
     install_command "$SELF_DIR"
