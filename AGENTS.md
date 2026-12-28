@@ -6,7 +6,7 @@
 - IF command fails -> errorDocs, search exact error, open versioned docs, fix root cause.
 - IF writing text -> writing: passive, impersonal, no emoji, no em/en dashes.
 - IF user statement is a rule (should/must/always/never) -> save to cstate/rules.json before committing.
-- IF starting in git repo -> read latest checkpoint, history, branch, worktree first, then run devsk skill suggest <project description> to get skill recommendations.
+- IF starting in git repo -> read latest checkpoint, history, branch, worktree first, THEN run devsk skill suggest <project description> and load the matching skills/<name>.json BEFORE writing any code. Mandatory on every task.
 - IF pushing -> verify gh/glab write access; if user is bitzzdev, identity bitzzdev <bitzzdev@gmail.com> and push dev via gh (GitHub) and glab (GitLab); otherwise push as the authenticated developer.
 - IF critical thinking needed -> criticalThinking: question premise, verify before coding (always-on default).
 - IF dev CI green -> promote dev -> pre-prod on all remotes, sync all branches (dev, pre-prod, prod, main).
