@@ -291,6 +291,15 @@ run() {
   fi
 }
 
+# Source console overlay
+CONSOLE_OVERLAY="$SELF_DIR/scripts/devsk-container/console_overlay.sh"
+if [[ -f "$CONSOLE_OVERLAY" ]]; then
+  source "$CONSOLE_OVERLAY" 2>/dev/null || true
+  # Start console overlay at top-right
+  devsk_console start "devsk: $AGENT"
+  devsk_console update "initializing container..."
+fi
+
 banner "DEVSK CONTAINER - $AGENT"
 notify info "Agent:        $AGENT"
 notify info "Provider:     $DEVSK_PROVIDER"
@@ -315,6 +324,7 @@ if [[ "$SKIP_CLONE" -eq 0 ]]; then
     run git -C "$DEVSK_SKILL_DIR" checkout -b dev origin/dev
   fi
   notify success "Skills repo ready"
+  devsk_console update "skills repo cloned"
 else
   notify info "Skipping clone, using existing: $DEVSK_SKILL_DIR"
 fi
@@ -323,6 +333,7 @@ fi
 notify info "Installing prompt hooks for $AGENT"
 run python3 "$SELF_DIR/scripts/install_prompt_hooks.py" --source "$SELF_DIR/prompt-context.json"
 notify success "Prompt hooks installed"
+  devsk_console update "hooks installed"
 
 # Step 3: Write provider config for the monitor
 notify info "Writing provider config"
@@ -337,6 +348,7 @@ cat > "$DEVSK_PROVIDER_DIR/config.json" <<PROVIDEOF
 }
 PROVIDEOF
 notify success "Provider config written"
+  devsk_console update "provider config ready"
 
 # Step 4: Start sub-engine monitor (background)
 MONITOR_PID=""
@@ -352,6 +364,7 @@ if [[ "$SKIP_MONITOR" -eq 0 ]]; then
     &
   MONITOR_PID=$!
   notify success "Monitor started (PID: $MONITOR_PID)"
+  devsk_console update "monitor running"
 fi
 
 # Step 5: Save container context for the agent
@@ -380,6 +393,7 @@ export DEVSK_CONTAINER_DIR="$DEVSK_CONTAINER_DIR/$AGENT"
 AGENT_WRAPPER="$SELF_DIR/scripts/devsk-agent/${AGENT}.sh"
 if [[ -f "$AGENT_WRAPPER" ]]; then
   notify success "Launching agent wrapper: $AGENT_WRAPPER"
+  devsk_console update "agent session active"
   banner "AGENT SESSION STARTED"
   run bash "$AGENT_WRAPPER" "${AGENT_ARGS[@]}"
 else
@@ -393,6 +407,11 @@ else
     kilo) run kilo "${AGENT_ARGS[@]}" ;;
     pi) run pi "${AGENT_ARGS[@]}" ;;
   esac
+fi
+
+# Stop console overlay before exiting
+if [[ -f "$CONSOLE_OVERLAY" ]]; then
+  devsk_console stop
 fi
 
 AGENT_EXIT=$?

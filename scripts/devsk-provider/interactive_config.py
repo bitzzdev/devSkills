@@ -167,11 +167,13 @@ def get_input(prompt, default="", secret=False):
     return val
 
 
-def select_from_list(options, prompt="Select"):
+def select_from_list(options, prompt="Select", allow_custom=False):
     """Show a numbered list and return the selected item."""
     print(f"\n{YELLOW}{BOLD}{prompt}:{RESET}")
     for i, opt in enumerate(options, 1):
         print(f"  {CYAN}{i}{RESET}. {opt}")
+    if allow_custom:
+        print(f"  {CYAN}{len(options) + 1}{RESET}. Custom (enter manually)")
     print(f"  {CYAN}0{RESET}. Back")
     while True:
         try:
@@ -179,6 +181,12 @@ def select_from_list(options, prompt="Select"):
             if choice == "0":
                 return None
             idx = int(choice) - 1
+            if allow_custom and idx == len(options):
+                custom = input(f"{BOLD}Enter custom model name:{RESET} ").strip()
+                if custom:
+                    return custom
+                print_error("Model name cannot be empty.")
+                continue
             if 0 <= idx < len(options):
                 return options[idx]
             print_error("Invalid choice, try again.")
@@ -254,7 +262,7 @@ def fetch_and_show_models(provider_key, providers_data, api_key):
     print(f"  {YELLOW}(Fetched live from API){RESET}")
     print()
 
-    selected = select_from_list(models, "Select model")
+    selected = select_from_list(models, "Select model", allow_custom=True)
     return selected
 
 
@@ -326,7 +334,7 @@ def edit_provider(providers_data):
     if len(models) > 15:
         print(f"  ... and {len(models) - 15} more")
 
-    model_choice = select_from_list(models, "Select model")
+    model_choice = select_from_list(models, "Select model", allow_custom=True)
     if model_choice is None:
         return None
 
