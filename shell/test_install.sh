@@ -162,10 +162,10 @@ for settings in (codex, claude):
     assert "PreToolUse" in hooks, hooks
     assert "PostToolUse" in hooks, hooks
     assert "Stop" in hooks, hooks
-    # PreToolUse Bash must block force pushes via block_push.py
+    # PreToolUse Bash must block force pushes via devsk block-push
     bash_hooks = [h for h in hooks["PreToolUse"] if h.get("matcher") == "Bash"]
     assert bash_hooks, hooks
-    assert "block_push.py" in bash_hooks[0]["command"], bash_hooks
+    assert "devsk block-push" in bash_hooks[0]["command"], bash_hooks
 PYEOF
 
 devsk_home="$TMP/devsk-home"
