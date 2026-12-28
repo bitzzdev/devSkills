@@ -3,6 +3,7 @@
   "description": "Orchestrate release readiness when the user requests productionization, a release audit, or launch preparation.",
   "trigger": "user asks for release readiness or a release audit",
   "personal": false,
+  "content": "# Production Ready\n\nApply production-ready checks before release. Verify user-facing docs: setup, usage, support, FAQs, troubleshooting. Include terms of use, privacy policy, license, security guidance. Document real behavior only; verify all claims.\n\nDo not claim production-ready without verified documentation. Do not invent legal facts or support channels.\n",
   "do": [
     "Apply production-ready checks before release",
     "Verify user-facing docs: setup, usage, support, FAQs, troubleshooting",

@@ -3,6 +3,7 @@
   "description": "Identify, categorize, and prioritize technical debt.",
   "trigger": "code health reviews, refactoring priorities, maintenance backlogs",
   "personal": false,
+  "content": "# Tech Debt Management\n\nInspect repository: TODO/FIXME markers, dependency age, test coverage, CI failures. Record each item with evidence (file path, command output, link). Score items: Impact (1-5), Risk (1-5), Effort (1-5). Priority = (Impact + Risk) x (6 - Effort).\n\nDo not record items without evidence. Do not prioritize without scoring impact, risk, and effort.\n",
   "do": [
     "Inspect repository: TODO/FIXME markers, dependency age, test coverage, CI failures",
     "Record each item with evidence (file path, command output, link)",

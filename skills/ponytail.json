@@ -3,15 +3,16 @@
   "description": "Keep implementation simple without dropping required behavior, root-cause fixes, integration points, or verification.",
   "trigger": "every coding task",
   "personal": false,
+  "content": "# Ponytail\n\nKeeps implementation simple without dropping required behavior, root-cause fixes, integration points, or verification. Apply on every coding task.\n\nDo not remove required behavior to simplify. Do not skip integration points. Do not skip verification.\n",
   "do": [
     "Keep implementation simple without dropping required behavior",
     "Fix root causes, not symptoms",
-    "Preserve integration points and verification",
-    "Keep deliberate shortcuts tracked as debt"
+    "Include integration points",
+    "Verify the fix"
   ],
   "dont": [
-    "Do not drop required behavior to simplify",
-    "Do not skip verification steps",
-    "Do not hide shortcuts without recording them as debt"
+    "Do not remove required behavior to simplify",
+    "Do not skip integration points",
+    "Do not skip verification"
   ]
 }
