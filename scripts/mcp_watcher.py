@@ -448,33 +448,41 @@ def cmd_notify():
 def cmd_watch(argv):
     """watch is the parent orchestrator.
 
-    With no subcommand: record(auto) -> watch(detect) -> notify(print). Fires
-    on every UserPromptSubmit hook. Exits after one check; restarts on next prompt.
+    With no subcommand: runs a continuous foreground watcher loop that fires
+    on every UserPromptSubmit hook. It records shell history, then polls
+    (record -> watch -> notify) every interval, notifying immediately on
+    detection. Runs until interrupted (SIGINT/SIGTERM) — i.e. when the main
+    agent stops the prompt. Restarts fresh on the next prompt submit.
     With start|stop|status: manages the optional background daemon.
     """
     if not argv:
-        # Per-prompt orchestration: record + watch + notify
-        # 1. RECORD: auto-capture recent shell history
+        # Per-prompt continuous watcher loop
+        # 1. RECORD: auto-capture recent shell history once at start
         class _AutoArgs:
             auto = True
         cmd_record(_AutoArgs())
 
-        # 2. WATCH: full per-prompt detection
-        difficulty = detect_difficulty(Path.cwd())
-        if difficulty:
-            skill, reason = difficulty
-            set_followup(skill, reason)
-            print("=== SKILL FOLLOW-UP ===")
-            print(f"{skill}: {reason}")
-            print(f"Run: devsk skill {skill}")
+        cfg = load_config()
+        interval = cfg.get("interval", DEFAULT_INTERVAL)
+        print(f"=== devsk mcp watch active (polls every {interval}s) ===")
+        print("Press Ctrl-C or end the prompt to stop the watcher.")
+        try:
+            while True:
+                # 2. WATCH: full per-prompt detection
+                difficulty = detect_difficulty(Path.cwd())
+                if difficulty:
+                    skill, reason = difficulty
+                    set_followup(skill, reason)
+                    print("=== SKILL FOLLOW-UP ===")
+                    print(f"{skill}: {reason}")
+                    print(f"Run: devsk skill {skill}")
+                    print()
+                else:
+                    clear_followup()
+                time.sleep(interval)
+        except KeyboardInterrupt:
+            print("\n=== devsk mcp watch stopped ===")
             return 0
-        # 3. NOTIFY: no difficulty — clear stale follow-up, show reminder
-        clear_followup()
-        print(
-            "REMINDER: Read AGENTS.md first. Run devsk skill suggest '<your task description>' "
-            "to get skill recommendations, then load the matching skills/<name>.json."
-        )
-        return 0
 
     sub = argv[0]
     rest = argv[1:]
@@ -846,7 +854,7 @@ def main():
         print("Usage: mcp_watcher.py <same-model|custom> <always-on|on-demand> <harness> [--provider X --model Y --api-base Z]")
         print("       mcp_watcher.py status")
         print("       mcp_watcher.py skill-followup")
-        print("       mcp_watcher.py watch              (record + watch + notify, per-prompt)")
+        print("       mcp_watcher.py watch              (continuous foreground watcher: record+watch+notify loop)")
         print("       mcp_matcher.py watch start [--interval 10] | stop | status")
         print("       mcp_watcher.py notify             (alias for watch)")
         print("       mcp_watcher.py record --type <command|error|tool> [--auto]")
