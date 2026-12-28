@@ -103,6 +103,7 @@ The MCP server runs at `mcp-server/server.py` over stdio and exposes tools: `dev
 - `devsk mcp skill-followup` - show current skill follow-up recommendation
 - `devsk skills` - list all skills with triggers
 - `devsk skill <name>` - read a specific skill's JSON content
+- `devsk skill suggest <description>` - get skill recommendations for your task.
 - `devsk verify` - run the deterministic pre-commit gate
 - `devsk block-push` - block force pushes, direct prod pushes, and secrets
 
