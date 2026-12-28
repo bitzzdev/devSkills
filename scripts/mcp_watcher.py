@@ -714,6 +714,15 @@ def _dump_toml(data: dict) -> str:
                 lines.append(f'{display_key} = {value}')
             elif isinstance(value, float):
                 lines.append(f'{display_key} = {value}')
+            elif isinstance(value, list):
+                items = []
+                for item in value:
+                    if isinstance(item, str):
+                        escaped = item.replace("\\", "\\\\").replace('"', '\\"')
+                        items.append(f'"{escaped}"')
+                    else:
+                        items.append(str(item))
+                lines.append(f'{display_key} = [{", ".join(items)}]')
             else:
                 escaped = str(value).replace("\\", "\\\\").replace('"', '\\"')
                 lines.append(f'{display_key} = "{escaped}"')
