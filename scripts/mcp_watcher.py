@@ -86,6 +86,150 @@ def load_followup():
     return None
 
 
+def _load_toml(path: Path):
+    try:
+        import tomllib  # Python 3.11+
+        with path.open("rb") as f:
+            return tomllib.load(f)
+    except ImportError:
+        pass
+    try:
+        import toml  # toml package
+        return toml.load(str(path))
+    except ImportError:
+        pass
+    try:
+        import tomli  # tomli package
+        with path.open("rb") as f:
+            return tomli.load(f)
+    except ImportError:
+        pass
+    return None
+
+
+def _dump_toml(data: dict) -> str:
+    try:
+        import tomli_w  # tomli_w package
+        return tomli_w.dumps(data)
+    except ImportError:
+        pass
+    # Minimal hand-written TOML emitter for flat/simple nested tables.
+    lines = []
+
+    def emit_table(table, prefix=""):
+        for key, value in table.items():
+            full_key = f"{prefix}.{key}" if prefix else key
+            if isinstance(value, dict):
+                lines.append(f"[{full_key}]")
+                emit_table(value, full_key)
+            elif isinstance(value, bool):
+                lines.append(f'{key} = {"true" if value else "false"}')
+            elif isinstance(value, int):
+                lines.append(f'{key} = {value}')
+            elif isinstance(value, float):
+                lines.append(f'{key} = {value}')
+            else:
+                escaped = str(value).replace('\\', '\\\\').replace('"', '\\"')
+                lines.append(f'{key} = "{escaped}"')
+
+    emit_table(data)
+    return "\n".join(lines) + "\n"
+
+
+def install_client_config(variant, mode, harness, provider, model, api_base):
+    cfg = load_config()
+    enabled_harnesses = set(cfg.get("harnesses", []))
+    targets = list(HARNESSES.keys()) if harness == "all" else [harness]
+
+    entry = {
+        "enabled": True,
+        "mode": mode,
+        "variant": variant,
+        "provider": provider,
+        "model": model,
+        "api_base": api_base,
+        "skill_followup": True,
+    }
+
+    for h in targets:
+        path = HARNESSES.get(h)
+        if not path:
+            print(f"unsupported harness: {h}", file=sys.stderr)
+            continue
+        path.parent.mkdir(parents=True, exist_ok=True)
+
+        suffix = path.suffix.lower()
+
+        if suffix == ".toml":
+            # Preserve existing TOML content; merge devsk_mcp table.
+            data = _load_toml(path) if path.exists() else {}
+            if not isinstance(data, dict):
+                data = {}
+            data["devsk_mcp"] = entry
+            content = _dump_toml(data)
+            path.write_text(content, encoding="utf-8")
+            print(f"Installed MCP watcher for {h} at {path} (TOML preserved, variant={variant}, mode={mode})")
+        elif suffix in (".json",):
+            existing = {}
+            if path.exists():
+                try:
+                    existing = json.loads(path.read_text(encoding="utf-8"))
+                except (json.JSONDecodeError, OSError):
+                    existing = {}
+            if not isinstance(existing, dict):
+                existing = {}
+            existing["devsk_mcp"] = entry
+            path.write_text(json.dumps(existing, indent=2) + "\n", encoding="utf-8")
+            print(f"Installed MCP watcher for {h} at {path} (JSON merged, variant={variant}, mode={mode})")
+        elif suffix in (".yml", ".yaml"):
+            try:
+                import yaml  # PyYAML
+                existing = {}
+                if path.exists():
+                    with path.open("r", encoding="utf-8") as f:
+                        loaded = yaml.safe_load(f)
+                    if isinstance(loaded, dict):
+                        existing = loaded
+                existing["devsk_mcp"] = entry
+                with path.open("w", encoding="utf-8") as f:
+                    yaml.safe_dump(existing, f, default_flow_style=False, sort_keys=False)
+                print(f"Installed MCP watcher for {h} at {path} (YAML merged, variant={variant}, mode={mode})")
+            except ImportError:
+                # Fallback: append a devsk_mcp block at end of YAML file
+                existing_text = path.read_text(encoding="utf-8") if path.exists() else ""
+                block = "\ndevsk_mcp:\n"
+                for k, v in entry.items():
+                    if isinstance(v, bool):
+                        block += f"  {k}: {'true' if v else 'false'}\n"
+                    elif isinstance(v, int):
+                        block += f"  {k}: {v}\n"
+                    else:
+                        block += f'  {k}: "{v}"\n'
+                path.write_text(existing_text.rstrip() + block + "\n", encoding="utf-8")
+                print(f"Installed MCP watcher for {h} at {path} (YAML appended, variant={variant}, mode={mode})")
+        else:
+            # Unknown format: preserve existing text, append JSON block as comment-ish
+            existing_text = path.read_text(encoding="utf-8") if path.exists() else ""
+            path.write_text(
+                existing_text.rstrip() + "\n# devsk_mcp: " + json.dumps(entry) + "\n",
+                encoding="utf-8",
+            )
+            print(f"Installed MCP watcher for {h} at {path} (appended block, variant={variant}, mode={mode})")
+
+        enabled_harnesses.add(h)
+
+    cfg["enabled"] = True
+    cfg["mode"] = mode
+    cfg["variant"] = variant
+    cfg["provider"] = provider
+    cfg["model"] = model
+    cfg["api_base"] = api_base
+    cfg["harnesses"] = sorted(enabled_harnesses)
+    save_config(cfg)
+    print(f"MCP watcher config saved to {CONFIG_FILE}")
+    return 0
+
+
 def cmd_status():
     cfg = load_config()
     print("=== devsk MCP watcher status ===")
@@ -110,49 +254,6 @@ def cmd_skill_followup():
         print(f"{fup.get('skill')}: {fup.get('reason')}")
         return 0
     print("No active skill follow-up.")
-    return 0
-
-
-def cmd_install(variant, mode, harness, provider, model, api_base):
-    cfg = load_config()
-    enabled_harnesses = set(cfg.get("harnesses", []))
-    targets = list(HARNESSES.keys()) if harness == "all" else [harness]
-    for h in targets:
-        path = HARNESSES.get(h)
-        if not path:
-            print(f"unsupported harness: {h}", file=sys.stderr)
-            continue
-        path.parent.mkdir(parents=True, exist_ok=True)
-        entry = {
-            "enabled": True,
-            "mode": mode,
-            "variant": variant,
-            "provider": provider,
-            "model": model,
-            "api_base": api_base,
-            "skill_followup": True,
-        }
-        existing = {}
-        if path.exists():
-            try:
-                existing = json.loads(path.read_text(encoding="utf-8"))
-            except (json.JSONDecodeError, OSError):
-                existing = {}
-        if not isinstance(existing, dict):
-            existing = {}
-        existing["devsk_mcp"] = entry
-        path.write_text(json.dumps(existing, indent=2) + "\n", encoding="utf-8")
-        enabled_harnesses.add(h)
-        print(f"Installed MCP watcher for {h} at {path} (variant={variant}, mode={mode})")
-    cfg["enabled"] = True
-    cfg["mode"] = mode
-    cfg["variant"] = variant
-    cfg["provider"] = provider
-    cfg["model"] = model
-    cfg["api_base"] = api_base
-    cfg["harnesses"] = sorted(enabled_harnesses)
-    save_config(cfg)
-    print(f"MCP watcher config saved to {CONFIG_FILE}")
     return 0
 
 
@@ -211,6 +312,97 @@ def main():
         return 2
 
     return cmd_install(variant, mode, harness, provider, model, api_base)
+
+
+def cmd_install(variant, mode, harness, provider, model, api_base):
+    cfg = load_config()
+    enabled_harnesses = set(cfg.get("harnesses", []))
+    targets = list(HARNESSES.keys()) if harness == "all" else [harness]
+
+    entry = {
+        "enabled": True,
+        "mode": mode,
+        "variant": variant,
+        "provider": provider,
+        "model": model,
+        "api_base": api_base,
+        "skill_followup": True,
+    }
+
+    for h in targets:
+        path = HARNESSES.get(h)
+        if not path:
+            print(f"unsupported harness: {h}", file=sys.stderr)
+            continue
+        path.parent.mkdir(parents=True, exist_ok=True)
+
+        suffix = path.suffix.lower()
+
+        if suffix == ".toml":
+            data = _load_toml(path) if path.exists() else {}
+            if not isinstance(data, dict):
+                data = {}
+            data["devsk_mcp"] = entry
+            content = _dump_toml(data)
+            path.write_text(content, encoding="utf-8")
+            print(f"Installed MCP watcher for {h} at {path} (TOML preserved, variant={variant}, mode={mode})")
+        elif suffix in (".json",):
+            existing = {}
+            if path.exists():
+                try:
+                    existing = json.loads(path.read_text(encoding="utf-8"))
+                except (json.JSONDecodeError, OSError):
+                    existing = {}
+            if not isinstance(existing, dict):
+                existing = {}
+            existing["devsk_mcp"] = entry
+            path.write_text(json.dumps(existing, indent=2) + "\n", encoding="utf-8")
+            print(f"Installed MCP watcher for {h} at {path} (JSON merged, variant={variant}, mode={mode})")
+        elif suffix in (".yml", ".yaml"):
+            try:
+                import yaml
+                existing = {}
+                if path.exists():
+                    with path.open("r", encoding="utf-8") as f:
+                        loaded = yaml.safe_load(f)
+                    if isinstance(loaded, dict):
+                        existing = loaded
+                existing["devsk_mcp"] = entry
+                with path.open("w", encoding="utf-8") as f:
+                    yaml.safe_dump(existing, f, default_flow_style=False, sort_keys=False)
+                print(f"Installed MCP watcher for {h} at {path} (YAML merged, variant={variant}, mode={mode})")
+            except ImportError:
+                existing_text = path.read_text(encoding="utf-8") if path.exists() else ""
+                block = "\ndevsk_mcp:\n"
+                for k, v in entry.items():
+                    if isinstance(v, bool):
+                        block += f"  {k}: {'true' if v else 'false'}\n"
+                    elif isinstance(v, int):
+                        block += f"  {k}: {v}\n"
+                    else:
+                        block += f'  {k}: "{v}"\n'
+                path.write_text(existing_text.rstrip() + block + "\n", encoding="utf-8")
+                print(f"Installed MCP watcher for {h} at {path} (YAML appended, variant={variant}, mode={mode})")
+        else:
+            existing_text = path.read_text(encoding="utf-8") if path.exists() else ""
+            path.write_text(
+                existing_text.rstrip() + "\n# devsk_mcp: " + json.dumps(entry) + "\n",
+                encoding="utf-8",
+            )
+            print(f"Installed MCP watcher for {h} at {path} (appended block, variant={variant}, mode={mode})")
+
+        enabled_harnesses.add(h)
+
+    cfg["enabled"] = True
+    cfg["mode"] = mode
+    cfg["variant"] = variant
+    cfg["provider"] = provider
+    cfg["model"] = model
+    cfg["api_base"] = api_base
+    cfg["harnesses"] = sorted(enabled_harnesses)
+    save_config(cfg)
+    print(f"MCP watcher config saved to {CONFIG_FILE}")
+    return 0
 
 
 if __name__ == "__main__":
