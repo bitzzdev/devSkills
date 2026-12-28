@@ -13,6 +13,7 @@ INSTALL_LAUNCHER=0
 INSTALL_MCP=0
 BREAK_SYSTEM=0
 SYNC_SKILLS=0
+COPY_AGENTS_MD=0
 
 while (($#)); do
   case "$1" in
@@ -29,6 +30,11 @@ while (($#)); do
       shift
       ;;
     --sync)
+      SYNC_SKILLS=1
+      shift
+      ;;
+    --copy-agents-md)
+      COPY_AGENTS_MD=1
       shift
       ;;
     --break-system-packages)
@@ -56,6 +62,7 @@ while (($#)); do
       INSTALL_SHELL=1
       INSTALL_PROMPT_HOOKS=1
       INSTALL_MCP=1
+      COPY_AGENTS_MD=1
       shift
       if (($#)) && [[ "$1" != --* ]]; then WORKSPACE="$1"; shift; else WORKSPACE="$PWD"; fi
       ;;
@@ -78,14 +85,14 @@ while (($#)); do
       fi
       ;;
     *)
-      printf 'Usage: ./install.sh [--dry-run] [--prompt-hooks] [--shell] [--mcp] [--sync] [--break-system-packages] [--personal] [--everything] [--workspace [PATH] | --all [PATH] | --list-workspaces | --forget-workspace PATH]\n' >&2
+      printf 'Usage: ./install.sh [--dry-run] [--prompt-hooks] [--shell] [--mcp] [--sync] [--copy-agents-md] [--break-system-packages] [--personal] [--everything] [--workspace [PATH] | --all [PATH] | --list-workspaces | --forget-workspace PATH]\n' >&2
       exit 2
       ;;
   esac
 done
 
-if [[ "$MODE" == "manage" ]] && ((INSTALL_PROMPT_HOOKS || INSTALL_SHELL || INSTALL_MCP)); then
-  echo "Prompt hook, shell, and MCP installation cannot be combined with workspace registry management commands" >&2
+if [[ "$MODE" == "manage" ]] && ((INSTALL_PROMPT_HOOKS || INSTALL_SHELL || INSTALL_MCP || COPY_AGENTS_MD)); then
+  echo "Prompt hook, shell, MCP, and agents.md installation cannot be combined with workspace registry management commands" >&2
   exit 2
 fi
 
@@ -106,6 +113,25 @@ fi
 if ((DRY_RUN)); then python_args+=(--dry-run); fi
 python3 "$ROOT_DIR/scripts/install_agent_instructions.py" "${python_args[@]}"
 
+# Copy AGENTS.md to workspaces
+if ((COPY_AGENTS_MD)); then
+  if ((DRY_RUN)); then
+    echo "Would copy AGENTS.md to registered workspaces"
+  else
+    echo "Copying AGENTS.md to registered workspaces..."
+    REGISTRY="${XDG_CONFIG_HOME:-$HOME/.config}/agent-skills/workspaces.json"
+    if [[ -f "$REGISTRY" ]]; then
+      while IFS= read -r ws; do
+        [[ -z "$ws" ]] && continue
+        [[ -d "$ws" ]] || continue
+        if [[ -f "$ROOT_DIR/AGENTS.md" ]] && [[ "$(cd -P "$ws" && pwd)" != "$(cd -P "$ROOT_DIR" && pwd)" ]]; then
+          cp "$ROOT_DIR/AGENTS.md" "$ws/AGENTS.md"
+          echo "  AGENTS.md -> $ws/AGENTS.md"
+        fi
+      done < <(python3 -c "import json; d=json.load(open('$REGISTRY')); [print(w) for w in d.get('workspaces',[])]")
+    fi
+  fi
+fi
 
 if ((INSTALL_PROMPT_HOOKS)); then
   hook_args=(--source "$ROOT_DIR/prompt-context.json")
@@ -121,10 +147,9 @@ fi
 
 if ((INSTALL_MCP)); then
   if ((DRY_RUN)); then
-    echo "Would install MCP server watcher (y/n prompt for --break-system-packages if needed)"
+    echo "Would install MCP server watcher for agents (y/n prompt for --break-system-packages if needed)"
   else
-    echo "Installing MCP server watcher..."
-    python3 "$ROOT_DIR/scripts/mcp_watcher.py" status >/dev/null 2>&1 || true
+    echo "Installing MCP server watcher for agents..."
     # MCP dependencies are installed via pip; prompt for --break-system-packages if needed
     if [[ -f "$ROOT_DIR/skills/mcp-server/requirements.txt" ]] || [[ -d "$ROOT_DIR/mcp-server" ]]; then
       MCP_REQ="$ROOT_DIR/skills/mcp-server/requirements.txt"
@@ -148,6 +173,257 @@ if ((INSTALL_MCP)); then
         fi
       fi
     fi
+
+    # Install MCP server config per agent
+    MCP_SERVER_PATH="$ROOT_DIR/scripts/mcp-server/server.py"
+    [[ -f "$MCP_SERVER_PATH" ]] || MCP_SERVER_PATH="$ROOT_DIR/mcp-server/server.py"
+
+    if [[ -f "$MCP_SERVER_PATH" ]]; then
+      MCP_SERVER_ABS="$(cd -P "$(dirname "$MCP_SERVER_PATH")" && pwd)/$(basename "$MCP_SERVER_PATH")"
+    else
+      MCP_SERVER_ABS=""
+    fi
+
+    if [[ -n "$MCP_SERVER_ABS" ]]; then
+      echo "MCP server at: $MCP_SERVER_ABS"
+
+      # Codex: ~/.codex/config.toml (TOML format)
+      CODEX_DIR="${CODEX_HOME:-$HOME/.codex}"
+      CODEX_CONFIG="$CODEX_DIR/config.toml"
+      if [[ -f "$CODEX_CONFIG" ]] || ((DRY_RUN)); then
+        if ((DRY_RUN)); then
+          echo "Would update Codex MCP config at $CODEX_CONFIG"
+        else
+          mkdir -p "$CODEX_DIR"
+          python3 - "$CODEX_CONFIG" "$MCP_SERVER_ABS" <<'PYEOF'
+import sys, os
+from pathlib import Path
+
+config_path = Path(sys.argv[1])
+mcp_server = sys.argv[2]
+
+# Read existing TOML preserving content
+text = config_path.read_text(encoding="utf-8") if config_path.exists() else ""
+
+# Parse or build minimal TOML structure
+# Simple approach: append or replace [mcp_servers.devsk] block
+marker = "[mcp_servers.devsk]"
+new_block = f"""[mcp_servers.devsk]
+command = "python3"
+args = ["{mcp_server}"]
+"""
+
+if marker in text:
+    # Replace existing block
+    lines = text.splitlines(keepends=True)
+    out = []
+    skip = False
+    for line in lines:
+        if line.strip() == marker:
+            skip = True
+            out.append(new_block)
+            continue
+        if skip:
+            if line.strip().startswith("[") and line.strip() != marker:
+                skip = False
+                out.append(line)
+            continue
+        out.append(line)
+    text = "".join(out)
+else:
+    text = text.rstrip() + "\n\n" + new_block
+
+config_path.write_text(text, encoding="utf-8")
+print(f"Updated Codex MCP config at {config_path}")
+PYEOF
+        fi
+      fi
+
+      # Claude Code: ~/.claude/settings.json (JSON format)
+      CLAUDE_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
+      CLAUDE_CONFIG="$CLAUDE_DIR/settings.json"
+      if ((DRY_RUN)); then
+        echo "Would update Claude Code MCP config at $CLAUDE_CONFIG"
+      else
+        mkdir -p "$CLAUDE_DIR"
+        python3 - "$CLAUDE_CONFIG" "$MCP_SERVER_ABS" <<'PYEOF'
+import sys, json
+from pathlib import Path
+
+config_path = Path(sys.argv[1])
+mcp_server = sys.argv[2]
+
+existing = {}
+if config_path.exists():
+    try:
+        existing = json.loads(config_path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError):
+        existing = {}
+if not isinstance(existing, dict):
+    existing = {}
+
+existing.setdefault("mcpServers", {})
+existing["mcpServers"]["devsk"] = {
+    "command": "python3",
+    "args": [mcp_server]
+}
+
+config_path.write_text(json.dumps(existing, indent=2) + "\n", encoding="utf-8")
+print(f"Updated Claude Code MCP config at {config_path}")
+PYEOF
+      fi
+
+      # OpenCode: ~/.opencode/config.json
+      OPENCODE_DIR="${OPENCODE_HOME:-$HOME/.opencode}"
+      OPENCODE_CONFIG="$OPENCODE_DIR/config.json"
+      if ((DRY_RUN)); then
+        echo "Would update OpenCode MCP config at $OPENCODE_CONFIG"
+      else
+        mkdir -p "$OPENCODE_DIR"
+        python3 - "$OPENCODE_CONFIG" "$MCP_SERVER_ABS" <<'PYEOF'
+import sys, json
+from pathlib import Path
+
+config_path = Path(sys.argv[1])
+mcp_server = sys.argv[2]
+
+existing = {}
+if config_path.exists():
+    try:
+        existing = json.loads(config_path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError):
+        existing = {}
+if not isinstance(existing, dict):
+    existing = {}
+
+existing.setdefault("mcpServers", {})
+existing["mcpServers"]["devsk"] = {
+    "command": "python3",
+    "args": [mcp_server]
+}
+
+config_path.write_text(json.dumps(existing, indent=2) + "\n", encoding="utf-8")
+print(f"Updated OpenCode MCP config at {config_path}")
+PYEOF
+      fi
+
+      # Aider: ~/.aider.conf.yml (YAML format)
+      AIDER_CONFIG="$HOME/.aider.conf.yml"
+      if ((DRY_RUN)); then
+        echo "Would update Aider MCP config at $AIDER_CONFIG"
+      else
+        python3 - "$AIDER_CONFIG" "$MCP_SERVER_ABS" <<'PYEOF'
+import sys, os
+from pathlib import Path
+
+config_path = Path(sys.argv[1])
+mcp_server = sys.argv[2]
+
+text = config_path.read_text(encoding="utf-8") if config_path.exists() else ""
+
+# Simple YAML append for mcp_servers
+marker = "mcp_servers:"
+if marker in text:
+    # Replace existing mcp_servers block (naive: remove from marker to next top-level key or EOF)
+    lines = text.splitlines(keepends=True)
+    out = []
+    skip = False
+    for line in lines:
+        stripped = line.strip()
+        if stripped == marker:
+            skip = True
+            out.append(f"mcp_servers:\n  devsk:\n    command: python3\n    args:\n      - {mcp_server}\n")
+            continue
+        if skip:
+            if stripped and not stripped.startswith(" ") and not stripped.startswith("\t"):
+                skip = False
+                out.append(line)
+            continue
+        out.append(line)
+    text = "".join(out)
+else:
+    text = text.rstrip() + f"""
+
+mcp_servers:
+  devsk:
+    command: python3
+    args:
+      - {mcp_server}
+"""
+
+config_path.write_text(text, encoding="utf-8")
+print(f"Updated Aider MCP config at {config_path}")
+PYEOF
+      fi
+
+      # Kilo: ~/.kilo/config.json
+      KILO_CONFIG="$HOME/.kilo/config.json"
+      if ((DRY_RUN)); then
+        echo "Would update Kilo MCP config at $KILO_CONFIG"
+      else
+        mkdir -p "$HOME/.kilo"
+        python3 - "$KILO_CONFIG" "$MCP_SERVER_ABS" <<'PYEOF'
+import sys, json
+from pathlib import Path
+
+config_path = Path(sys.argv[1])
+mcp_server = sys.argv[2]
+
+existing = {}
+if config_path.exists():
+    try:
+        existing = json.loads(config_path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError):
+        existing = {}
+if not isinstance(existing, dict):
+    existing = {}
+
+existing.setdefault("mcpServers", {})
+existing["mcpServers"]["devsk"] = {
+    "command": "python3",
+    "args": [mcp_server]
+}
+
+config_path.write_text(json.dumps(existing, indent=2) + "\n", encoding="utf-8")
+print(f"Updated Kilo MCP config at {config_path}")
+PYEOF
+      fi
+
+      # Pi CLI: ~/.pi/config.json
+      PI_CONFIG="$HOME/.pi/config.json"
+      if ((DRY_RUN)); then
+        echo "Would update Pi CLI MCP config at $PI_CONFIG"
+      else
+        mkdir -p "$HOME/.pi"
+        python3 - "$PI_CONFIG" "$MCP_SERVER_ABS" <<'PYEOF'
+import sys, json
+from pathlib import Path
+
+config_path = Path(sys.argv[1])
+mcp_server = sys.argv[2]
+
+existing = {}
+if config_path.exists():
+    try:
+        existing = json.loads(config_path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError):
+        existing = {}
+if not isinstance(existing, dict):
+    existing = {}
+
+existing.setdefault("mcpServers", {})
+existing["mcpServers"]["devsk"] = {
+    "command": "python3",
+    "args": [mcp_server]
+}
+
+config_path.write_text(json.dumps(existing, indent=2) + "\n", encoding="utf-8")
+print(f"Updated Pi CLI MCP config at {config_path}")
+PYEOF
+      fi
+    else
+      echo "MCP server not found at $MCP_SERVER_PATH; skipping agent MCP config"
+    fi
   fi
 fi
 
@@ -158,8 +434,6 @@ if ((INSTALL_LAUNCHER)); then
     (set -o noclobber; printf 'read:\n  - AGENTS.md\n' > "$WORKSPACE/.aider.conf.yml")
   fi
 fi
-
-
 
 if [[ "$MODE" == "workspace" ]]; then
   exit 0
@@ -190,42 +464,21 @@ origin_key() {
   printf '%s\n' "${origin%.git}"
 }
 
-refresh_existing_checkout() {
-  local target="$1" target_branch target_upstream target_head status
-  if [[ "$target" -ef "$ROOT_DIR" ]]; then
-    return
+# Force-clone: remove existing Git skill checkouts and copy fresh from ROOT_DIR
+# No more "Keeping independent Git skills checkout" - always overwrite with latest
+force_clone_skill_targets() {
+  local target="$1"
+  if [[ -e "$target/.git" ]]; then
+    if ((DRY_RUN)); then
+      echo "Would remove existing Git checkout at $target and copy fresh skills"
+    else
+      rm -rf -- "$target"
+      mkdir -p "$target"
+      echo "Replaced Git checkout at $target with fresh skills copy"
+    fi
+    return 0
   fi
-  if [[ -z "$source_origin" || "$source_ref" == refs/heads/ || "$source_origin" != "$(origin_key "$target" || :)" ]]; then
-    printf 'Keeping independent Git skills checkout at %s.\n' "$target"
-    return
-  fi
-  target_branch=$(git -C "$target" symbolic-ref --quiet --short HEAD || :)
-  target_upstream=$(git -C "$target" config --get "branch.$target_branch.merge" || :)
-  if [[ "$source_ref" != "${target_upstream:-refs/heads/$target_branch}" || -z "$target_branch" ]]; then
-    printf 'Keeping the existing branch in %s.\n' "$target"
-    return
-  fi
-  status=$(git -C "$target" status --porcelain)
-  if [[ -n "$status" ]]; then
-    printf 'Keeping local edits in %s.\n' "$target"
-    return
-  fi
-  target_head=$(git -C "$target" rev-parse --verify HEAD)
-  if [[ "$target_head" == "$source_tip" ]]; then
-    printf 'Skills checkout %s already at %s.\n' "$target" "$source_tip"
-    return
-  fi
-  if ((DRY_RUN)); then
-    printf 'Would fast-forward %s from the local skills checkout when possible.\n' "$target"
-    return
-  fi
-  git -C "$target" fetch --no-tags --no-write-fetch-head "$ROOT_DIR" "$source_tip"
-  if git -C "$target" merge-base --is-ancestor "$target_head" "$source_tip"; then
-    git -C "$target" merge --ff-only "$source_tip"
-    printf 'Updated %s from the local skills checkout to %s.\n' "$target" "$source_tip"
-  else
-    printf 'Keeping local history in %s.\n' "$target"
-  fi
+  return 1
 }
 
 source_origin=""
@@ -252,7 +505,7 @@ if ((skill_count == 0)); then
   exit 1
 fi
 
-# Force-clone: remove stale skill directories first so we always install latest
+# Force-clone: remove stale skill files first so we always install latest
 for skill_file in "$ROOT_DIR"/skills/*.json; do
   [[ -f "$skill_file" ]] || continue
   skill_name="$(basename "$skill_file" .json)"
@@ -294,11 +547,15 @@ targets=(
   "$HOME/.windsurf/skills"
 )
 for target in "${targets[@]}"; do
-  if [[ -e "$target/.git" ]]; then
-    refresh_existing_checkout "$target"
-    continue
+  # If target is an existing Git checkout, delete it and copy fresh (no more keeping old repos)
+  if force_clone_skill_targets "$target"; then
+    :
   fi
-  if ((DRY_RUN)); then printf 'Target: %s\n' "$target"; else mkdir -p "$target"; fi
+  if ((DRY_RUN)); then
+    printf 'Target: %s\n' "$target"
+  else
+    mkdir -p "$target"
+  fi
   for skill_file in "$ROOT_DIR"/skills/*.json; do
     [[ -f "$skill_file" ]] || continue
     skill_name="$(basename "$skill_file" .json)"
@@ -337,4 +594,3 @@ if ((SYNC_SKILLS)); then
     wait $SYNC_PID || echo "Warning: skills sync completed with warnings"
   fi
 fi
-
