@@ -211,6 +211,7 @@ marker = "[mcp_servers.devsk]"
 new_block = f"""[mcp_servers.devsk]
 command = "python3"
 args = ["{mcp_server}"]
+startup_timeout_sec = 60
 """
 
 if marker in text:

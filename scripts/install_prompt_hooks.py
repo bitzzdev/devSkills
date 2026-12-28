@@ -24,12 +24,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
+# Codex-compatible hooks: matcher must be a string, not an array.
+# Split array matchers into separate entries per matcher value.
 HOOKS = {
     "PreToolUse": [
         {"matcher": "Bash", "command": "devsk block-push", "on": ["stdin"]}
     ],
     "PostToolUse": [
-        {"matcher": ["Edit", "Write"], "command": "devsk scan ${file}", "on": ["file"]}
+        {"matcher": "Edit", "command": "devsk scan ${file}", "on": ["file"]},
+        {"matcher": "Write", "command": "devsk scan ${file}", "on": ["file"]},
     ],
     "Stop": [
         {"command": "devsk verify --changed"}
@@ -64,8 +67,25 @@ done
 def install_tool_hooks(source: Path, dry_run: bool) -> None:
     data = json.loads(source.read_text(encoding="utf-8"))
     hooks = data.get("hooks", {})
+
+    # Normalize hooks: split any array matchers into separate entries
+    normalized = {}
+    for hook_type, entries in hooks.items():
+        normalized_entries = []
+        for entry in entries:
+            matcher = entry.get("matcher")
+            if isinstance(matcher, list):
+                for m in matcher:
+                    new_entry = dict(entry)
+                    new_entry["matcher"] = m
+                    normalized_entries.append(new_entry)
+            else:
+                normalized_entries.append(entry)
+        normalized[hook_type] = normalized_entries
+
     codex = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex").expanduser() / "hooks.json"
     claude = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude").expanduser() / "settings.json"
+
     for path in (codex, claude):
         existing = {}
         if path.exists():
@@ -75,7 +95,7 @@ def install_tool_hooks(source: Path, dry_run: bool) -> None:
                 existing = {}
         if not isinstance(existing, dict):
             existing = {}
-        existing["hooks"] = hooks
+        existing["hooks"] = normalized
         if dry_run:
             print(f"Would install prompt hook in {path}")
         else:
