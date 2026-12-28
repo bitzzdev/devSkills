@@ -31,6 +31,10 @@ Usage: $SELF_NAME init [PATH] [--repo PATH] [--dry-run]
        $SELF_NAME mcp same-model on-demand all
        $SELF_NAME mcp status
        $SELF_NAME mcp skill-followup
+       $SELF_NAME mcp notify
+       $SELF_NAME mcp record --type <command|error|tool> ...
+       $SELF_NAME mcp watch start|stop|status
+       $SELF_NAME pre-push        run full verification gate before pushing
        $SELF_NAME skills
        $SELF_NAME skill <name> | suggest <description>
        $SELF_NAME seed [PATH]
@@ -285,6 +289,13 @@ case "$cmd" in
     repo="$(resolve_repo)"
     [[ -n "$repo" ]] || { echo "No devsk checkout found." >&2; exit 1; }
     exec python3 "$repo/scripts/mcp_watcher.py" "$@"
+    ;;
+  pre-push)
+    DEVSK_REPO_OVERRIDE="$repo_override"
+    repo="$(resolve_repo)"
+    [[ -n "$repo" ]] || { echo "No devsk checkout found." >&2; exit 1; }
+    echo "pre-push: running full verification gate before push..."
+    exec python3 "$repo/scripts/verify.py" --all
     ;;
   skills)
     DEVSK_REPO_OVERRIDE="$repo_override"
