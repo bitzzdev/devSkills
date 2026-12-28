@@ -31,6 +31,8 @@ Usage: $SELF_NAME init [PATH] [--repo PATH] [--dry-run]
        $SELF_NAME mcp same-model on-demand all
        $SELF_NAME mcp status
        $SELF_NAME mcp skill-followup
+       $SELF_NAME skills
+       $SELF_NAME skill <name>
        $SELF_NAME seed [PATH]
        $SELF_NAME --repo PATH init [WORKSPACE]
 init   Install every skill (standard and personal), shared rules, shell helpers,
@@ -40,6 +42,8 @@ update Refresh the checkout, installed skills, and registered workspace rules.
 seed   Create one local skills checkout in DEVSK_REPO and install the launcher.
 verify Run the deterministic pre-commit gate: scan.py, validate_skills.py,
        secret check on the staged diff, and optional commit-msg lint.
+skills   List all available skills with their triggers.
+skill    Read a specific SKILL.md by name.
 
 Options:
   --repo PATH   Use PATH as the skills repository checkout (default: \$DEVSK_REPO
@@ -281,6 +285,28 @@ case "$cmd" in
     repo="$(resolve_repo)"
     [[ -n "$repo" ]] || { echo "No devsk checkout found." >&2; exit 1; }
     exec python3 "$repo/scripts/mcp_watcher.py" "$@"
+    ;;
+  skills)
+    DEVSK_REPO_OVERRIDE="$repo_override"
+    repo="$(resolve_repo)"
+    [[ -n "$repo" ]] || { echo "No devsk checkout found." >&2; exit 1; }
+    echo "Available skills (load on demand):"
+    for skill_file in "$repo"/*/SKILL.md; do
+      [[ -f "$skill_file" ]] || continue
+      name="$(basename "$(dirname "$skill_file")")"
+      desc="$(python3 -c "import sys; text=open(sys.argv[1]).read(); parts=text.split('---',2); import yaml; m=yaml.safe_load(parts[1]) if parts[1] else {}; print(m.get('description',''))" "$skill_file" 2>/dev/null | head -1)"
+      echo "  $name - $desc"
+    done
+    ;;
+  skill)
+    DEVSK_REPO_OVERRIDE="$repo_override"
+    repo="$(resolve_repo)"
+    [[ -n "$repo" ]] || { echo "No devsk checkout found." >&2; exit 1; }
+    skill_name="${1:-}"
+    [[ -n "$skill_name" ]] || { echo "Usage: devsk skill <name>" >&2; exit 2; }
+    skill_md="$repo/$skill_name/SKILL.md"
+    [[ -f "$skill_md" ]] || { echo "Skill not found: $skill_name" >&2; exit 1; }
+    cat "$skill_md"
     ;;
   install-command)
     install_command "$SELF_DIR"

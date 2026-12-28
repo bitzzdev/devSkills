@@ -7,7 +7,7 @@ needs YAML frontmatter with a name matching the folder and a description.
 Budgets (fail CI when exceeded):
 - frontmatter description <= 160 characters
 - SKILL.md body <= 100 lines unless the folder is in BUDGET_ALLOWLIST
-- root AGENTS.md and agent-instructions/AGENTS.md <= 80 lines
+- root AGENTS.md (consolidated skill parent) <= 200 lines
 
 Also checks for disallowed em dashes, emoji, and the removed
 "skill folder update / git status" boilerplate (no longer required).
@@ -34,12 +34,11 @@ DASHES = re.compile("[\u2014\u2013\u2015]")
 BUDGET_ALLOWLIST = {
     "human-writing",
     "workspace-rules",
-    "context-rich-commits",
 }
 
 MAX_DESC = 160
 MAX_BODY_LINES = 100
-MAX_AGENTS_LINES = 80
+MAX_AGENTS_LINES = 200
 
 
 def check_text(text, label):
