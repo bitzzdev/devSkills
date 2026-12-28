@@ -38,7 +38,7 @@ HOOKS = {
         {"command": "devsk verify --changed"}
     ],
     "UserPromptSubmit": [
-        {"command": "devsk mcp notify", "on": ["stdin"]}
+        {"command": "devsk mcp watch", "on": ["stdin"]}
     ],
 }
 
