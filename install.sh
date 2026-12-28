@@ -205,6 +205,18 @@ mcp_server = sys.argv[2]
 # Read existing TOML preserving content
 text = config_path.read_text(encoding="utf-8") if config_path.exists() else ""
 
+# Fix any unquoted project path keys: [projects./path] -> [projects."/path"]
+import re as _re
+def _quote_project_keys(_t):
+    def _repl(_m):
+        _key = _m.group(1)
+        if not (_key.startswith('"') and _key.endswith('"')):
+            return f'[projects."{_key}"]'
+        return _m.group(0)
+    return _re.sub(r'\[projects\.([^\]]+)\]', _repl, _t)
+
+text = _quote_project_keys(text)
+
 # Parse or build minimal TOML structure
 # Simple approach: append or replace [mcp_servers.devsk] block
 marker = "[mcp_servers.devsk]"
