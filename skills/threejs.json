@@ -1,0 +1,13 @@
+{
+  "name": "threejs",
+  "description": "Build Three.js and WebGL award-style sites with scroll choreography and performance fallbacks.",
+  "trigger": "build Three.js/WebGL award-style websites",
+  "personal": false,
+  "do": [
+    "Build Three.js/WebGL sites with scroll choreography",
+    "Include performance fallbacks for lower-end devices"
+  ],
+  "dont": [
+    "Do not fix from memory or guess; open versioned docs"
+  ]
+}

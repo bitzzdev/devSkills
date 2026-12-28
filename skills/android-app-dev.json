@@ -1,7 +1,0 @@
-{
-  "name": "android-app-dev",
-  "description": "Use whenever the user asks to build, scaffold, edit, or debug a native Android app written in Kotlin or Java, using Jetpack Compose or the legacy View/XML",
-  "trigger": "",
-  "personal": false,
-  "content": "# android-app-dev\n\n# Android App Development\n## Scope\n\n## Do\n\n- **AGP (Android Gradle Plugin), Kotlin, and Compose versions** all move independently and have\n- **The Compose compiler setup changed**: since Kotlin 2.0, the Compose compiler ships as a\n- **Compose BOM version, minSdk/targetSdk/compileSdk defaults, and current Jetpack library\n- **Recommended architecture guidance itself has evolved** (e.g. Google's official architecture\n\n## Don't\n\n- **AGP (Android Gradle Plugin), Kotlin, and Compose versions** all move independently and have\n- **The Compose compiler setup changed**: since Kotlin 2.0, the Compose compiler ships as a\n- **Compose BOM version, minSdk/targetSdk/compileSdk defaults, and current Jetpack library\n- **Recommended architecture guidance itself has evolved** (e.g. Google's official architecture\n\n## References\n\nSee `references/android-app-dev.md` for the full guide, examples, and tables."
-}

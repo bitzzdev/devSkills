@@ -1,0 +1,16 @@
+{
+  "name": "workspaceRules",
+  "description": "Create, read, and commit a workspace-specific rules file (RULES.md or cstate/rules.json).",
+  "trigger": "every substantive task",
+  "personal": false,
+  "do": [
+    "Read RULES.md or cstate/rules.json before making changes",
+    "Save rule-sounding statements (should/must/always/never) to rules immediately",
+    "Apply rules: code style, commit conventions, test requirements, branch rules",
+    "Update rules before committing the work they describe"
+  ],
+  "dont": [
+    "Do not put secrets, tokens, or private data in rules files",
+    "Do not skip reading rules before editing"
+  ]
+}

@@ -1,7 +1,0 @@
-{
-  "name": "incident-response",
-  "description": "Runs an incident response workflow covering triage, communication, mitigation, and a blameless postmortem. Use for \"we have an incident\", \"production is down\",",
-  "trigger": "",
-  "personal": false,
-  "content": "# incident-response\n\n# Incident Response\n\n## Do\n\n- Read the matching references/<name>.md before acting on this domain.\n\n## Don't\n\n- Do not fix from memory or guess; open versioned docs for errors.\n\n## References\n\nSee `references/incident-response.md` for the full guide, examples, and tables."
-}

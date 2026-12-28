@@ -1,7 +1,16 @@
 {
   "name": "standup",
-  "description": "Generates a standup update from recent activity. Use when preparing for",
-  "trigger": "",
+  "description": "Generate a standup update from recent activity.",
+  "trigger": "daily standup or progress summary",
   "personal": false,
-  "content": "# Standup\n\nBuild a short standup update from real activity. Report only work that happened and plans the person confirmed.\n\nAdapted from the Anthropic engineering plugin (version 1.2.0), skill `standup`.\n\n## Sources\n\n1. What the person tells you. Structure it and keep their facts.\n2. Git history. Run `git log --since=yesterday --author=<name> --oneline` and read recent checkpoint commits and the repository progress file. `context-rich-commits` describes the checkpoint format.\n3. Connected tools, when available: pull requests opened, reviewed, and merged, tickets moved to in progress or done, build and deploy status, and chat threads that need a reply.\n\n## Output\n\n```markdown\n## Standup: [date]\n\n### Yesterday\n- [Completed item, with a ticket or commit reference]\n\n### Today\n- [Planned item, with a ticket reference]\n\n### Blockers\n- [Blocker, with context and who can help]\n```\n\n## Rules\n\n- Do not invent work, tickets, or progress. If the history is empty, say so and ask what to include.\n- Keep each line to one outcome. Prefer results over activity, such as \"fixed the mixin registration crash\" over \"looked at the crash\".\n- Write in first person for the person's own work, matching the repository voice in `human-writing`. Use no emoji.\n- Mark a blocker only when something outside the person's control stops the work, and name who can unblock it.\n- Offer to reformat for Slack, email, or the team's standup tool.\n\n## Skill loop\n\nBefore reporting completion, run `skill-router` to confirm this task's skill set is still correct. Read any newly relevant skill's `SKILL.md` and re-check the USE/SKIP decision. This keeps the skill loop closed so no relevant skill is forgotten."
+  "do": [
+    "Report only work that actually happened and confirmed plans",
+    "Use git log and checkpoint commits for recent activity",
+    "Keep each line to one outcome; prefer results over activity",
+    "Mark blockers only when something outside control stops the work"
+  ],
+  "dont": [
+    "Do not invent work, tickets, or progress",
+    "Do not write activity-based updates instead of outcome-based"
+  ]
 }

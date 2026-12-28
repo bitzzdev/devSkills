@@ -1,0 +1,14 @@
+{
+  "name": "seo",
+  "description": "Apply Google's official SEO and generative AI search (AEO/GEO) guidance to public websites.",
+  "trigger": "public website intended to rank in search",
+  "personal": false,
+  "do": [
+    "Apply Google's official SEO guidance to public websites",
+    "Optimize for generative AI search (AEO/GEO)"
+  ],
+  "dont": [
+    "Do not copy copyrighted text, images, or code from reference sites",
+    "Do not bypass robots rules, logins, paywalls, or rate limits"
+  ]
+}

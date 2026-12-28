@@ -1,0 +1,15 @@
+{
+  "name": "independentIdeas",
+  "description": "Generate project-specific improvements and implement worthwhile ones within scope.",
+  "trigger": "every task",
+  "personal": false,
+  "do": [
+    "Generate project-specific improvements beyond the stated request",
+    "Implement worthwhile ideas that advance the user's objective",
+    "Treat examples as starting points for additional ideas"
+  ],
+  "dont": [
+    "Do not let independent ideas contradict 'make the smallest complete change'",
+    "Do not implement ideas outside the user's authorized scope"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "irisShader",
+  "description": "Develop and debug Iris and OptiFine-compatible Minecraft shaderpacks.",
+  "trigger": "create, build, edit, or debug Minecraft shaderpacks",
+  "personal": false,
+  "do": [
+    "Develop Iris and OptiFine-compatible Minecraft shaderpacks",
+    "Debug shader rendering issues"
+  ],
+  "dont": [
+    "Do not fix from memory; open versioned docs for errors"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "name": "errorDocs",
+  "description": "Search official documentation, changelogs, and GitHub issues before writing or editing code that depends on libraries, APIs, frameworks, or tools.",
+  "trigger": "every build, compile, syntax, lint, install, test, runtime, or CI failure",
+  "personal": false,
+  "do": [
+    "Search the web for the exact versioned error",
+    "Open official versioned documentation before editing",
+    "Read language reference, changelog, migration guide, or maintainer issue",
+    "Fix root cause, not just symptoms"
+  ],
+  "dont": [
+    "Do not fix from model memory or search snippets alone",
+    "Do not skip opening official documentation for version-specific errors"
+  ]
+}

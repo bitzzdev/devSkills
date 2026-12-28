@@ -1,7 +1,18 @@
 {
   "name": "bitzzdev",
   "description": "GitHub/GitLab org publishing, write-access checks, and release promotion for managed bitzzdev projects.",
-  "trigger": "",
+  "trigger": "managed bitzzdev repository work",
   "personal": true,
-  "content": "# bitzzdev organization workflow\n\nPublish managed repositories under the GitHub organization `bitzzdev` and\nthe GitLab group `bitzzdev`.\n\n## Accounts per provider\n\n- GitHub: `bitzzzdev` and `devlovescs` - both are members of the `bitzzdev`\n  organization with write access. Authenticate `gh` as either account.\n- GitLab: `bitzzzdev` only - owner (access_level 50) of the `bitzzdev` group.\n  Authenticate `glab` as `bitzzzdev`.\n- All listed accounts have access to the org/group on their corresponding\n  remotes. Use `gh auth switch` (GitHub) or `glab auth login` (GitLab) to\n  select the account with write access to the target project.\n\n## Verify ownership and authentication\n\n1. Verify the active member account with `gh auth status --hostname github.com`\n   or `glab auth status --hostname gitlab.com`. Confirm the active login\n   through the provider's user API when needed.\n2. Verify write access to the exact project and branch. Confirm the owner is\n   the GitHub organization `bitzzdev` or the GitLab group `bitzzdev` using\n   repository metadata.\n3. Use repository-local commit identity `bitzzdev <bitzzdev@gmail.com>` for\n   managed commits unless the project specifies an identity.\n\n## Publish and promote\n\n- Push `dev` to both `github.com/bitzzdev/<repo>` via `gh` and\n  `gitlab.com/bitzzdev/<repo>` via `glab`. After dev CI is green, promote\n  `dev` -> `pre-prod` on all remotes, then sync every branch\n  (`dev`, `pre-prod`, `prod`, `main`) on every remote.\n- Promotion `pre-prod` -> `prod` requires explicit human verification and\n  is never automatic.\n- Use `push.sh [REMOTE] [--github-only|--gitlab-only]` for `dev` or\n  `pre-prod`. Use `promote.sh --to pre-prod` after dev CI passes; use\n  `promote.sh --to prod` after explicit human verification."
+  "do": [
+    "Verify gh/glab account is bitzzdev or bitzzzdev with write access",
+    "Use identity bitzzdev <bitzzdev@gmail.com> for managed commits",
+    "Push dev to github.com/bitzzdev/<repo> via gh and gitlab.com/bitzzdev/<repo> via glab",
+    "After dev CI is green, promote dev to pre-prod on all remotes, sync all branches",
+    "Use gh auth switch (GitHub) or glab auth login (GitLab) to select account with write access"
+  ],
+  "dont": [
+    "Do not push directly to prod without explicit human verification",
+    "Do not force-push or rewrite shared history",
+    "Do not push secrets or credentials to any remote"
+  ]
 }

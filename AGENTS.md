@@ -3,8 +3,8 @@
 ## Baseline rules (always on, enforced by devsk verify + git hooks)
 
 - IF code/config changes -> code-review your own diff before committing.
-- IF command fails -> error-docs-lookup, search exact error, open versioned docs, fix root cause.
-- IF writing text -> human-writing: passive, impersonal, no emoji, no em/en dashes.
+- IF command fails -> errorDocs, search exact error, open versioned docs, fix root cause.
+- IF writing text -> writing: passive, impersonal, no emoji, no em/en dashes.
 - IF user statement is a rule (should/must/always/never) -> save to cstate/rules.json before committing.
 - IF starting in git repo -> read latest checkpoint, history, branch, worktree first.
 - IF pushing -> verify gh/glab bitzzdev write access; identity bitzzdev <bitzzdev@gmail.com>; push dev via gh (GitHub) and glab (GitLab).
@@ -19,31 +19,28 @@ No skill is always-on. Run `devsk skills` to list all skills with triggers. Load
 
 | Skill | Trigger |
 |-------|---------|
-| architecture | Tech choice or ADR |
-| android-app-dev | Native Android app (Kotlin/Java, Compose/View) |
-| bitzzdev | Managed bitzzdev repo (personal, MUST USE) |
-| credential-safety | Before commits/pushes/releases |
-| critical-thinking | Question user premise, generate alternatives, self-critique, implement best |
-| deep-research | Reconstruct feature from repo before porting |
-| deploy-checklist | Before deploy/release/production promotion |
-| documentation | Write docs for feature/API/project |
-| error-docs-lookup | Every build/compile/syntax/lint/install/test/CI failure |
-| google-seo-skill | Public website for search ranking |
-| human-writing | Every substantive task and all project-facing text |
-| incident-response | Outage/urgent alert/status update/postmortem |
-| independent-ideas | Every task |
-| iris-shaderpack-dev | Minecraft Iris/OptiFine shaderpacks |
-| minecraft | Fabric/Loom mods or Modrinth rules check |
-| persistent-goal-execution | Long tasks across retries/waits/context changes |
-| ponytail | Every coding task |
-| production-ready | User asks for release readiness/audit |
-| skill-creator | Create/edit/test/package a skill |
-| stack | Code/dependency changes |
-| standup | Daily standup/progress summary |
-| tech-debt | Code health reviews/refactoring priorities |
-| threejs-awwwards-site | Three.js/WebGL award-style sites |
-| web-app | Verify layout across screens or replicate reference layout |
-| workspace-rules | Every substantive task |
+| simplicity | coding, reviewing, or refactoring code |
+| androidDev | native Android app development |
+| bitzzdev | managed bitzzdev repository work (personal, MUST USE) |
+| credentialSafety | before commits/pushes/releases |
+| criticalThinking | question user premise; verify before coding |
+| deepResearch | reconstruct feature from repo before porting |
+| deployChecklist | before deploy/release/production promotion |
+| docs | write docs for feature/API/project |
+| errorDocs | every build/compile/syntax/lint/install/test/CI failure |
+| seo | public website for search ranking |
+| writing | every substantive task and all project-facing text |
+| incidentResponse | outage/urgent alert/status update/postmortem |
+| independentIdeas | every task |
+| irisShader | Minecraft Iris/OptiFine shaderpacks |
+| goalExecution | long tasks across retries/waits/context changes |
+| ponytail | every coding task |
+| productionReady | user asks for release readiness/audit |
+| skillCreator | create/edit/test/package a skill |
+| standup | daily standup/progress summary |
+| techDebt | code health reviews/refactoring priorities |
+| threejs | Three.js/WebGL award-style sites |
+| workspaceRules | every substantive task |
 
 ## Rules (cstate/rules.json)
 
