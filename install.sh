@@ -522,18 +522,27 @@ for skill_file in "$ROOT_DIR"/skills/*.json; do
     "$HOME/.gemini/config/skills" \
     "$HOME/.copilot/skills" \
     "$HOME/.windsurf/skills"; do
-    dest="$target_dir/$skill_name.json"
-    if [[ -e "$dest" || -L "$dest" ]]; then
+        # Remove both JSON and SKILL.md versions
+    dest_json="$target_dir/$skill_name.json"
+    dest_md="$target_dir/$skill_name/SKILL.md"
+    if [[ -e "$dest_json" || -L "$dest_json" ]]; then
       if ((DRY_RUN)); then
-        echo "Would remove stale: $dest"
+        echo "Would remove stale: $dest_json"
       else
-        rm -rf -- "$dest"
+        rm -rf -- "$dest_json"
+        replaced=$((replaced + 1))
+      fi
+    fi
+    if [[ -e "$dest_md" || -L "$dest_md" ]]; then
+      if ((DRY_RUN)); then
+        echo "Would remove stale: $dest_md"
+      else
+        rm -rf -- "$dest_md"
         replaced=$((replaced + 1))
       fi
     fi
   done
 done
-
 targets=(
   "$HOME/.agents/skills"
   "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills"
@@ -575,11 +584,25 @@ PYEOF
     fi
     destination="$target/$skill_name.json"
     if ((DRY_RUN)); then
-      printf 'Would copy %s to %s\n' "$skill_file" "$target/"
-      continue
+      printf 'Would copy %s to %s
+' "$skill_file" "$target/"
+    else
+      cp -- "$skill_file" "$target/"
+      copied=$((copied + 1))
     fi
-    cp -- "$skill_file" "$target/"
-    copied=$((copied + 1))
+    # Copy SKILL.md router/parent document
+    skill_md="$ROOT_DIR/skills/$skill_name/SKILL.md"
+    if [[ -f "$skill_md" ]]; then
+      dest_md_dir="$target/$skill_name"
+      if ((DRY_RUN)); then
+        printf 'Would copy %s to %s/
+' "$skill_md" "$dest_md_dir"
+      else
+        mkdir -p "$dest_md_dir"
+        cp -- "$skill_md" "$dest_md_dir/SKILL.md"
+        copied=$((copied + 1))
+      fi
+    fi
   done
 done
 printf '\nSkills found: %d\nSkill copies installed: %d\nExisting skill folders replaced: %d\n' "$skill_count" "$copied" "$replaced"
