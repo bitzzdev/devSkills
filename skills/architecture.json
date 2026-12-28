@@ -1,0 +1,16 @@
+{
+  "name": "architecture",
+  "description": "Design systems, services, and APIs; record design decisions as ADRs before building new components.",
+  "trigger": "designing a new system, service, API, or component",
+  "personal": false,
+  "do": [
+    "Choose between technologies based on constraints, not preference",
+    "Record design decisions as Architecture Decision Records (ADRs)",
+    "Design before building; do not use for bug fixes",
+    "Document interfaces, data flow, and integration points"
+  ],
+  "dont": [
+    "Do not use architecture skill for fixing bugs; use debug-and-fix instead",
+    "Do not build without a recorded design decision"
+  ]
+}

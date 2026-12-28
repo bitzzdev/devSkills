@@ -307,7 +307,7 @@ case "$cmd" in
     [[ -n "$skill_name" ]] || { echo "Usage: devsk skill <name>" >&2; exit 2; }
     skill_json="$repo/skills/${skill_name}.json"
     [[ -f "$skill_json" ]] || { echo "Skill not found: $skill_name" >&2; exit 1; }
-    python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print('=== '+d['name']+' ==='); print('Description: '+d['description']); print('Trigger: '+d['trigger']); print(); print(d['content'])" "$skill_json"
+    python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print('=== '+d['name']+' ==='); print('Description: '+d['description']); print('Trigger: '+d['trigger']); print(); print('DO:'); [print('  - '+item) for item in d.get('do',[])]; print('DONT:'); [print('  - '+item) for item in d.get('dont',[])]" "$skill_json"
     ;;
   install-command)
     install_command "$SELF_DIR"

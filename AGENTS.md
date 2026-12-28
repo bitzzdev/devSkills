@@ -7,8 +7,8 @@
 - IF writing text -> writing: passive, impersonal, no emoji, no em/en dashes.
 - IF user statement is a rule (should/must/always/never) -> save to cstate/rules.json before committing.
 - IF starting in git repo -> read latest checkpoint, history, branch, worktree first.
-- IF pushing -> verify gh/glab bitzzdev write access; identity bitzzdev <bitzzdev@gmail.com>; push dev via gh (GitHub) and glab (GitLab).
-- IF dev CI green -> promote dev -> pre-prod on all remotes, sync every branch (dev, pre-prod, prod, main).
+- IF pushing -> verify gh/glab bitzzdev/bitzzzdev write access; identity bitzzdev <bitzzdev@gmail.com>; push dev via gh (GitHub) and glab (GitLab).
+- IF dev CI green -> promote dev -> pre-prod on all remotes, sync all branches (dev, pre-prod, prod, main).
 - IF dev CI red -> fix until green, re-push to dev, re-watch CI; loop until green.
 - IF pre-prod -> prod -> explicit human verification only, never automatic.
 - CI: run fast local checks (devsk verify, scan.py, unit tests) before committing; GitHub Actions on dev is authoritative.
@@ -21,25 +21,27 @@ No skill is always-on. Run `devsk skills` to list all skills with triggers. Load
 |-------|---------|
 | simplicity | coding, reviewing, or refactoring code |
 | androidDev | native Android app development |
+| architecture | designing a new system, service, API, or component |
 | bitzzdev | managed bitzzdev repository work (personal, MUST USE) |
-| credentialSafety | before commits/pushes/releases |
+| credentialSafety | before commits, pushes, releases |
 | criticalThinking | question user premise; verify before coding |
 | deepResearch | reconstruct feature from repo before porting |
-| deployChecklist | before deploy/release/production promotion |
-| docs | write docs for feature/API/project |
+| deployChecklist | before deploy, release, or production promotion |
+| docs | write docs for a feature, API, or project |
 | errorDocs | every build/compile/syntax/lint/install/test/CI failure |
 | seo | public website for search ranking |
 | writing | every substantive task and all project-facing text |
-| incidentResponse | outage/urgent alert/status update/postmortem |
+| incidentResponse | outage, urgent alert, status update, postmortem |
 | independentIdeas | every task |
 | irisShader | Minecraft Iris/OptiFine shaderpacks |
-| goalExecution | long tasks across retries/waits/context changes |
+| goalExecution | long tasks across retries, waits, context changes |
 | ponytail | every coding task |
-| productionReady | user asks for release readiness/audit |
-| skillCreator | create/edit/test/package a skill |
-| standup | daily standup/progress summary |
-| techDebt | code health reviews/refactoring priorities |
+| productionReady | user asks for release readiness or audit |
+| skillCreator | create, edit, test, or package a skill |
+| standup | daily standup or progress summary |
+| techDebt | code health reviews, refactoring priorities |
 | threejs | Three.js/WebGL award-style sites |
+| webAppLayoutCheck | web app or UI layout implemented or changed |
 | workspaceRules | every substantive task |
 
 ## Rules (cstate/rules.json)

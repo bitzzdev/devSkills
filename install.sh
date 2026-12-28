@@ -10,6 +10,9 @@ INSTALL_PROMPT_HOOKS=0
 PERSONAL=0
 INSTALL_SHELL=0
 INSTALL_LAUNCHER=0
+INSTALL_MCP=0
+BREAK_SYSTEM=0
+SYNC_SKILLS=0
 
 while (($#)); do
   case "$1" in
@@ -19,6 +22,17 @@ while (($#)); do
       ;;
     --shell)
       INSTALL_SHELL=1
+      shift
+      ;;
+    --mcp)
+      INSTALL_MCP=1
+      shift
+      ;;
+    --sync)
+      shift
+      ;;
+    --break-system-packages)
+      BREAK_SYSTEM=1
       shift
       ;;
     --dry-run)
@@ -41,6 +55,7 @@ while (($#)); do
       PERSONAL=1
       INSTALL_SHELL=1
       INSTALL_PROMPT_HOOKS=1
+      INSTALL_MCP=1
       shift
       if (($#)) && [[ "$1" != --* ]]; then WORKSPACE="$1"; shift; else WORKSPACE="$PWD"; fi
       ;;
@@ -63,14 +78,14 @@ while (($#)); do
       fi
       ;;
     *)
-      printf 'Usage: ./install.sh [--dry-run] [--prompt-hooks] [--shell] [--personal] [--everything] [--workspace [PATH] | --all [PATH] | --list-workspaces | --forget-workspace PATH]\n' >&2
+      printf 'Usage: ./install.sh [--dry-run] [--prompt-hooks] [--shell] [--mcp] [--sync] [--break-system-packages] [--personal] [--everything] [--workspace [PATH] | --all [PATH] | --list-workspaces | --forget-workspace PATH]\n' >&2
       exit 2
       ;;
   esac
 done
 
-if [[ "$MODE" == "manage" ]] && ((INSTALL_PROMPT_HOOKS || INSTALL_SHELL)); then
-  echo "Prompt hook and shell installation cannot be combined with workspace registry management commands" >&2
+if [[ "$MODE" == "manage" ]] && ((INSTALL_PROMPT_HOOKS || INSTALL_SHELL || INSTALL_MCP)); then
+  echo "Prompt hook, shell, and MCP installation cannot be combined with workspace registry management commands" >&2
   exit 2
 fi
 
@@ -91,6 +106,7 @@ fi
 if ((DRY_RUN)); then python_args+=(--dry-run); fi
 python3 "$ROOT_DIR/scripts/install_agent_instructions.py" "${python_args[@]}"
 
+
 if ((INSTALL_PROMPT_HOOKS)); then
   hook_args=(--source "$ROOT_DIR/prompt-context.json")
   if ((DRY_RUN)); then hook_args+=(--dry-run); fi
@@ -103,6 +119,38 @@ if ((INSTALL_SHELL)); then
   bash "$ROOT_DIR/shell/install.sh" "${shell_args[@]}"
 fi
 
+if ((INSTALL_MCP)); then
+  if ((DRY_RUN)); then
+    echo "Would install MCP server watcher (y/n prompt for --break-system-packages if needed)"
+  else
+    echo "Installing MCP server watcher..."
+    python3 "$ROOT_DIR/scripts/mcp_watcher.py" status >/dev/null 2>&1 || true
+    # MCP dependencies are installed via pip; prompt for --break-system-packages if needed
+    if [[ -f "$ROOT_DIR/skills/mcp-server/requirements.txt" ]] || [[ -d "$ROOT_DIR/mcp-server" ]]; then
+      MCP_REQ="$ROOT_DIR/skills/mcp-server/requirements.txt"
+      [[ -f "$MCP_REQ" ]] || MCP_REQ="$ROOT_DIR/mcp-server/requirements.txt"
+      if [[ -f "$MCP_REQ" ]]; then
+        if ! python3 -m pip install --disable-pip-version-check -r "$MCP_REQ" >/dev/null 2>&1; then
+          if ((BREAK_SYSTEM)); then
+            echo "pip install failed; retrying with --break-system-packages (flag set)"
+            python3 -m pip install --disable-pip-version-check --break-system-packages -r "$MCP_REQ" || true
+          else
+            read -r -p "pip install failed (externally-managed-environment). Retry with --break-system-packages? [y/N] " answer
+            case "$answer" in
+              [yY]|[yY][eE][sS])
+                python3 -m pip install --disable-pip-version-check --break-system-packages -r "$MCP_REQ" || true
+                ;;
+              *)
+                echo "Skipping MCP dependency install; MCP server may lack required packages."
+                ;;
+            esac
+          fi
+        fi
+      fi
+    fi
+  fi
+fi
+
 if ((INSTALL_LAUNCHER)); then
   if ((DRY_RUN)); then
     printf 'Would configure Aider to read AGENTS.md in %s if no config exists\n' "$WORKSPACE"
@@ -111,28 +159,21 @@ if ((INSTALL_LAUNCHER)); then
   fi
 fi
 
+
+
 if [[ "$MODE" == "workspace" ]]; then
   exit 0
 fi
 
-# A skill is personal when its SKILL.md frontmatter declares personal: true.
-# This keeps the installer free of any hardcoded personal-skill list so new
-# personal skills can be added later by dropping in a marked skill folder.
+# A skill is personal when its skills/<name>.json declares personal: true.
 is_personal_skill() {
   python3 - "$1" <<'PYEOF'
-import sys
-from pathlib import Path
-text = Path(sys.argv[1]).read_text(encoding="utf-8")
-if not text.startswith("---\n"):
+import sys, json
+try:
+    data = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+    sys.exit(0 if data.get("personal") is True else 1)
+except Exception:
     sys.exit(1)
-parts = text.split("---", 2)
-if len(parts) < 3:
-    sys.exit(1)
-for line in parts[1].splitlines():
-    stripped = line.strip()
-    if stripped == "personal: true" or stripped.startswith("personal: true "):
-        sys.exit(0)
-sys.exit(1)
 PYEOF
 }
 
@@ -211,6 +252,34 @@ if ((skill_count == 0)); then
   exit 1
 fi
 
+# Force-clone: remove stale skill directories first so we always install latest
+for skill_file in "$ROOT_DIR"/skills/*.json; do
+  [[ -f "$skill_file" ]] || continue
+  skill_name="$(basename "$skill_file" .json)"
+  for target_dir in \
+    "$HOME/.agents/skills" \
+    "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills" \
+    "$HOME/.kiro/skills" \
+    "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/skills" \
+    "$HOME/.cursor/skills" \
+    "$HOME/.github/skills" \
+    "$HOME/.gemini/skills" \
+    "$HOME/.gemini/antigravity-cli/skills" \
+    "$HOME/.gemini/config/skills" \
+    "$HOME/.copilot/skills" \
+    "$HOME/.windsurf/skills"; do
+    dest="$target_dir/$skill_name.json"
+    if [[ -e "$dest" || -L "$dest" ]]; then
+      if ((DRY_RUN)); then
+        echo "Would remove stale: $dest"
+      else
+        rm -rf -- "$dest"
+        replaced=$((replaced + 1))
+      fi
+    fi
+  done
+done
+
 targets=(
   "$HOME/.agents/skills"
   "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills"
@@ -232,27 +301,40 @@ for target in "${targets[@]}"; do
   if ((DRY_RUN)); then printf 'Target: %s\n' "$target"; else mkdir -p "$target"; fi
   for skill_file in "$ROOT_DIR"/skills/*.json; do
     [[ -f "$skill_file" ]] || continue
-    skill_dir="$(dirname "$skill_file")"
     skill_name="$(basename "$skill_file" .json)"
-    if [[ "$PERSONAL" == "0" ]] && is_personal_skill "$skill_file"; then
-      continue
+    if [[ "$PERSONAL" == "0" ]]; then
+      if python3 - "$skill_file" <<'PYEOF' >/dev/null 2>&1
+import sys, json
+try:
+    data = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+    sys.exit(0 if data.get("personal") is True else 1)
+except Exception:
+    sys.exit(1)
+PYEOF
+      then
+        continue
+      fi
     fi
     destination="$target/$skill_name.json"
-    if [[ ! -L "$destination" && -e "$destination/.git" ]]; then
-      printf 'Using existing Git skill at %s.\n' "$destination"
-      continue
-    fi
     if ((DRY_RUN)); then
-      if [[ -e "$destination" || -L "$destination" ]]; then printf 'Would remove existing skill: %s\n' "$destination"; fi
-      printf 'Would copy %s to %s\n' "$skill_dir" "$target/"
+      printf 'Would copy %s to %s\n' "$skill_file" "$target/"
       continue
-    fi
-    if [[ -e "$destination" || -L "$destination" ]]; then
-      rm -rf -- "$destination"
-      replaced=$((replaced + 1))
     fi
     cp -- "$skill_file" "$target/"
     copied=$((copied + 1))
   done
 done
 printf '\nSkills found: %d\nSkill copies installed: %d\nExisting skill folders replaced: %d\n' "$skill_count" "$copied" "$replaced"
+
+# Sync skills from remotes in parallel (after skills are installed locally)
+if ((SYNC_SKILLS)); then
+  if ((DRY_RUN)); then
+    echo "Would sync skills from GitHub and GitLab remotes in parallel"
+  else
+    echo "Syncing skills from remotes in parallel..."
+    python3 "$ROOT_DIR/scripts/sync_skills.py" --all &
+    SYNC_PID=$!
+    wait $SYNC_PID || echo "Warning: skills sync completed with warnings"
+  fi
+fi
+
