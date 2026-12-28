@@ -26,10 +26,10 @@ ROOT = Path(__file__).resolve().parents[1]
 
 HOOKS = {
     "PreToolUse": [
-        {"matcher": "Bash", "command": "python3 scripts/block_push.py"}
+        {"matcher": "Bash", "command": "devsk block-push", "on": ["stdin"]}
     ],
     "PostToolUse": [
-        {"matcher": ["Edit", "Write"], "command": "python3 human-writing/scripts/scan.py ${file}"}
+        {"matcher": ["Edit", "Write"], "command": "devsk scan ${file}", "on": ["file"]}
     ],
     "Stop": [
         {"command": "devsk verify --changed"}
@@ -67,7 +67,12 @@ def install_tool_hooks(source: Path, dry_run: bool) -> None:
     codex = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex").expanduser() / "hooks.json"
     claude = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude").expanduser() / "settings.json"
     for path in (codex, claude):
-        existing = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        existing = {}
+        if path.exists():
+            try:
+                existing = json.loads(path.read_text(encoding="utf-8"))
+            except (json.JSONDecodeError, ValueError):
+                existing = {}
         if not isinstance(existing, dict):
             existing = {}
         existing["hooks"] = hooks

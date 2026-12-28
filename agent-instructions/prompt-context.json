@@ -1,10 +1,10 @@
 {
   "hooks": {
     "PreToolUse": [
-      { "matcher": "Bash", "command": "python3 scripts/block_push.py", "on": ["stdin"] }
+      { "matcher": "Bash", "command": "devsk block-push", "on": ["stdin"] }
     ],
     "PostToolUse": [
-      { "matcher": ["Edit", "Write"], "command": "python3 human-writing/scripts/scan.py ${file}", "on": ["file"] }
+      { "matcher": ["Edit", "Write"], "command": "devsk scan ${file}", "on": ["file"] }
     ],
     "Stop": [
       { "command": "devsk verify --changed" }

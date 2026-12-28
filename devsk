@@ -3,7 +3,7 @@
 #
 # Usage:
 #   devsk init [PATH]     register the workspace and install the shared skills, rules,
-#                         shell helpers, prompt hooks, and skill-recall timer.
+#                         shell helpers and prompt hooks.
 #
 # The skills checkout used by devsk lives at DEVSK_REPO (default
 # ~/.local/share/devsk/skills). Seed it once from a skills repository checkout
@@ -24,6 +24,8 @@ usage() {
 Usage: $SELF_NAME init [PATH] [--repo PATH] [--dry-run]
        $SELF_NAME fetch|update [--repo PATH] [--dry-run]
        $SELF_NAME verify [--staged] [--commit-msg MSG] [--all]
+       $SELF_NAME block-push
+       $SELF_NAME scan [FILE...]
        $SELF_NAME seed [PATH]
        $SELF_NAME --repo PATH init [WORKSPACE]
 init   Install every skill (standard and personal), shared rules, shell helpers,
@@ -256,6 +258,18 @@ case "$cmd" in
     repo="$(resolve_repo)"
     [[ -n "$repo" ]] || { echo "No devsk checkout found." >&2; exit 1; }
     exec python3 "$repo/scripts/verify.py" "$@"
+    ;;
+  block-push)
+    DEVSK_REPO_OVERRIDE="$repo_override"
+    repo="$(resolve_repo)"
+    [[ -n "$repo" ]] || { echo "No devsk checkout found." >&2; exit 1; }
+    exec python3 "$repo/scripts/block_push.py"
+    ;;
+  scan)
+    DEVSK_REPO_OVERRIDE="$repo_override"
+    repo="$(resolve_repo)"
+    [[ -n "$repo" ]] || { echo "No devsk checkout found." >&2; exit 1; }
+    exec python3 "$repo/human-writing/scripts/scan.py" "$@"
     ;;
   install-command)
     install_command "$SELF_DIR"
