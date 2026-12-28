@@ -426,18 +426,31 @@ def detect_difficulty(workspace: Path):
 # ---------------------------------------------------------------------------
 
 def cmd_notify():
-    """Print the active skill follow-up, or the skill-check reminder."""
+    """Print a prominent skill follow-up notification for the main agent.
+
+    Output is designed to be injected into the AI response so the user can
+    clearly see what difficulty was detected and which skill to use.
+    """
     fup = load_followup()
     if fup:
-        print("=== SKILL FOLLOW-UP ===")
-        print(f"{fup.get('skill')}: {fup.get('reason')}")
-        print(f"Run: devsk skill {fup.get('skill')}")
+        print()
+        print("=" * 60)
+        print("DEVSK WATCHER DETECTED A DIFFICULTY")
+        print("=" * 60)
+        print(f"Skill to use: {fup.get('skill')}")
+        print(f"Reason: {fup.get('reason')}")
+        print(f"Action: Run  devsk skill {fup.get('skill')}")
         print(f"Detected at: {fup.get('at')}")
+        print("=" * 60)
+        print()
     else:
-        print(
-            "REMINDER: Read AGENTS.md first. Run devsk skill suggest '<your task description>' "
-            "to get skill recommendations, then load the matching skills/<name>.json."
-        )
+        print()
+        print("-" * 60)
+        print("DEVSK WATCHER: No difficulty detected.")
+        print("Reminder: Read AGENTS.md first. Run devsk skill suggest '<your task description>'")
+        print("to get skill recommendations, then load the matching skills/<name>.json.")
+        print("-" * 60)
+        print()
     return 0
 
 
@@ -473,9 +486,14 @@ def cmd_watch(argv):
                 if difficulty:
                     skill, reason = difficulty
                     set_followup(skill, reason)
-                    print("=== SKILL FOLLOW-UP ===")
-                    print(f"{skill}: {reason}")
-                    print(f"Run: devsk skill {skill}")
+                    print()
+                    print("=" * 60)
+                    print("DEVSK WATCHER DETECTED A DIFFICULTY")
+                    print("=" * 60)
+                    print(f"Skill to use: {skill}")
+                    print(f"Reason: {reason}")
+                    print(f"Action: Run  devsk skill {skill}")
+                    print("=" * 60)
                     print()
                 else:
                     clear_followup()
