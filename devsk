@@ -1,387 +1,387 @@
 #!/usr/bin/env bash
-# devsk - shared skills workspace initializer.
+# devsk - container wrapper for CLI coding agents with skill enforcement.
 #
 # Usage:
-#   devsk init [PATH]     register the workspace and install the shared skills, rules,
-#                         shell helpers and prompt hooks.
+#   devsk <agent> [--skill-repo PATH] [--provider PROVIDER] [--model MODEL] [--api-key KEY] [--base-url URL] [AGENT_ARGS...]
+#   devsk provider <list|select|models|config> [name]
+#   devsk container <start|stop|status> [agent]
 #
-# The skills checkout used by devsk lives at DEVSK_REPO (default
-# ~/.local/share/devsk/skills). Seed it once from a skills repository checkout
-# by running `./devsk seed` from inside that checkout, or set DEVSK_REPO to a
-# existing checkout before running init.
+# Agents: codex, claude, opencode, aider, kilo, pi
+#
+# The devsk container:
+#   1. Clones the skills repo (default: github.com/bitzzdev/devSkills)
+#   2. Installs agent-specific prompt hooks
+#   3. Starts a sub-engine monitor that watches the agent for skill compliance
+#   4. Launches the agent inside the container with all skills loaded
+#
 set -euo pipefail
 
 SELF_NAME="devsk"
 DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 DEVSK_HOME="${DATA_HOME}/devsk"
 DEVSK_REPO_CONFIG="${DEVSK_REPO:-}"
-DEVSK_REPO="${DEVSK_REPO_CONFIG:-${DEVSK_HOME}/skills}"
+DEVSK_SKILL_REPO="${DEVSK_REPO_CONFIG:-https://github.com/bitzzdev/devSkills.git}"
+DEVSK_SKILL_DIR="${DEVSK_HOME}/skills-repo"
+DEVSK_CONTAINER_DIR="${DEVSK_HOME}/containers"
+DEVSK_MONITOR_DIR="${DEVSK_HOME}/monitor"
+DEVSK_PROVIDER_DIR="${DEVSK_HOME}/providers"
 DEVSK_BIN_DIR="${DEVSK_BIN_DIR:-$HOME/.local/bin}"
 SELF_DIR="$(cd -P "$(dirname "$0")" && pwd)"
 
+# Default provider config
+DEVSK_PROVIDER="${DEVSK_PROVIDER:-openrouter}"
+DEVSK_MODEL="${DEVSK_MODEL:-}"
+DEVSK_API_KEY="${DEVSK_API_KEY:-}"
+DEVSK_BASE_URL="${DEVSK_BASE_URL:-}"
+
 usage() {
   cat <<EOF
-Usage: $SELF_NAME init [PATH] [--repo PATH] [--dry-run]
-       $SELF_NAME fetch|update [--repo PATH] [--dry-run]
-       $SELF_NAME verify [--staged] [--commit-msg MSG] [--all]
-       $SELF_NAME block-push
-       $SELF_NAME scan [FILE...]
-       $SELF_NAME mcp same-model always-on <harness>
-       $SELF_NAME mcp custom always-on <harness> --provider <provider> --model <model>
-       $SELF_NAME mcp same-model on-demand all
-       $SELF_NAME mcp status
-       $SELF_NAME mcp skill-followup
-       $SELF_NAME mcp notify
-       $SELF_NAME mcp record --type <command|error|tool> ...
-       $SELF_NAME mcp watch start|stop|status
-       $SELF_NAME pre-push        run full verification gate before pushing
-       $SELF_NAME skills
-       $SELF_NAME skill <name> | suggest <description>
-       $SELF_NAME seed [PATH]
-       $SELF_NAME --repo PATH init [WORKSPACE]
-init   Install every skill (standard and personal), shared rules, shell helpers,
-       Refresh the selected checkout from its origin and register the workspace.
-fetch  Refresh the selected skills checkout from its origin.
-update Refresh the checkout, installed skills, and registered workspace rules.
-seed   Create one local skills checkout in DEVSK_REPO and install the launcher.
-verify Run the deterministic pre-commit gate: scan.py, validate_skills.py,
-       secret check on the staged diff, and optional commit-msg lint.
-skills   List all available skills with their triggers.
-skill    Read a specific skills/<name>.json by name.
+Usage: $SELF_NAME <agent> [options] [AGENT_ARGS...]
+       $SELF_NAME provider <list|select|models|config> [name]
+       $SELF_NAME container <start|stop|status> [agent]
+
+Agents:
+  codex    OpenCode Codex CLI
+  claude   Claude Code CLI
+  opencode OpenCode CLI
+  aider    Aider CLI
+  kilo     Kilo CLI
+  pi       Pi CLI
 
 Options:
-  --repo PATH   Use PATH as the skills repository checkout (default: \$DEVSK_REPO
-                or ${DEVSK_REPO}).
-  --dry-run     Show what would be installed without writing files.
-  -h, --help    Show this help.
+  --skill-repo PATH   Skills repository URL or path (default: \$DEVSK_SKILL_REPO or https://github.com/bitzzdev/devSkills.git)
+  --provider PROVIDER LLM provider: openrouter, freegateway, nvidia, custom (default: openrouter)
+  --model MODEL       Model name to use for monitoring sub-agent
+  --api-key KEY       API key for the provider (or set DEVSK_API_KEY / provider-specific env)
+  --base-url URL      Custom API base URL
+  --no-monitor        Disable the sub-engine skill monitor
+  --no-clone          Skip cloning the skills repo (use existing)
+  --dry-run           Show what would be done without executing
+  -h, --help          Show this help
+
+Provider subcommands:
+  list       List all available providers
+  select     Select a provider and save config
+  models     List recommended models for a provider
+  config     Show current provider config
+
+Container subcommands:
+  start      Start a container for an agent
+  stop       Stop a running container
+  status     Show container status
 
 Environment:
-  DEVSK_REPO      Path to the skills repository checkout.
-  XDG_DATA_HOME   Base data directory (default ~/.local/share).
+  DEVSK_SKILL_REPO    Skills repository URL
+  DEVSK_PROVIDER      LLM provider (openrouter|freegateway|nvidia|custom)
+  DEVSK_MODEL         Model name
+  DEVSK_API_KEY       API key
+  DEVSK_BASE_URL      API base URL
+  OPENROUTER_API_KEY  OpenRouter API key
+  FREE_GATEWAY_KEY    Free gateway API key
+  NVIDIA_API_KEY      NVIDIA API key
 
 Examples:
-  # Seed devsk once from this skills checkout.
-  cd /path/to/skills && ./devsk seed
-  # From any workspace, install everything.
-  cd /path/to/my/project && devsk init
-  # Install into a specific directory with a custom repo location.
-  devsk --repo /opt/skills init ~/my-project
+  # Wrap codex with devsk container (auto-clones skills, starts monitor)
+  devsk codex
+
+  # Wrap claude with custom provider and model
+  devsk claude --provider nvidia --model nemotron --api-key \$NVIDIA_API_KEY
+
+  # Use existing skills repo, skip clone
+  devsk opencode --no-clone
+
+  # Configure provider
+  devsk provider select openrouter
+  devsk provider models openrouter
+
+  # Run agent with extra args
+  devsk codex -- "my task description"
 EOF
 }
 
-# Resolve the skills repository checkout.
-# Priority: explicit --repo, DEVSK_REPO, the launcher checkout, then the seed.
-resolve_repo() {
-  if [[ -n "${DEVSK_REPO_OVERRIDE:-}" ]]; then
-    [[ -f "$DEVSK_REPO_OVERRIDE/install.sh" ]] || return 0
-    echo "$DEVSK_REPO_OVERRIDE"
-    return
-  fi
-  if [[ -n "$DEVSK_REPO_CONFIG" ]]; then
-    [[ -f "$DEVSK_REPO_CONFIG/install.sh" ]] || return 0
-    echo "$DEVSK_REPO_CONFIG"
-    return
-  fi
-  if [[ -f "$SELF_DIR/install.sh" ]]; then
-    echo "$SELF_DIR"
-    return
-  fi
-  if [[ -f "$DEVSK_REPO/install.sh" ]]; then
-    echo "$DEVSK_REPO"
-    return
-  fi
-  echo ""
-}
-
-# A snapshot can still install local files, even when it predates Git seeding.
-has_origin() {
-  [[ -e "$1/.git" ]] && git -C "$1" remote get-url origin >/dev/null 2>&1
-}
-
-origin_branch() {
-  local repo="$1" branch="$2" tracking
-  if [[ "$(git -C "$repo" config --get "branch.$branch.remote" || :)" == origin ]]; then
-    tracking=$(git -C "$repo" config --get "branch.$branch.merge" || :)
-  else
-    tracking=""
-  fi
-  printf '%s\n' "${tracking:-refs/heads/$branch}"
-}
-
-refresh_repo() {
-  local repo="$1" branch ref remote_ref tip status
-  if ! has_origin "$repo"; then
-    printf 'No origin in %s. Using local skills.\n' "$repo" >&2
-    return
-  fi
-  if ! branch=$(git -C "$repo" symbolic-ref --quiet --short HEAD); then
-    printf 'Skills checkout is detached at %s. Using local skills.\n' "$repo" >&2
-    return
-  fi
-  ref=$(origin_branch "$repo" "$branch")
-  if [[ "$ref" != refs/heads/* ]] || ! git check-ref-format "$ref"; then
-    printf 'Invalid origin branch for %s.\n' "$repo" >&2
-    return 1
-  fi
-  if ((dry_run)); then
-    printf 'Would fetch %s from origin in %s\n' "$ref" "$repo"
-    return
-  fi
-  remote_ref="refs/remotes/origin/${ref#refs/heads/}"
-  git -C "$repo" fetch --no-tags --no-write-fetch-head origin "+$ref:$remote_ref"
-  tip=$(git -C "$repo" rev-parse --verify "$remote_ref^{commit}")
-  status=$(git -C "$repo" status --porcelain)
-  if [[ -n "$status" ]]; then
-    printf 'Fetched origin in %s. Keeping local edits and using the current checkout.\n' "$repo" >&2
-  elif git -C "$repo" merge-base --is-ancestor "$tip" HEAD; then
-    printf 'Skills checkout %s already includes the fetched revision.\n' "$repo"
-  else
-    git -C "$repo" merge --ff-only "$tip"
-  fi
-}
-
-copy_skills_repo() {
-  local source="$1" target="$2" origin
-  if [[ ! -f "$source/install.sh" || ! -d "$source/agent-instructions" ]]; then
-    printf 'Not a skills checkout: %s\n' "$source" >&2
-    return 1
-  fi
-  if [[ -e "$target" || -L "$target" ]]; then
-    printf 'Cannot seed an existing path: %s\n' "$target" >&2
-    return 1
-  fi
-  mkdir -p "$(dirname "$target")"
-  if has_origin "$source"; then
-    source=$(cd -P "$source" && pwd)
-    origin=$(git -C "$source" remote get-url origin)
-    case "$origin" in
-      /*|*:*) ;;
-      *) origin="$source/$origin" ;;
-    esac
-    git clone --no-hardlinks -- "$source" "$target"
-    git -C "$target" remote set-url origin "$origin"
-    # A local branch may track an origin branch with a different name.
-    local branch ref
-    if branch=$(git -C "$source" symbolic-ref --quiet --short HEAD); then
-      ref=$(origin_branch "$source" "$branch")
-      git -C "$target" config "branch.$branch.merge" "$ref"
-    fi
-  else
-    mkdir -p "$target"
-    (
-      cd "$source"
-      tar cf - --exclude='.git' --exclude='node_modules' --exclude='__pycache__' \
-          --exclude='.pytest_cache' --exclude='*.pyc' . | tar xf - -C "$target"
-    )
-  fi
-  printf 'Seeded skills checkout at %s\n' "$target"
-}
-
-run_install() {
-  local repo="$1" workspace="$2" dry_run="$3"
-  local args=(--everything "$workspace")
-  if [[ "$dry_run" == "1" ]]; then args+=(--dry-run); fi
-  bash "$repo/install.sh" "${args[@]}"
-}
-
-install_command() {
-  local repo="$1" destination="$DEVSK_BIN_DIR/devsk" staged
-  if ((dry_run)); then
-    printf 'Would install devsk at %s\n' "$destination"
-    return
-  fi
-  if [[ -L "$destination" ]] || { [[ -e "$destination" ]] && ! grep -Fxq '# Managed by devsk' "$destination"; }; then
-    echo "Existing executable is unmanaged: $destination" >&2
-    return 1
-  fi
-  repo="$(cd -P "$repo" && pwd)"
-  mkdir -p "$DEVSK_BIN_DIR"
-  staged=$(mktemp "$DEVSK_BIN_DIR/.devsk.XXXXXX")
-  {
-    printf '#!/usr/bin/env bash\n# Managed by devsk\n'
-    printf 'exec %q "$@"\n' "$repo/devsk"
-  } > "$staged"
-  chmod 755 "$staged"
-  mv -f -- "$staged" "$destination"
-  printf 'Installed %s\n' "$destination"
-}
-
-dry_run=0
-workspace=""
-repo_override=""
-
-# Parse options that may appear before or after the subcommand.
-remaining=()
-while (($#)); do
-  case "$1" in
-    --repo) repo_override="${2:?Expected a checkout path after --repo}"; shift 2 ;;
-    --dry-run) dry_run=1; shift ;;
-    -h|--help) usage; exit 0 ;;
-    --) shift; remaining+=("$@"); break ;;
-    *) remaining+=("$1"); shift ;;
-  esac
-done
-set -- "${remaining[@]:-}"
-
-cmd="${1:-}"
-shift || true
-
-case "$cmd" in
-  init|fetch|update)
-    workspace="${1:-$PWD}"
-    DEVSK_REPO_OVERRIDE="$repo_override"
-    repo="$(resolve_repo)"
-    if [[ -z "$repo" ]]; then
-      echo "error: no skills repository found" >&2
-      echo "Set DEVSK_REPO to a skills checkout, or run:" >&2
-      echo "  cd /path/to/skills && ./devsk seed" >&2
-      echo "then run:" >&2
-      echo "  devsk init" >&2
-      exit 1
-    fi
-    refresh_repo "$repo"
-    if [[ "$cmd" == init ]]; then
-      workspace="$(python3 -c 'from pathlib import Path; import sys; print(Path(sys.argv[1]).expanduser().absolute())' "$workspace")"
-      run_install "$repo" "$workspace" "$dry_run"
-    elif [[ "$cmd" == update ]]; then
-      update_args=(--personal --prompt-hooks --shell)
-      if ((dry_run)); then update_args+=(--dry-run); fi
-      bash "$repo/install.sh" "${update_args[@]}"
-    fi
+# Handle subcommands
+SUBCMD=""
+case "${1:-}" in
+  provider)
+    SUBCMD="provider"
+    shift
     ;;
-  seed)
-    source="${1:-$PWD}"
-    DEVSK_REPO_OVERRIDE="$repo_override"
-    target="${DEVSK_REPO_OVERRIDE:-$DEVSK_REPO}"
-    if [[ "$target" != /* ]]; then target="$PWD/$target"; fi
-    if [[ -f "$target/install.sh" ]] && ! has_origin "$target" && has_origin "$source"; then
-      printf 'Using the Git checkout at %s. The earlier local snapshot remains at %s.\n' "$source" "$target"
-      target="$source"
-    elif [[ ! -f "$target/install.sh" ]]; then
-      if ((dry_run)); then
-        printf 'Would seed skills repository at %s\n' "$target"
-      else
-        copy_skills_repo "$source" "$target"
-      fi
-    fi
-    install_command "$target"
-    ;;
-  verify)
-    DEVSK_REPO_OVERRIDE="$repo_override"
-    repo="$(resolve_repo)"
-    [[ -n "$repo" ]] || { echo "No devsk checkout found." >&2; exit 1; }
-    exec python3 "$repo/scripts/verify.py" "$@"
-    ;;
-  block-push)
-    DEVSK_REPO_OVERRIDE="$repo_override"
-    repo="$(resolve_repo)"
-    [[ -n "$repo" ]] || { echo "No devsk checkout found." >&2; exit 1; }
-    exec python3 "$repo/scripts/block_push.py"
-    ;;
-  scan)
-    DEVSK_REPO_OVERRIDE="$repo_override"
-    repo="$(resolve_repo)"
-    [[ -n "$repo" ]] || { echo "No devsk checkout found." >&2; exit 1; }
-    exec python3 "$repo/human-writing/scripts/scan.py" "$@"
-    ;;
-  mcp)
-    DEVSK_REPO_OVERRIDE="$repo_override"
-    repo="$(resolve_repo)"
-    [[ -n "$repo" ]] || { echo "No devsk checkout found." >&2; exit 1; }
-    exec python3 "$repo/scripts/mcp_watcher.py" "$@"
-    ;;
-  pre-push)
-    DEVSK_REPO_OVERRIDE="$repo_override"
-    repo="$(resolve_repo)"
-    [[ -n "$repo" ]] || { echo "No devsk checkout found." >&2; exit 1; }
-    echo "pre-push: running full verification gate before push..."
-    exec python3 "$repo/scripts/verify.py" --all
-    ;;
-  skills)
-    DEVSK_REPO_OVERRIDE="$repo_override"
-    repo="$(resolve_repo)"
-    [[ -n "$repo" ]] || { echo "No devsk checkout found." >&2; exit 1; }
-    echo "Available skills (load on demand from skills/):"
-    for skill_file in "$repo"/skills/*.json; do
-      [[ -f "$skill_file" ]] || continue
-      name="$(basename "$skill_file" .json)"
-      desc="$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('description',''))" "$skill_file" 2>/dev/null | head -1)"
-      trigger="$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('trigger',''))" "$skill_file" 2>/dev/null | head -1)"
-      echo "  $name - $desc [trigger: $trigger]"
-    done
-    ;;
-  skill)
-    DEVSK_REPO_OVERRIDE="$repo_override"
-    repo="$(resolve_repo)"
-    [[ -n "$repo" ]] || { echo "No devsk checkout found." >&2; exit 1; }
-    skill_subcmd="${1:-}"
-    [[ -n "$skill_subcmd" ]] || { echo "Usage: devsk skill <name> | suggest <description>" >&2; exit 2; }
-    if [[ "$skill_subcmd" == "suggest" ]]; then
-      shift
-      suggest_desc="${*:-}"
-      [[ -n "$suggest_desc" ]] || { echo "Usage: devsk skill suggest <description>" >&2; exit 2; }
-      python3 - "$suggest_desc" "$repo" <<'PYEOF'
-import json, sys, re
-from pathlib import Path
-
-desc = sys.argv[1].lower()
-repo = Path(sys.argv[2])
-skills = []
-
-for skill_json in sorted((repo / "skills").glob("*.json")):
-    try:
-        data = json.loads(skill_json.read_text(encoding="utf-8"))
-    except (json.JSONDecodeError, OSError):
-        continue
-    name = data.get("name", skill_json.stem)
-    trigger = data.get("trigger", "").lower()
-    content = data.get("content", "").lower()
-    do_text = " ".join(data.get("do", [])).lower()
-    dont_text = " ".join(data.get("dont", [])).lower()
-    personal = data.get("personal", False)
-
-    score = 0
-    desc_words = set(re.findall(r'\w+', desc))
-    for word in desc_words:
-        if word in trigger:
-            score += 5
-        if word in content:
-            score += 2
-        if word in do_text:
-            score += 2
-        if word in dont_text:
-            score += 1
-    if score > 0:
-        skills.append((score, name, data.get("description", ""), trigger, personal))
-
-skills.sort(reverse=True, key=lambda x: x[0])
-
-if not skills:
-    print("No skills matched your description.")
-    print("Try: devsk skills  (to list all skills with triggers)")
-    sys.exit(0)
-
-print("=== Suggested skills (matched by description) ===\n")
-for score, name, skill_desc, trigger, personal in skills[:10]:
-    marker = " (personal)" if personal else ""
-    print(f"{name}{marker}")
-    print(f"  Description: {skill_desc}")
-    print(f"  Trigger: {trigger}")
-    print(f"  Run: devsk skill {name}")
-    print()
-PYEOF
-    else
-      skill_name="$skill_subcmd"
-      skill_json="$repo/skills/${skill_name}.json"
-      [[ -f "$skill_json" ]] || { echo "Skill not found: $skill_name" >&2; exit 1; }
-      python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print('=== '+d['name']+' ==='); print('Description: '+d['description']); print('Trigger: '+d['trigger']); print(); print('DO:'); [print('  - '+item) for item in d.get('do',[])]; print('DONT:'); [print('  - '+item) for item in d.get('dont',[])]" "$skill_json"
-    fi
-    ;;
-  install-command)
-    install_command "$SELF_DIR"
-    ;;
-  *)
-    usage
-    exit 2
+  container)
+    SUBCMD="container"
+    shift
     ;;
 esac
+
+if [[ "$SUBCMD" == "provider" ]]; then
+  exec python3 "$SELF_DIR/scripts/devsk-provider/provider-cli.py" "$@"
+fi
+
+if [[ "$SUBCMD" == "container" ]]; then
+  CONTAINER_ACTION="${1:-}"
+  CONTAINER_AGENT="${2:-}"
+  case "$CONTAINER_ACTION" in
+    start)
+      if [[ -z "$CONTAINER_AGENT" ]]; then
+        echo "Usage: devsk container start <agent>" >&2
+        exit 2
+      fi
+      exec "$0" "$CONTAINER_AGENT" "$@"
+      ;;
+    stop)
+      MONITOR_DIR="${DEVSK_HOME}/monitor"
+      STOP_FILE="$MONITOR_DIR/stop.flag"
+      mkdir -p "$MONITOR_DIR"
+      touch "$STOP_FILE"
+      echo "Stop flag set for container: ${CONTAINER_AGENT:-all}"
+      exit 0
+      ;;
+    status)
+      MONITOR_DIR="${DEVSK_HOME}/monitor"
+      CONTEXT_DIR="${DEVSK_CONTAINER_DIR}"
+      echo "=== devsk container status ==="
+      if [[ -d "$CONTEXT_DIR" ]]; then
+        for agent_dir in "$CONTEXT_DIR"/*/; do
+          agent="$(basename "$agent_dir")"
+          ctx="$agent_dir/context.json"
+          if [[ -f "$ctx" ]]; then
+            monitor_pid=$(python3 -c "import json; print(json.load(open('$ctx')).get('monitor_pid', 0))" 2>/dev/null || echo 0)
+            started=$(python3 -c "import json; print(json.load(open('$ctx')).get('started_at', 'unknown'))" 2>/dev/null || echo unknown)
+            echo "  $agent: monitor_pid=$monitor_pid started=$started"
+            if [[ "$monitor_pid" != "0" ]] && kill -0 "$monitor_pid" 2>/dev/null; then
+              echo "    Monitor: RUNNING"
+            else
+              echo "    Monitor: STOPPED"
+            fi
+          fi
+        done
+      else
+        echo "  No containers found"
+      fi
+      exit 0
+      ;;
+    *)
+      echo "Unknown container action: $CONTAINER_ACTION" >&2
+      echo "Usage: devsk container <start|stop|status> [agent]" >&2
+      exit 2
+      ;;
+  esac
+fi
+
+# Parse agent arguments
+AGENT=""
+AGENT_ARGS=()
+SKIP_CLONE=0
+SKIP_MONITOR=0
+DRY_RUN=0
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    codex|claude|opencode|aider|kilo|pi)
+      AGENT="$1"
+      shift
+      ;;
+    --skill-repo)
+      DEVSK_SKILL_REPO="${2:?Expected a repository URL after --skill-repo}"
+      shift 2
+      ;;
+    --provider)
+      DEVSK_PROVIDER="${2:?Expected a provider after --provider}"
+      shift 2
+      ;;
+    --model)
+      DEVSK_MODEL="${2:?Expected a model after --model}"
+      shift 2
+      ;;
+    --api-key)
+      DEVSK_API_KEY="${2:?Expected an API key after --api-key}"
+      shift 2
+      ;;
+    --base-url)
+      DEVSK_BASE_URL="${2:?Expected a base URL after --base-url}"
+      shift 2
+      ;;
+    --no-clone)
+      SKIP_CLONE=1
+      shift
+      ;;
+    --no-monitor)
+      SKIP_MONITOR=1
+      shift
+      ;;
+    --dry-run)
+      DRY_RUN=1
+      shift
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    --)
+      shift
+      AGENT_ARGS+=("$@")
+      break
+      ;;
+    *)
+      AGENT_ARGS+=("$1")
+      shift
+      ;;
+  esac
+done
+
+if [[ -z "$AGENT" ]]; then
+  echo "Error: No agent specified. Use: devsk <agent> [options]" >&2
+  usage
+  exit 2
+fi
+
+# Resolve provider-specific defaults
+resolve_provider() {
+  case "$DEVSK_PROVIDER" in
+    openrouter)
+      DEVSK_BASE_URL="${DEVSK_BASE_URL:-https://openrouter.ai/api/v1}"
+      DEVSK_API_KEY="${DEVSK_API_KEY:-${OPENROUTER_API_KEY:-}}"
+      DEVSK_MODEL="${DEVSK_MODEL:-openrouter/auto}"
+      ;;
+    freegateway)
+      DEVSK_BASE_URL="${DEVSK_BASE_URL:-https://gateway.kilo.ai/api/v1}"
+      DEVSK_API_KEY="${DEVSK_API_KEY:-${FREE_GATEWAY_KEY:-${KILO_KEY:-}}}"
+      DEVSK_MODEL="${DEVSK_MODEL:-free/gateway-auto}"
+      ;;
+    nvidia)
+      DEVSK_BASE_URL="${DEVSK_BASE_URL:-https://integrate.api.nvidia.com/v1}"
+      DEVSK_API_KEY="${DEVSK_API_KEY:-${NVIDIA_API_KEY:-}}"
+      DEVSK_MODEL="${DEVSK_MODEL:-nvidia/nemotron-auto}"
+      ;;
+    custom)
+      : # Use provided values as-is
+      ;;
+    *)
+      echo "Warning: Unknown provider '$DEVSK_PROVIDER', using custom defaults" >&2
+      ;;
+  esac
+}
+resolve_provider
+
+run() {
+  if [[ "$DRY_RUN" -eq 1 ]]; then
+    echo "[dry-run] $*"
+  else
+    "$@"
+  fi
+}
+
+echo "============================================================"
+echo "  devsk container - $AGENT"
+echo "============================================================"
+echo "  Agent:        $AGENT"
+echo "  Provider:     $DEVSK_PROVIDER"
+echo "  Model:        $DEVSK_MODEL"
+echo "  Base URL:     $DEVSK_BASE_URL"
+echo "  Skill repo:   $DEVSK_SKILL_REPO"
+echo "  Skill dir:    $DEVSK_SKILL_DIR"
+echo "  Monitor:      $([[ $SKIP_MONITOR -eq 1 ]] && echo disabled || echo enabled)"
+echo "============================================================"
+
+# Step 1: Clone skills repo
+if [[ "$SKIP_CLONE" -eq 0 ]]; then
+  echo "[devsk] Cloning skills repo: $DEVSK_SKILL_REPO"
+  run mkdir -p "$DEVSK_SKILL_DIR"
+  if [[ -d "$DEVSK_SKILL_DIR/.git" ]]; then
+    echo "[devsk] Skills repo exists, refreshing..."
+    run git -C "$DEVSK_SKILL_DIR" fetch origin
+    run git -C "$DEVSK_SKILL_DIR" reset --hard origin/dev
+  else
+    run git -C "$DEVSK_SKILL_DIR" init
+    run git -C "$DEVSK_SKILL_DIR" remote add origin "$DEVSK_SKILL_REPO"
+    run git -C "$DEVSK_SKILL_DIR" fetch origin --depth 1
+    run git -C "$DEVSK_SKILL_DIR" checkout -b dev origin/dev
+  fi
+else
+  echo "[devsk] Skipping clone, using existing: $DEVSK_SKILL_DIR"
+fi
+
+# Step 2: Install agent prompt hooks
+echo "[devsk] Installing prompt hooks for $AGENT"
+run python3 "$SELF_DIR/scripts/install_prompt_hooks.py" --source "$SELF_DIR/prompt-context.json"
+
+# Step 3: Write provider config for the monitor
+echo "[devsk] Writing provider config"
+mkdir -p "$DEVSK_PROVIDER_DIR"
+cat > "$DEVSK_PROVIDER_DIR/config.json" <<PROVIDEOF
+{
+  "provider": "$DEVSK_PROVIDER",
+  "model": "$DEVSK_MODEL",
+  "api_key": "$DEVSK_API_KEY",
+  "base_url": "$DEVSK_BASE_URL",
+  "agent": "$AGENT"
+}
+PROVIDEOF
+
+# Step 4: Start sub-engine monitor (background)
+MONITOR_PID=""
+if [[ "$SKIP_MONITOR" -eq 0 ]]; then
+  echo "[devsk] Starting sub-engine monitor..."
+  run python3 "$SELF_DIR/scripts/devsk-monitor/monitor.py" \
+    --agent "$AGENT" \
+    --provider "$DEVSK_PROVIDER" \
+    --model "$DEVSK_MODEL" \
+    --api-key "$DEVSK_API_KEY" \
+    --base-url "$DEVSK_BASE_URL" \
+    --skill-repo "$DEVSK_SKILL_DIR" \
+    &
+  MONITOR_PID=$!
+  echo "[devsk] Monitor PID: $MONITOR_PID"
+fi
+
+# Step 5: Save container context for the agent
+mkdir -p "$DEVSK_CONTAINER_DIR/$AGENT"
+cat > "$DEVSK_CONTAINER_DIR/$AGENT/context.json" <<CONTEXTEOF
+{
+  "agent": "$AGENT",
+  "provider": "$DEVSK_PROVIDER",
+  "model": "$DEVSK_MODEL",
+  "skill_repo": "$DEVSK_SKILL_DIR",
+  "monitor_pid": ${MONITOR_PID:-0},
+  "started_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date +%s)"
+}
+CONTEXTEOF
+
+# Step 6: Export environment variables for the agent
+export DEVSK_AGENT="$AGENT"
+export DEVSK_PROVIDER="$DEVSK_PROVIDER"
+export DEVSK_MODEL="$DEVSK_MODEL"
+export DEVSK_BASE_URL="$DEVSK_BASE_URL"
+export DEVSK_API_KEY="$DEVSK_API_KEY"
+export DEVSK_SKILL_DIR="$DEVSK_SKILL_DIR"
+export DEVSK_CONTAINER_DIR="$DEVSK_CONTAINER_DIR/$AGENT"
+
+# Step 7: Launch the agent wrapper
+AGENT_WRAPPER="$SELF_DIR/scripts/devsk-agent/${AGENT}.sh"
+if [[ -f "$AGENT_WRAPPER" ]]; then
+  echo "[devsk] Launching agent wrapper: $AGENT_WRAPPER"
+  echo "============================================================"
+  run bash "$AGENT_WRAPPER" "${AGENT_ARGS[@]}"
+else
+  echo "[devsk] No wrapper for $AGENT, launching agent directly"
+  echo "============================================================"
+  case "$AGENT" in
+    codex) run codex "${AGENT_ARGS[@]}" ;;
+    claude) run claude "${AGENT_ARGS[@]}" ;;
+    opencode) run opencode "${AGENT_ARGS[@]}" ;;
+    aider) run aider "${AGENT_ARGS[@]}" ;;
+    kilo) run kilo "${AGENT_ARGS[@]}" ;;
+    pi) run pi "${AGENT_ARGS[@]}" ;;
+  esac
+fi
+
+AGENT_EXIT=$?
+
+# Step 8: Stop monitor
+if [[ -n "$MONITOR_PID" ]] && kill -0 "$MONITOR_PID" 2>/dev/null; then
+  echo "[devsk] Stopping monitor (PID: $MONITOR_PID)..."
+  kill "$MONITOR_PID" 2>/dev/null || true
+  wait "$MONITOR_PID" 2>/dev/null || true
+fi
+
+echo "[devsk] Container exited with code: $AGENT_EXIT"
+exit "$AGENT_EXIT"
