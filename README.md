@@ -6,7 +6,7 @@ GitHub `bitzzdev/devSkills`, branch `dev`, is the source and publication destina
 
 ## Run an agent under DevSK
 
-The workspace launcher builds the Rust supervisor with Cargo. The supervised
+The source checkout launcher builds the Rust supervisor with Cargo. The Linux release installer supplies the prebuilt supervisor. The supervised
 CLI keeps its normal terminal, arguments, and exit status:
 
 ```sh
@@ -101,6 +101,29 @@ Workspace-specific tracking is maintained in `cstate/`:
 - `cstate/progress.json` - current phase, checkpoints, active skills, last commit, CI status
 - `cstate/issues.json` - open and resolved issues
 - `cstate/rules.json` - workspace-specific rules
+
+## Install a prebuilt Linux release
+
+The release installer uses public HTTPS asset URLs. Install with either
+curl or wget:
+
+```sh
+curl -fsSL https://github.com/bitzzdev/devSkills/releases/latest/download/installDevsk.sh | bash
+# Or
+wget -qO- https://github.com/bitzzdev/devSkills/releases/latest/download/installDevsk.sh | bash
+```
+
+It selects Linux x86-64 or ARM64, verifies the SHA-256 checksum, and
+installs `devsk` under `~/.local/bin` by default. The archives target
+glibc 2.35 or newer. Cargo is optional for release installs. Use
+`bash installDevsk.sh v0.1.0` with a downloaded script to pin a release.
+Rerun the installer to update. The installer retries downloads and uses
+direct release URLs without a GitHub account or REST API quota. GitHub
+may still throttle its download service.
+
+Tags matching the version in `Cargo.toml`, such as `v0.1.0`, trigger
+the release workflow. It builds and tests both architectures, verifies
+both assets, and publishes them with the installer.
 
 ## Install
 

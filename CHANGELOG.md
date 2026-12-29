@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Publish checksummed Linux x86-64 and ARM64 release archives and install them over HTTPS with installDevsk.sh.
+
 - Rebuilt the DevSK process supervisor and per-session watcher in Rust. Added configurable Git and local skill sources and native Codex and Claude Code feedback.
 
 ### Changed

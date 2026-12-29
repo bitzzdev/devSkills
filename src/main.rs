@@ -112,7 +112,19 @@ fn app_data() -> io::Result<PathBuf> {
 fn root() -> PathBuf {
     env::var_os("DEVSK_ROOT")
         .map(PathBuf::from)
-        .unwrap_or(PathBuf::from(env!("CARGO_MANIFEST_DIR")))
+        .or_else(|| {
+            let executable = env::current_exe().ok()?;
+            let directory = executable.parent()?;
+            if directory.file_name()? != "bin" {
+                return None;
+            }
+            let bundle = directory.parent()?;
+            bundle
+                .join("install.sh")
+                .is_file()
+                .then(|| bundle.to_path_buf())
+        })
+        .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")))
 }
 
 fn configuration(data: &Path) -> io::Result<Value> {

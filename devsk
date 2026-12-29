@@ -28,6 +28,9 @@ target="${DEVSK_TARGET_DIR:-$checkout/target}"
 if [[ -n "${DEVSK_NATIVE_BINARY:-}" ]]; then
   exec "$DEVSK_NATIVE_BINARY" "$@"
 fi
+if [[ -x "$checkout/bin/devsk" ]]; then
+  exec "$checkout/bin/devsk" "$@"
+fi
 if ! command -v cargo >/dev/null 2>&1; then
   printf 'DevSK requires Cargo to build its Rust supervisor. A prebuilt executable can be set with DEVSK_NATIVE_BINARY.\n' >&2
   exit 1
