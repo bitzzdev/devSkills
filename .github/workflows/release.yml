@@ -1,0 +1,33 @@
+name: Publish devSkills source
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+permissions:
+  contents: write
+concurrency:
+  group: release-${{ github.ref }}
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Verify source installer
+        run: |
+          sh scripts/validate.sh
+          sh shell/test_native_install.sh
+          git archive --format=tar.gz --prefix=devSkills/ -o devSkills.tar.gz HEAD
+          sha256sum devSkills.tar.gz > devSkills.tar.gz.sha256
+          mkdir -p smoke/source smoke/home smoke/config
+          tar -xzf devSkills.tar.gz -C smoke/source
+          HOME="$PWD/smoke/home" XDG_CONFIG_HOME="$PWD/smoke/config" \
+            sh smoke/source/devSkills/install.sh --agent codex --global-only
+          test -s smoke/home/.codex/AGENTS.md
+          test -s smoke/home/.agents/skills/seo/SKILL.md
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$RELEASE_TAG" --verify-tag --generate-notes \
+            --title "devSkills $RELEASE_TAG" devSkills.tar.gz devSkills.tar.gz.sha256

@@ -18,12 +18,12 @@ Thanks for your interest in contributing.
 - Keep `SKILL.md` focused. Move long lists and templates into `references/` and say when to read them.
 - Add the skill to the table in `README.md`.
 
-Run `python scripts/validate_skills.py` before opening a pull request. CI runs the same check.
+Run sh scripts/validate.sh before opening a pull request. CI runs the same check.
 
 ## Style
 
 - Keep changes small and focused.
-- Write plainly. No emoji, no em dashes, no marketing language. The `human-writing` skill has a scanner you can run: `python human-writing/scripts/scan.py <path>`.
+- Write plainly. Use the shared writing rules and review documentation before publishing.
 - Commit messages follow the format in [`context-rich-commits`](context-rich-commits): a short imperative subject, then the why, the changes and how you checked them.
 
 ## Reporting issues
