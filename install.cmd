@@ -22,12 +22,12 @@ exit /b 2
 :agent
 if "%~2"=="" goto missing
 set "DEVS_AGENTS=%DEVS_AGENTS% %~2"
-shift
+shift /1
 goto next
 :workspace
 if "%~2"=="" goto missing
 set "DEVS_WORKSPACE=%~f2"
-shift
+shift /1
 goto next
 :forget
 if "%~2"=="" goto missing
@@ -55,7 +55,7 @@ exit /b 2
 echo Usage: install.cmd [--agent NAME] [--workspace PATH] [--global-only] [--dry-run] [--no-personal]
 exit /b 0
 :next
-shift
+shift /1
 goto options
 :run
 powershell.exe -NoLogo -NoProfile -File "%~dp0scripts\install-windows.ps1"
