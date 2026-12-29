@@ -21,13 +21,13 @@ organization_project "${DEVSK_REMOTE:-origin}"
 case "$current:$target" in
     dev:pre-prod)
         check_github
-        passed=$(gh run list --repo "github.com/$github_project" --branch dev --commit "$sha" \
+        passed=$(gh run list --repo "github.com/$github_project" --branch dev --event push --commit "$sha" \
             --workflow "${DEVSK_VALIDATION_WORKFLOW:-validate.yml}" --limit 1 \
             --json conclusion --jq '.[0].conclusion')
         [[ "$passed" == success ]] || { echo "Required dev CI has not passed for $sha." >&2; exit 4; }
         ;;
     pre-prod:prod)
-        read -r -p "Type YES to promote $sha to prod: " confirmation
+        read -r -p "Verify pre-prod revision $sha and type YES to promote it to prod: " confirmation </dev/tty
         [[ "$confirmation" == YES ]] || exit 1
         ;;
     *) echo "Promote dev to pre-prod or pre-prod to prod." >&2; exit 3 ;;

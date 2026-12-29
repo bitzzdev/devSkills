@@ -2,7 +2,9 @@
   "version": 1,
   "updated": "2026-12-29T00:00:00Z",
   "rules": [
-    "Publish devSkills changes on GitHub and GitLab under the bitzzdev organization and publish a source release after GitHub dev CI passes.",
+    "Distribute devSkills from the repository checkout. Keep release publication disabled.",
+    "When the authenticated gh or glab username is bitzzdev, bitzzzdev, or devlovescs, read the Bitzzdev repository rules before choosing remotes or branches.",
+    "For bitzzdev and xehhq repositories, push to dev first on the corresponding remotes. Promote the same source to pre-prod after required dev CI passes. Every push to prod requires explicit human verification of the exact pre-prod revision.",
     "Install standing policies as native Markdown instruction files. Install specialized workflows as on-demand skills."
   ]
 }

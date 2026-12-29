@@ -1,13 +1,14 @@
 # Shared destination and authentication checks for the personal Git commands.
 organization_project() {
-    local remote="$1" url slug source_path
+    local remote="$1" url slug source_owner source_path
     url=$(git remote get-url --push "$remote") || return
-    if [[ ! "$url" =~ ^(https://|ssh://git@|git@)(github\.com|gitlab\.com)[:/]bitzzdev/(([a-zA-Z0-9_][a-zA-Z0-9._-]*/)*[a-zA-Z0-9_][a-zA-Z0-9._-]*)$ ]]; then
-        echo "Remote $remote must point to a bitzzdev organization project on GitHub or GitLab." >&2
+    if [[ ! "$url" =~ ^(https://|ssh://git@|git@)(github\.com|gitlab\.com)[:/](bitzzdev|xehhq)/(([a-zA-Z0-9_][a-zA-Z0-9._-]*/)*[a-zA-Z0-9_][a-zA-Z0-9._-]*)$ ]]; then
+        echo "Remote $remote must point to a bitzzdev or xehhq project on GitHub or GitLab." >&2
         return 2
     fi
     source_host="${BASH_REMATCH[2]}"
-    source_path="${BASH_REMATCH[3]%.git}"
+    source_owner="${BASH_REMATCH[3]}"
+    source_path="${BASH_REMATCH[4]%.git}"
     slug="${source_path##*/}"
     if [[ "$source_host" == github.com && "$source_path" == */* ]]; then
         echo "GitHub organization remotes must identify a single repository." >&2
@@ -17,17 +18,17 @@ organization_project() {
         echo "Remote $remote has an invalid project slug." >&2
         return 2
     fi
-    project="bitzzdev/$slug"
+    project="$source_owner/$slug"
     github_mapping=$(git config --local --get devsk.githubProject || :)
     gitlab_mapping=$(git config --local --get devsk.gitlabProject || :)
     github_project="${github_mapping:-$project}"
     gitlab_project="${gitlab_mapping:-$project}"
     if [[ "$source_host" == gitlab.com && -z "$gitlab_mapping" ]]; then
-        gitlab_project="bitzzdev/$source_path"
+        gitlab_project="$source_owner/$source_path"
     fi
-    if [[ ! "$github_project" =~ ^bitzzdev/[a-zA-Z0-9_][a-zA-Z0-9._-]*$ ||
-          ! "$gitlab_project" =~ ^bitzzdev/([a-zA-Z0-9_][a-zA-Z0-9._-]*/)*[a-zA-Z0-9_][a-zA-Z0-9._-]*$ ]]; then
-        echo "Project mappings must stay under bitzzdev on both providers." >&2
+    if [[ ! "$github_project" =~ ^(bitzzdev|xehhq)/[a-zA-Z0-9_][a-zA-Z0-9._-]*$ ||
+          ! "$gitlab_project" =~ ^(bitzzdev|xehhq)/([a-zA-Z0-9_][a-zA-Z0-9._-]*/)*[a-zA-Z0-9_][a-zA-Z0-9._-]*$ ]]; then
+        echo "Project mappings must stay under bitzzdev or xehhq on both providers." >&2
         return 2
     fi
 }
@@ -36,8 +37,8 @@ check_github() {
     local full_name
     gh auth status --hostname github.com >/dev/null 2>&1 || return
     full_name=$(gh api --hostname github.com "repos/$github_project" \
-        --jq 'select(.owner.type == "Organization" and .owner.login == "bitzzdev" and .permissions.push) | .full_name') || return
-    [[ "$(printf %s "$full_name" | tr "[:upper:]" "[:lower:]")" ==        "$(printf %s "$github_project" | tr "[:upper:]" "[:lower:]")" ]]
+        --jq 'select(.owner.type == "Organization" and .permissions.push) | .full_name') || return
+    [[ "${full_name,,}" == "${github_project,,}" ]]
 }
 
 check_gitlab() {
@@ -50,7 +51,7 @@ check_gitlab() {
     payload=$(glab api --hostname gitlab.com "projects/${gitlab_project//\//%2F}") || return
     jq -e --arg project "$gitlab_project" '
         .path_with_namespace == $project and .namespace.kind == "group"
-        and (.namespace.full_path | split("/") | first) == "bitzzdev"
+        and (.namespace.full_path | split("/") | first) == ($project | split("/") | first)
         and ([.permissions.project_access.access_level // 0, .permissions.group_access.access_level // 0] | max >= 30)
     ' >/dev/null <<< "$payload"
 }
