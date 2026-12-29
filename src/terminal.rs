@@ -1,3 +1,4 @@
+use crate::panes::{recent_activity, Layout, TerminalReplies};
 use crate::{status_code, watch};
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
@@ -42,6 +43,16 @@ fn window_size() -> io::Result<libc::winsize> {
 
 struct RawMode(libc::termios);
 
+struct AlternateScreen;
+
+impl Drop for AlternateScreen {
+    fn drop(&mut self) {
+        let mut output = io::stdout().lock();
+        let _ = output.write_all(b"\x1b[?2026l\x1b[0m\x1b[?25h\x1b[?1l\x1b[?2004l\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1005l\x1b[?1006l\x1b[?1015l\x1b>\x1b[0 q\x1b[?1049l");
+        let _ = output.flush();
+    }
+}
+
 impl Drop for RawMode {
     fn drop(&mut self) {
         // SAFETY: this termios was saved from stdin before setting raw mode.
@@ -50,8 +61,9 @@ impl Drop for RawMode {
 }
 
 impl Terminal {
-    pub fn open() -> io::Result<Self> {
+    pub fn open(menu: bool) -> io::Result<Self> {
         let size = window_size()?;
+        let agent_size = Layout::new(size, menu).agent_size(size);
         let mut original = MaybeUninit::uninit();
         let mut master = -1;
         let mut slave = -1;
@@ -64,7 +76,7 @@ impl Terminal {
                 &mut slave,
                 std::ptr::null_mut(),
                 &original,
-                &size,
+                &agent_size,
             ))?;
             (
                 File::from_raw_fd(master),
@@ -129,16 +141,25 @@ impl Terminal {
             check(libc::tcsetattr(STDIN, libc::TCSANOW, &raw))?;
         }
         let _restore = RawMode(original);
+        let _alternate = AlternateScreen;
         let stdout = io::stdout();
         let mut output = stdout.lock();
+        output.write_all(b"\x1b[?1049h")?;
+        let mut layout = Layout::new(size, menu);
+        let mut agent = vt100::Parser::new_with_callbacks(
+            layout.agent_rows,
+            layout.agent_cols,
+            0,
+            TerminalReplies::default(),
+        );
+        let mut modes = String::new();
         let mut keys = Keys::default();
         let mut pending = Vec::new();
         let mut flush_keys_at = Instant::now();
-        let mut panel = panel_text(dir, menu, size);
-        output.write_all(panel.as_bytes())?;
-        output.flush()?;
-        let mut last_output = Instant::now();
-        let mut dirty = false;
+        let mut last_render = Instant::now() - Duration::from_secs(1);
+        let mut last_frame = String::new();
+        let mut last_activity = String::new();
+        let mut agent_changed = true;
         let mut buffer = [0; 8192];
 
         loop {
@@ -184,10 +205,20 @@ impl Terminal {
                         updated.ws_ypixel,
                     )
                 {
-                    // SAFETY: updated points to a valid winsize and master is open.
-                    unsafe { check(libc::ioctl(master.as_raw_fd(), libc::TIOCSWINSZ, &updated))? };
+                    layout = Layout::new(updated, menu);
+                    agent.set_size(layout.agent_rows, layout.agent_cols);
+                    let agent_size = layout.agent_size(updated);
+                    // SAFETY: agent_size points to a valid winsize and master is open.
+                    unsafe {
+                        check(libc::ioctl(
+                            master.as_raw_fd(),
+                            libc::TIOCSWINSZ,
+                            &agent_size,
+                        ))?
+                    };
                     size = updated;
-                    dirty = true;
+                    last_frame.clear();
+                    agent_changed = true;
                 }
             }
 
@@ -195,11 +226,10 @@ impl Terminal {
             if fds[0].revents & (libc::POLLIN | libc::POLLHUP) != 0 {
                 match master.read(&mut buffer) {
                     Ok(count) if count > 0 => {
-                        output.write_all(&buffer[..count])?;
-                        output.flush()?;
+                        agent.process(&buffer[..count]);
+                        pending.append(&mut agent.callbacks_mut().0);
                         read_output = true;
-                        dirty = true;
-                        last_output = Instant::now();
+                        agent_changed = true;
                     }
                     Ok(_) => {}
                     Err(error)
@@ -213,6 +243,13 @@ impl Terminal {
                 if read_output {
                     continue;
                 }
+                drop(output);
+                drop(_alternate);
+                drop(_restore);
+                let final_text = agent.screen().contents();
+                if !final_text.trim().is_empty() && !agent.screen().alternate_screen() {
+                    writeln!(io::stdout(), "{}", final_text.trim_end())?;
+                }
                 return Ok(status_code(status));
             }
 
@@ -221,15 +258,31 @@ impl Terminal {
                 let count = unsafe { libc::read(STDIN, buffer.as_mut_ptr().cast(), buffer.len()) };
                 if count > 0 {
                     for action in keys.feed(&buffer[..count as usize], &mut pending) {
-                        if action == Action::Start {
-                            fs::write(dir.join("monitor-started"), "")?;
-                            match fs::remove_file(dir.join("monitor-paused")) {
-                                Ok(()) => watch::set_status(dir, "Watching agent activity"),
-                                Err(error) if error.kind() == io::ErrorKind::NotFound => {}
-                                Err(error) => return Err(error),
+                        match action {
+                            Action::Start => {
+                                fs::write(dir.join("monitor-started"), "")?;
+                                match fs::remove_file(dir.join("monitor-paused")) {
+                                    Ok(()) => watch::set_status(dir, "Watching agent activity"),
+                                    Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                                        watch::activity(dir, "Watcher started manually")
+                                    }
+                                    Err(error) => return Err(error),
+                                }
                             }
-                        } else {
-                            fs::write(dir.join("monitor-paused"), "")?;
+                            Action::Pause => {
+                                fs::write(dir.join("monitor-paused"), "")?;
+                                watch::activity(dir, "Watcher paused manually");
+                            }
+                            Action::Submit
+                                if watch::waiting(dir) && !dir.join("input-submitted").exists() =>
+                            {
+                                fs::write(dir.join("input-submitted"), "")?;
+                                watch::activity(
+                                    dir,
+                                    "Input sent to agent. Awaiting prompt or tool hook",
+                                );
+                            }
+                            Action::Submit => {}
                         }
                     }
                     flush_keys_at = Instant::now() + Duration::from_millis(75);
@@ -251,14 +304,28 @@ impl Terminal {
                 }
             }
 
-            if last_output.elapsed() >= Duration::from_millis(35) {
-                let next = panel_text(dir, menu, size);
-                if dirty || panel != next {
-                    output.write_all(next.as_bytes())?;
-                    output.flush()?;
-                    panel = next;
-                    dirty = false;
+            if last_render.elapsed() >= Duration::from_millis(35) {
+                let next_modes = agent.screen().input_mode_formatted();
+                if modes != next_modes {
+                    // Forward input modes only. Cursor movement and drawing stay in the pane.
+                    output.write_all(
+                        b"\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1005l\x1b[?1006l\x1b[?1015l",
+                    )?;
+                    output.write_all(next_modes.as_bytes())?;
+                    modes = next_modes;
                 }
+                let log = recent_activity(dir).unwrap_or_default();
+                if agent_changed || last_activity != log {
+                    let next = layout.draw(agent.screen(), dir, &log);
+                    if last_frame != next {
+                        output.write_all(next.as_bytes())?;
+                        last_frame = next;
+                    }
+                    last_activity = log;
+                    agent_changed = false;
+                }
+                output.flush()?;
+                last_render = Instant::now();
             }
         }
     }
@@ -268,6 +335,7 @@ impl Terminal {
 enum Action {
     Start,
     Pause,
+    Submit,
 }
 
 #[derive(Default)]
@@ -295,6 +363,9 @@ impl Keys {
                 || !self.pasting
                     && (START.starts_with(&self.prefix) || PAUSE.starts_with(&self.prefix)))
             {
+                if !self.pasting && matches!(self.prefix.as_slice(), b"\r" | b"\n") {
+                    actions.push(Action::Submit);
+                }
                 if byte == 0x1b && self.prefix.len() > 1 {
                     self.prefix.pop();
                     passthrough.append(&mut self.prefix);
@@ -306,37 +377,6 @@ impl Keys {
         }
         actions
     }
-}
-
-fn panel_text(dir: &Path, menu: bool, size: libc::winsize) -> String {
-    let columns = usize::from(size.ws_col);
-    if columns < 32 || size.ws_row < 5 {
-        return String::new();
-    }
-    let menu_width = if menu && columns >= 56 { 24 } else { 0 };
-    let width = (columns - menu_width - 2).min(54);
-    let start = columns - width;
-    let message = if watch::paused(dir) {
-        "Paused (F7 to resume)".to_owned()
-    } else if watch::waiting(dir) {
-        "Waiting for the first prompt".to_owned()
-    } else {
-        fs::read_to_string(dir.join("status")).unwrap_or_default()
-    };
-    let line = message
-        .chars()
-        .filter(|ch| ch.is_ascii() && !ch.is_ascii_control())
-        .take(width)
-        .collect::<String>();
-    let mut panel = format!(
-        "\x1b7\x1b[1;{start}H\x1b[0;1;30;46m{:<width$}\x1b[2;{start}H\x1b[0;30;47m{line:<width$}",
-        " DevSK watcher",
-    );
-    if menu_width != 0 {
-        panel.push_str("\x1b[1;1H\x1b[0;1;30;46m DevSK controls         \x1b[2;1H\x1b[0;30;47m F7 Start    F8 Pause   ");
-    }
-    panel.push_str("\x1b8");
-    panel
 }
 
 #[cfg(test)]

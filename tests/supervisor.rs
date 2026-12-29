@@ -206,8 +206,7 @@ import json, os, subprocess, time
 def event(name, **fields):
     payload = json.dumps(dict(hook_event_name=name, session_id="fixture-model", **fields))
     return subprocess.check_output([os.environ["DEVSK_TEST_BINARY"], "__devsk_supervisor_hook"], input=payload.encode())
-event("UserPromptSubmit", prompt="private prompt should stay local")
-event("PostToolUse", tool_name="Edit")
+event("PostToolUse", tool_name="Edit", prompt="private prompt should stay local")
 for _ in range(45):
     advice = event("PostToolUse", tool_name="Read")
     assert b"fallback" not in advice
@@ -298,7 +297,7 @@ fn interactive_watcher_controls_and_first_prompt_gate() {
     executable(
         &root.join("codex"),
         r#"#!/usr/bin/env python3
-import json, os, subprocess
+import json, os, subprocess, time
 def event(name, **fields):
     payload = json.dumps(dict(hook_event_name=name, session_id=session, **fields))
     return subprocess.check_output(
@@ -306,6 +305,7 @@ def event(name, **fields):
         input=payload.encode(),
     )
 session = "first"
+event("SessionStart")
 print("agent ready", flush=True)
 while True:
     action = input()
@@ -315,26 +315,35 @@ while True:
         session = "second"
     if action == "prompt":
         event("UserPromptSubmit", prompt="Repair a build")
+    if action == "size":
+        print(f"agent width: {os.get_terminal_size().columns}", flush=True)
     if action == "fail":
         event("PostToolUse", tool_name="Bash", tool_response={"exit_code": 1})
     if action == "read":
         suggestion = event("PostToolUse", tool_name="Read")
         print("advice delivered" if b"errorDocs" in suggestion else "no advice", flush=True)
+    if action == "read-wait":
+        for _ in range(30):
+            if b"errorDocs" in event("PostToolUse", tool_name="Read"):
+                print(f"advice for {session}", flush=True)
+                break
+            time.sleep(.1)
 "#,
     );
     let output = Command::new("python3")
         .arg("-c")
         .arg(
             r#"
-import fcntl, json, os, pathlib, pty, select, struct, subprocess, termios, time
+import fcntl, json, os, pathlib, pty, select, struct, subprocess, termios, threading, time
+from http.server import BaseHTTPRequestHandler, HTTPServer
 root = pathlib.Path.cwd()
 settings = root / "data/devsk/providers/config.json"
 settings.parent.mkdir(parents=True)
 
-def run(config, exercise):
+def run(config, exercise, columns=100):
     settings.write_text(json.dumps(config))
     master, slave = pty.openpty()
-    fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 100, 0, 0))
+    fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 24, columns, 0, 0))
     original = termios.tcgetattr(slave)
     binary = os.environ["DEVSK_TEST_BINARY"]
     proc = subprocess.Popen(
@@ -373,19 +382,18 @@ def run(config, exercise):
 
 def immediate(expect, send):
     expect(b"Watching activity (local checks)")
-    expect(b"DevSK controls")
+    send(b"size\n")
+    expect(b"agent width: 66")
 
 def deferred(expect, send):
     expect(b"Waiting for the first prompt")
     expect(b"agent ready")
-    send(b"fail\nread\n")
-    expect(b"no advice")
     send(b"prompt\n")
-    expect(b"Watching activity (local checks)")
+    expect(b"Prompt confirmed by agent hook")
     send(b"fail\n")
     expect(b"Local check suggests errorDocs")
-    send(b"read\n")
-    expect(b"advice delivered")
+    send(b"read-wait\n")
+    expect(b"advice for first")
     send(b"\x1b[19~")
     expect(b"Paused (F7 to resume)")
     send(b"new\nfail\nread\n")
@@ -394,18 +402,61 @@ def deferred(expect, send):
     expect(b"Watching agent activity")
     send(b"fail\n")
     expect(b"Local check suggests errorDocs")
-    send(b"read\n")
-    expect(b"advice delivered")
+    send(b"read-wait\n")
+    expect(b"advice for second")
 
 def manually_start(expect, send):
     expect(b"Waiting for the first prompt")
     send(b"\x1b[18~")
-    expect(b"Watching activity (local checks)")
+    expect(b"Watcher started manually")
 
-run({}, immediate)
+def fallback_turn_hook(expect, send):
+    expect(b"agent ready")
+    send(b"\n")
+    expect(b"Input sent. Awaiting hook")
+    send(b"fail\n")
+    expect(b"Local check suggests errorDocs")
+
+assert b"DevSK controls" in run({}, immediate)
+def stacked(expect, send):
+    expect(b"\x1b[17;1H\x1b[0;1;30;46mDevSK watcher")
+    send(b"size\n")
+    expect(b"agent width: 64")
+run({}, stacked, columns=64)
 hidden_menu = run({"watcher_start": "first_prompt", "show_top_left_menu": False}, deferred)
 assert b"DevSK controls" not in hidden_menu
 run({"watcher_start": "first_prompt"}, manually_start)
+run({"watcher_start": "first_prompt"}, fallback_turn_hook)
+
+class ModelHandler(BaseHTTPRequestHandler):
+    def do_POST(self):
+        request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        assert request["model"] == "fixture-model"
+        time.sleep(.2)
+        self.send_response(self.server.response_status)
+        self.end_headers()
+        self.wfile.write(b'{"choices":[{"message":{"content":"OK"}}]}')
+
+with HTTPServer(("127.0.0.1", 0), ModelHandler) as server:
+    model_thread = threading.Thread(target=server.serve_forever, daemon=True)
+    model_thread.start()
+    config = {"watcher_start": "first_prompt", "provider": "custom", "model": "fixture-model",
+              "base_url": f"http://127.0.0.1:{server.server_port}"}
+    def model_activity(expect, send):
+        expect(b"agent ready")
+        send(b"prompt\n")
+        expect(b"Requesting review from")
+        expect(b"Model replied: no skill")
+    server.response_status = 200
+    run(config, model_activity)
+    def model_error(expect, send):
+        expect(b"agent ready")
+        send(b"prompt\n")
+        expect(b"Model request failed: HTTP 429")
+        expect(b"Model unavailable. Using local")
+    server.response_status = 429
+    run(config, model_error)
+    server.shutdown()
 "#,
         )
         .current_dir(root)

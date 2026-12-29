@@ -41,13 +41,18 @@ disables observation. Other CLIs retain argument passthrough and can send
 events through a native adapter that invokes the DevSK hook entry point.
 They need such an adapter for automatic transcript feedback.
 
-In interactive terminals, the top-right DevSK watcher panel shows its current
-activity and skill suggestions. The watcher starts immediately by default.
-In `devsk --config`, choose **Set watcher startup** to wait for the first
-submitted prompt. This mode uses `UserPromptSubmit` from the agent's native
-hooks or adapter. Press **F7** to start or resume the watcher and **F8** to
-pause it. **Toggle top-left controls** hides the shortcut menu while keeping
-the keys and watcher panel available. These settings apply to new sessions.
+Interactive sessions show the main agent on the left and DevSK watcher
+activity on the right. In narrower terminals, the watcher appears below the
+agent. Its activity log shows which hooks connected, when DevSK requested a
+model review, whether a response arrived, and when local checks took over.
+
+The watcher starts immediately by default. In `devsk --config`, choose **Set
+watcher startup** to wait for the first submitted prompt. A `UserPromptSubmit`
+hook starts the watcher directly. If that hook is missing, the pane shows that
+input was sent and waits for a tool or turn-end hook to confirm the turn. If
+Codex hooks never connect, use `/hooks` to review and trust the DevSK hooks.
+Press **F7** to start or resume the watcher and **F8** to pause it. **Toggle
+top-left controls** hides the shortcut menu. These settings apply to new sessions.
 
 `devsk provider`, `devsk mcp`, and workspace commands remain available.
 The Rust supervisor does not require the legacy MCP watcher.

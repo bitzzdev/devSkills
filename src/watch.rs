@@ -3,7 +3,7 @@ use crate::hooks::Event;
 use crate::model::Model;
 use serde_json::Value;
 use std::collections::{HashMap, HashSet, VecDeque};
-use std::fs::{self, File};
+use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -41,6 +41,22 @@ pub fn set_status(dir: &Path, message: &str) {
         if file.write_all(message.as_bytes()).is_ok() {
             let _ = file.persist(dir.join("status"));
         }
+    }
+    activity(dir, message);
+}
+
+pub fn activity(dir: &Path, message: &str) {
+    if let Ok(mut log) = OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(dir.join("activity"))
+    {
+        let safe: String = message
+            .chars()
+            .filter(|character| !character.is_control())
+            .take(240)
+            .collect();
+        let _ = writeln!(log, "{safe}");
     }
 }
 
@@ -186,6 +202,9 @@ fn advise(
 }
 
 fn record_event(event: Event, session: &mut Session, catalog: &Catalog) {
+    if event.name == "UserPromptSubmit" {
+        session.needs_review = true;
+    }
     if let Some(path) = event.transcript.clone() {
         session.transcript = Some(path);
     }
@@ -331,6 +350,19 @@ pub fn run(
             if let Ok(event) = fs::read(&path)
                 .and_then(|data| serde_json::from_slice::<Event>(&data).map_err(io::Error::other))
             {
+                let observation = match event.name.as_str() {
+                    "UserPromptSubmit" => Some("Prompt confirmed by agent hook"),
+                    "PostToolUseFailure" => Some("Agent reported a tool failure"),
+                    "PostToolUse" if event.failed => Some("Agent reported a tool failure"),
+                    "PostToolUse" if event.edited => Some("Agent edited a file"),
+                    "PostToolUse" if !event.reads.is_empty() => Some("Agent read a file"),
+                    "PostToolUse" => Some("Agent completed a tool call"),
+                    "Stop" => Some("Agent reached the end of a turn"),
+                    _ => None,
+                };
+                if let Some(observation) = observation {
+                    activity(dir, observation);
+                }
                 let session = sessions.entry(event.session.clone()).or_default();
                 record_event(event, session, catalog);
             }
@@ -368,7 +400,7 @@ pub fn run(
                     } else {
                         String::new()
                     };
-                    set_status(dir, "Reviewing activity with the model...");
+                    set_status(dir, &format!("Requesting review from {}", model.name));
                     let decision = model.review(&skills, &evidence, &conversation);
                     if stop.load(Ordering::Relaxed) || paused(dir) {
                         session.needs_review = true;
@@ -376,6 +408,20 @@ pub fn run(
                         break;
                     }
                     model_failed = decision.is_err();
+                    let response = match &decision {
+                        Ok(None) => "Model replied: no skill suggestion".to_owned(),
+                        Ok(Some(skill))
+                            if catalog
+                                .skills
+                                .get(skill)
+                                .is_some_and(|skill| !skill.personal) =>
+                        {
+                            format!("Model replied: {skill}")
+                        }
+                        Ok(Some(_)) => "Model replied without a valid skill identifier".to_owned(),
+                        Err(error) => format!("Model request failed: {error}"),
+                    };
+                    activity(dir, &response);
                     if let Ok(Some(skill)) = decision {
                         if advise(
                             dir,

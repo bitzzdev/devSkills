@@ -1,6 +1,7 @@
 mod catalog;
 mod hooks;
 mod model;
+mod panes;
 mod terminal;
 mod watch;
 
@@ -334,11 +335,13 @@ fn launch(options: Options, agent: &OsStr, args: &[OsString], data: &Path) -> io
         &data.join("sources"),
         options.offline,
     )?)?;
+    let mut model_problem = None;
     let model = if options.no_monitor {
         None
     } else {
         watcher_model(&options, &config).unwrap_or_else(|error| {
             eprintln!("DevSK watcher: {error}. Using local checks.");
+            model_problem = Some(error.to_string());
             None
         })
     };
@@ -356,13 +359,23 @@ fn launch(options: Options, agent: &OsStr, args: &[OsString], data: &Path) -> io
         fs::write(session.path().join("monitor-disabled"), "")?;
     }
     let known_hooks = configure_hook(harness, &env::current_exe()?)?;
+    let menu = config["show_top_left_menu"] != false;
+    let headless = (harness == "codex"
+        && args
+            .first()
+            .is_some_and(|argument| argument == "exec" || argument == "e"))
+        || (harness == "claude"
+            && args
+                .iter()
+                .any(|argument| argument == "--print" || argument == "-p"));
     let terminal = if !options.no_monitor
+        && !headless
         && io::stdin().is_terminal()
         && io::stdout().is_terminal()
         && io::stderr().is_terminal()
         && env::var_os("TERM").is_some_and(|term| term != "dumb" && !term.is_empty())
     {
-        match terminal::Terminal::open() {
+        match terminal::Terminal::open(menu) {
             Ok(terminal) => Some(terminal),
             Err(error) => {
                 eprintln!("DevSK watcher panel unavailable: {error}");
@@ -394,6 +407,37 @@ fn launch(options: Options, agent: &OsStr, args: &[OsString], data: &Path) -> io
         "Watching activity (local checks)"
     };
     fs::write(session.path().join("status"), status)?;
+    if !options.no_monitor {
+        watch::activity(session.path(), &format!("Main agent: {harness}"));
+        match harness {
+            "codex" => watch::activity(
+                session.path(),
+                "Awaiting agent hooks. Review and trust the DevSK hooks in Codex /hooks.",
+            ),
+            "claude" => watch::activity(
+                session.path(),
+                "Awaiting Claude Code hooks. Check /hooks if events do not arrive.",
+            ),
+            _ => watch::activity(
+                session.path(),
+                "Awaiting hook adapter. The watcher needs agent events to review activity.",
+            ),
+        }
+        if let Some(model) = &model {
+            watch::activity(session.path(), &format!("Model configured: {}", model.name));
+        } else if let Some(problem) = model_problem {
+            watch::activity(
+                session.path(),
+                &format!("Model configuration: {problem}. Using local checks."),
+            );
+        } else {
+            watch::activity(
+                session.path(),
+                "No model configured. Local checks are available. See devsk --config.",
+            );
+        }
+        watch::activity(session.path(), status);
+    }
 
     let stopped = Arc::new(AtomicBool::new(false));
     let interrupted = Arc::new(AtomicBool::new(false));
@@ -434,13 +478,7 @@ fn launch(options: Options, agent: &OsStr, args: &[OsString], data: &Path) -> io
         }))
     };
     let result = if let Some(terminal) = terminal {
-        terminal.run(
-            &mut child,
-            session.path(),
-            &stopped,
-            &interrupted,
-            config["show_top_left_menu"] != false,
-        )
+        terminal.run(&mut child, session.path(), &stopped, &interrupted, menu)
     } else {
         wait_for_agent(&mut child, session.path(), &stopped, &interrupted)
     };

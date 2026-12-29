@@ -1,6 +1,6 @@
 [package]
 name = "devsk"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 
 [dependencies]
@@ -10,3 +10,4 @@ serde_json = "1"
 signal-hook = "0.3"
 tempfile = "3"
 ureq = { version = "3", features = ["json"] }
+vt100 = "0.18.1"

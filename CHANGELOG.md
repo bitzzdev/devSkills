@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.3.0
+
+- Replaced the watcher overlay with a split view for interactive agents. The watcher pane shows hook activity, model requests and replies, tool failures, and skill suggestions.
+- Added a visible waiting state for unconfirmed prompt submissions and support for starting the watcher when a later hook confirms the turn.
+
 ## 0.2.0
 
 - Added a top-right watcher panel for interactive DevSK sessions. The watcher can start immediately or after the first prompt. F7 starts or resumes it, F8 pauses it, and the top-left shortcut menu can be hidden in configuration.

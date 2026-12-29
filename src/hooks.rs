@@ -239,8 +239,35 @@ pub fn run() -> io::Result<()> {
     }
     let event = Event::from_hook(&data);
     let enabled = !dir.join("monitor-disabled").exists();
-    if enabled && event.name == "UserPromptSubmit" && crate::watch::waiting(&dir) {
-        fs::write(dir.join("first-prompt"), "")?;
+    if enabled
+        && matches!(
+            event.name.as_str(),
+            "SessionStart"
+                | "UserPromptSubmit"
+                | "PreToolUse"
+                | "PostToolUse"
+                | "PostToolUseFailure"
+                | "Stop"
+        )
+    {
+        if fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(dir.join("hook-connected"))
+            .is_ok()
+        {
+            crate::watch::activity(&dir, "Agent hook connected");
+        }
+        let began_turn = matches!(
+            event.name.as_str(),
+            "PreToolUse" | "PostToolUse" | "PostToolUseFailure" | "Stop"
+        ) && dir.join("input-submitted").exists();
+        if crate::watch::waiting(&dir) && (event.name == "UserPromptSubmit" || began_turn) {
+            fs::write(dir.join("first-prompt"), "")?;
+            if began_turn {
+                crate::watch::activity(&dir, "Watcher started on confirmed agent activity");
+            }
+        }
     }
     let active = enabled && !crate::watch::paused(&dir) && !crate::watch::waiting(&dir);
     if active {
@@ -262,6 +289,9 @@ pub fn run() -> io::Result<()> {
         if let Ok(claim) = tempfile::NamedTempFile::new_in(&dir) {
             if fs::rename(pending, claim.path()).is_ok() {
                 let advice = fs::read_to_string(claim.path()).unwrap_or_default();
+                if !advice.is_empty() {
+                    crate::watch::activity(&dir, "Skill guidance delivered to the agent");
+                }
                 if can_continue && !advice.is_empty() {
                     println!("{}", json!({"decision":"block","reason":advice}));
                     return Ok(());
