@@ -26,6 +26,20 @@ blocks and skills. The installer preserves user-authored instruction text,
 locally edited skills, and independent skill checkouts. An old copied skill
 is retired only when it matches the known repository copy.
 
+## Prompt hooks
+
+The installer enables prompt hooks for Codex CLI, Claude Code, GitHub Copilot
+CLI, and OpenCode. Each hook reads the nearest project `AGENTS.md` and places
+`FOLLOW THESE RULES` above it. If no project file exists, it uses the agent's
+installed global rules. Hook output is refreshed on every prompt.
+
+On Linux and macOS, Codex, Claude Code, and Copilot hook installation requires
+`jq`. Windows uses the built-in Windows PowerShell. OpenCode uses a native
+plugin. Restart the agent after installation and review the new hook in Codex
+`/hooks` to trust it when prompted. Use `--no-prompt-hooks` to skip hook
+configuration on an install. For an installed hook, disable it in the agent
+or remove the DevSkills entry from its hook configuration.
+
 ## Native locations
 
 | Agent | Global rules | Global skills |
