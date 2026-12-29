@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.5.0
+
+- Install project and global Markdown instructions through native agent configuration.
+- Move debugging, CI, credentials, and Bitzzdev publishing into standing rules. Keep specialized workflows as on-demand skills.
+- Remove the wrapper, watcher, runtime installer, and binary release workflow. Publish a checksummed source archive.
+- Ship a POSIX sh installer and a Windows CMD installer, with shell-based tests and validation.
+
 ## 0.4.0
 
 - Start the watcher and check its model connection when the wrapped agent launches. Review activity from the DevSK terminal without installing agent hooks.

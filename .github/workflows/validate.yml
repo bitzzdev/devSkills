@@ -1,61 +1,27 @@
-name: Validate skills
-
+name: Validate rules and skills
 on:
   push:
     branches: [main, dev]
   pull_request:
     branches: [main, dev]
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
-  validate:
+  posix:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        python-version: ["3.12", "3.15"]
-    env:
-      CI_COMMIT_SHA: ${{ github.sha }}
-      CI_COMMIT_BEFORE_SHA: ${{ github.event.before || github.event.pull_request.base.sha || '' }}
     steps:
       - uses: actions/checkout@v7.0.1
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-python@v7.1.0
-        with:
-          python-version: ${{ matrix.python-version }}
-      - name: Install validator dependency
-        run: python -m pip install --disable-pip-version-check PyYAML==6.0.4
-      - name: Validate skill frontmatter
-        run: python scripts/validate_skills.py
-      - name: Compile Python tools
-        run: >-
-          python -m py_compile
-          scripts/validate_skills.py
-          scripts/verify.py
-          scripts/block_push.py
-          scripts/sync_skills.py
-          scripts/audit.py
-          scripts/install_agent_instructions.py
-          scripts/install_prompt_hooks.py
-          scripts/test_install_agent_instructions.py
-          human-writing/scripts/scan.py
-          human-writing/scripts/test_scan.py
-      - name: Test writing scanner
-        run: python -m unittest discover -s human-writing/scripts -p 'test_*.py' -v
-      - name: Check shared agent rules
-        run: python scripts/sync_agent_rules.py --check
-      - name: Test workspace instruction installer
-        run: python -m unittest discover -s scripts -p 'test_install_*.py' -v
-      - name: Check changed writing
-        run: python scripts/check_changed_writing.py
-      - name: Check shell syntax
-        run: >-
-          bash -n install.sh shell/install.sh
-          shell/shared/agent-skills.sh shell/bash/agent-skills.sh
-          shell/test_install.sh
-      - name: Test installer
-        run: bash shell/test_install.sh
+      - name: Validate native files
+        run: sh scripts/validate.sh
+      - name: Test POSIX installation
+        run: sh shell/test_native_install.sh
+      - name: Test organization push scope
+        run: bash shell/test_organization_push.sh
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Test Windows CMD installation
+        shell: cmd
+        run: call "%GITHUB_WORKSPACE%\shell\test_native_install.cmd"

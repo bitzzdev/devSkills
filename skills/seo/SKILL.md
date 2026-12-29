@@ -1,20 +1,17 @@
 ---
 name: seo
-description: Apply Google's official SEO and generative AI search (AEO/GEO) guidance to public websites.
-trigger: public website intended to rank in search
-personal: false
+description: Audit and improve a public website for Google Search using official Google guidance.
 ---
 
 # Google SEO Fundamentals
 
-Apply Google's official SEO guidance to public websites intended to rank in search. Optimize for generative AI search (AEO/GEO).
+1. Identify the site's public pages, intended audience, and priority search queries.
+2. Verify that priority pages return successful responses and can be crawled and indexed. Inspect robots directives, canonical URLs, redirects, sitemap entries, and internal links.
+3. Review title text, headings, content usefulness, and accessibility. Add structured data where the page supports it and validate the result.
+4. Measure changes with Search Console data when available. Verify the live pages and record which findings still require access or production data.
 
-Do not copy copyrighted text, images, or code from reference sites. Do not bypass robots rules, logins, paywalls, or rate limits.
+For AI search features, use the same technical and content requirements. Consult the current Google documentation before making claims about eligibility.
 
-## Do
-- Apply Google's official SEO guidance to public websites
-- Optimize for generative AI search (AEO/GEO)
-
-## Don't
-- Do not copy copyrighted text, images, or code from reference sites
-- Do not bypass robots rules, logins, paywalls, or rate limits
+- [Google Search Essentials](https://developers.google.com/search/docs/essentials)
+- [SEO Starter Guide](https://developers.google.com/search/docs/fundamentals/seo-starter-guide)
+- [AI features and your website](https://developers.google.com/search/docs/appearance/ai-features)
