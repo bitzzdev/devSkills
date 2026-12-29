@@ -353,18 +353,18 @@ def run(config, exercise, columns=100):
     )
     received = b""
     all_output = b""
-    def expect(needle):
+    def expect(*needles):
         nonlocal received, all_output
         deadline = time.monotonic() + 5
-        while needle not in received:
+        while not all(needle in received for needle in needles):
             if time.monotonic() >= deadline:
-                raise AssertionError((needle, received))
+                raise AssertionError((needles, received))
             if select.select([master], [], [], .05)[0]:
                 chunk = os.read(master, 8192)
                 received += chunk
                 all_output += chunk
-        found = received.index(needle)
-        received = received[found + len(needle):]
+        end = max(received.index(needle) + len(needle) for needle in needles)
+        received = received[end:]
     try:
         exercise(expect, lambda data: os.write(master, data))
         os.write(master, b"quit\n")
@@ -386,8 +386,7 @@ def immediate(expect, send):
     expect(b"agent width: 66")
 
 def deferred(expect, send):
-    expect(b"Waiting for the first prompt")
-    expect(b"agent ready")
+    expect(b"Waiting for the first prompt", b"agent ready")
     send(b"prompt\n")
     expect(b"Prompt confirmed by agent hook")
     send(b"fail\n")
