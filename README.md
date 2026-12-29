@@ -4,6 +4,46 @@ A collection of reusable skills, references, and scripts for coding agents.
 
 GitHub `bitzzdev/devSkills`, branch `dev`, is the source and publication destination.
 
+## Run an agent under DevSK
+
+The workspace launcher builds the Rust supervisor with Cargo. The supervised
+CLI keeps its normal terminal, arguments, and exit status:
+
+```sh
+devsk codex
+devsk codex exec --model your-codex-model "Review this project"
+devsk --skills ./team-skills claude
+devsk --skill-repo https://github.com/your-team/agent-skills.git codex
+devsk --provider openrouter --model openrouter/auto codex
+```
+
+Put wrapper flags before the agent name and agent flags after it. Use
+`devsk run /path/to/agent` for other executables. `devsk container start`,
+`status`, and `stop` manage the live wrapper. The native supervisor is a
+process wrapper for Linux and macOS.
+
+DevSK defaults to the GitHub devSkills repository and fast-forwards a clean
+cached checkout before launch. `--skills` accepts an absolute path, a path
+relative to the working directory, or a Git URL. The config screen
+(`devsk --config`) saves a user-level skills source. `DEVSK_SKILL_DIR` and
+`DEVSK_REPO` can also select it. `--no-clone` uses the current cache or a
+local folder. Only skill data and rules are read from custom sources.
+
+Codex and Claude Code supply transcript paths and tool events through their
+native hooks. Accept the newly installed hooks in Codex with `/hooks` when
+prompted. The watcher sends corrections at supported hook boundaries and can
+request a single follow-up on a stop. The configured watcher model gets the first review using bounded activity
+summaries. Local checks take over when the provider is unavailable or the
+model gives no usable recommendation. `--share-transcript` or
+the corresponding config choice includes best-effort redacted conversation
+excerpts. `--no-monitor` leaves the selected skills context available and
+disables observation. Other CLIs retain argument passthrough and can send
+events through a native adapter that invokes the DevSK hook entry point.
+They need such an adapter for automatic transcript feedback.
+
+`devsk provider`, `devsk mcp`, and workspace commands remain available.
+The Rust supervisor does not require the legacy MCP watcher.
+
 ## Default task behavior
 
 Every substantive task uses **criticalThinking** as an always-on default: the user's premise is questioned, alternatives are considered, and self-critique is performed before coding. No other skill is always-on by name; skills are loaded strictly on demand when their trigger matches.
@@ -64,25 +104,16 @@ Workspace-specific tracking is maintained in `cstate/`:
 
 ## Install
 
-Clone the development branch and run the installer:
+Clone the development branch and initialize the workspace:
 
     git clone --branch dev https://github.com/bitzzdev/devSkills.git
     cd devSkills
-    ./install.sh --everything
+    ./devsk init
 
-The installer:
-
-1. Registers the workspace in the XDG config registry
-2. Copies AGENTS.md to the workspace
-3. Installs tool hooks (Codex hooks.json, Claude Code settings.json)
-4. Installs the `devsk` binary to `~/.local/bin/devsk`
-5. Installs shell helpers for bash, zsh, and fish
-6. Installs the MCP server watcher and per-agent MCP client configs
-7. Force-clones (replaces) all skill JSON and SKILL.md files into agent skill directories
-
-Include personal skills (such as bitzzdev) with:
-
-    ./install.sh --everything --personal
+Initialization registers the workspace, installs rule files and skills,
+configures native Codex and Claude Code hooks, and installs the launcher
+and shell helpers. The native watcher runs when an agent launches through
+DevSK. The separate legacy installer retains the optional MCP setup.
 
 ### MCP installation
 
@@ -97,7 +128,7 @@ The MCP server runs at `mcp-server/server.py` over stdio and exposes tools: `dev
 
 ### devsk commands
 
-- `devsk init [PATH]` - install all skills, rules, hooks, and MCP into a workspace
+- `devsk init [PATH]` - install skills, workspace rules, and native hooks
 - `devsk mcp <variant> <mode> <harness>` - install MCP watcher for an agent
 - `devsk mcp status` - show watcher status and configuration
 - `devsk mcp skill-followup` - show current skill follow-up recommendation

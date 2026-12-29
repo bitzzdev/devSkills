@@ -11,6 +11,7 @@ shopt -s nullglob
 is_personal_skill() {
   python3 - "$1" <<'PYEOF'
 import sys, json
+from pathlib import Path
 try:
     data = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
     sys.exit(0 if data.get("personal") is True else 1)

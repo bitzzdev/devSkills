@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Rebuilt the DevSK process supervisor and per-session watcher in Rust. Added configurable Git and local skill sources and native Codex and Claude Code feedback.
+
 ### Changed
 
 - Skills restructured from SKILL.md files to JSON objects in `skills/<name>.json` with SKILL.md router documents in `skills/<name>/SKILL.md`. Each skill JSON contains name, description, trigger, personal, content, do, and dont fields.

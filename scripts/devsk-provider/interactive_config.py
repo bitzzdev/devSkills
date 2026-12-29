@@ -145,11 +145,11 @@ def print_notification(msg, type_="info"):
 
 
 def print_success(msg):
-    print(f"{GREEN}✓{RESET} {msg}")
+    print(f"{GREEN}OK{RESET} {msg}")
 
 
 def print_error(msg):
-    print(f"{RED}✗{RESET} {msg}")
+    print(f"{RED}ERROR{RESET} {msg}")
 
 
 def get_input(prompt, default="", secret=False):
@@ -212,6 +212,8 @@ def show_config(cfg, providers_data):
     print(f"  {BOLD}Model:{RESET}        {model}")
     print(f"  {BOLD}API Key:{RESET}      {mask_secret(api_key)}")
     print(f"  {BOLD}Auth Env Var:{RESET} {auth_env}")
+    print(f"  {BOLD}Skills source:{RESET} {cfg.get('skill_source') or 'https://github.com/bitzzdev/devSkills.git'}")
+    print(f"  {BOLD}Share transcript excerpts:{RESET} {'yes' if cfg.get('share_transcript') else 'no'}")
     print()
 
     # Show env var status
@@ -279,7 +281,7 @@ def edit_provider(providers_data):
     for i, key in enumerate(keys, 1):
         info = providers[key]
         env_val = os.environ.get(info.get("auth_env", ""), "")
-        key_status = f"{GREEN}✓ key set{RESET}" if env_val else f"{RED}✗ no key{RESET}"
+        key_status = f"{GREEN}OK key set{RESET}" if env_val else f"{RED}ERROR no key{RESET}"
         print(f"  {CYAN}{i}{RESET}. {key:15} - {info['name']} [{key_status}]")
     print(f"  {CYAN}0{RESET}. Back")
 
@@ -381,6 +383,8 @@ def main():
         print(f"  {CYAN}2{RESET}. Select model (fetch from API)")
         print(f"  {CYAN}3{RESET}. Save & exit")
         print(f"  {CYAN}4{RESET}. Exit without saving")
+        print(f"  {CYAN}5{RESET}. Set skills source")
+        print(f"  {CYAN}6{RESET}. Configure transcript sharing")
         print()
 
         try:
@@ -418,6 +422,22 @@ def main():
             print(f"Model: {cfg.get('model', 'not set')}")
             print(f"API Key: {mask_secret(cfg.get('api_key', ''))}")
             break
+        elif choice == "5":
+            source = input("Skills Git URL or local path (blank for the default repository): ").strip()
+            if not source:
+                cfg.pop("skill_source", None)
+            elif source.startswith(("https://", "ssh://", "file://", "git@")):
+                cfg["skill_source"] = source
+            else:
+                directory = Path(source).expanduser()
+                if directory.is_dir():
+                    cfg["skill_source"] = str(directory.resolve())
+                else:
+                    print_error("Skills folder does not exist.")
+                    input("Press Enter to continue...")
+        elif choice == "6":
+            answer = input("Send best-effort redacted conversation excerpts to the configured model? [y/N] ")
+            cfg["share_transcript"] = answer.strip().lower() in {"y", "yes"}
         elif choice == "4":
             print_notification("Exiting without saving changes.", "warning")
             break

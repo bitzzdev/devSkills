@@ -142,3 +142,16 @@ Git credential helpers. Use a glab release that supports
 
 - GitHub CLI: https://cli.github.com/manual/gh_auth_setup-git
 - GitLab CLI: https://docs.gitlab.com/cli/auth/login/
+
+
+## Native supervisor
+
+The Rust supervisor keeps the main CLI attached to its native terminal and
+uses documented hook events for chat and tool observations. Per-session
+queues avoid mixing messages from other workspaces. The model client uses
+ureq with bounded requests and locked dependencies.
+
+- Cargo and locked dependencies: https://doc.rust-lang.org/cargo/commands/cargo-build.html
+- Codex hooks: https://developers.openai.com/codex/hooks/
+- Claude Code hooks: https://code.claude.com/docs/en/hooks
+- HTTP client: https://docs.rs/ureq/

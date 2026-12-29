@@ -456,6 +456,7 @@ fi
 is_personal_skill() {
   python3 - "$1" <<'PYEOF'
 import sys, json
+from pathlib import Path
 try:
     data = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
     sys.exit(0 if data.get("personal") is True else 1)
@@ -477,21 +478,42 @@ origin_key() {
   printf '%s\n' "${origin%.git}"
 }
 
-# Force-clone: remove existing Git skill checkouts and copy fresh from ROOT_DIR
-# No more "Keeping independent Git skills checkout" - always overwrite with latest
-force_clone_skill_targets() {
-  local target="$1"
-  if [[ -e "$target/.git" ]]; then
-    if ((DRY_RUN)); then
-      echo "Would remove existing Git checkout at $target and copy fresh skills"
-    else
-      rm -rf -- "$target"
-      mkdir -p "$target"
-      echo "Replaced Git checkout at $target with fresh skills copy"
-    fi
-    return 0
+refresh_existing_checkout() {
+  local target="$1" target_branch target_upstream target_head status
+  if [[ "$target" -ef "$ROOT_DIR" ]]; then
+    return
   fi
-  return 1
+  if [[ -z "$source_origin" || "$source_ref" == refs/heads/ || "$source_origin" != "$(origin_key "$target" || :)" ]]; then
+    printf 'Keeping independent Git skills checkout at %s.\n' "$target"
+    return
+  fi
+  target_branch=$(git -C "$target" symbolic-ref --quiet --short HEAD || :)
+  target_upstream=$(git -C "$target" config --get "branch.$target_branch.merge" || :)
+  if [[ "$source_ref" != "${target_upstream:-refs/heads/$target_branch}" || -z "$target_branch" ]]; then
+    printf 'Keeping the existing branch in %s.\n' "$target"
+    return
+  fi
+  status=$(git -C "$target" status --porcelain)
+  if [[ -n "$status" ]]; then
+    printf 'Keeping local edits in %s.\n' "$target"
+    return
+  fi
+  target_head=$(git -C "$target" rev-parse --verify HEAD)
+  if [[ "$target_head" == "$source_tip" ]]; then
+    printf 'Skills checkout %s already at %s.\n' "$target" "$source_tip"
+    return
+  fi
+  if ((DRY_RUN)); then
+    printf 'Would fast-forward %s from the local skills checkout when possible.\n' "$target"
+    return
+  fi
+  git -C "$target" fetch --no-tags --no-write-fetch-head "$ROOT_DIR" "$source_tip"
+  if git -C "$target" merge-base --is-ancestor "$target_head" "$source_tip"; then
+    git -C "$target" merge --ff-only "$source_tip"
+    printf 'Updated %s from the local skills checkout to %s.\n' "$target" "$source_tip"
+  else
+    printf 'Keeping local history in %s.\n' "$target"
+  fi
 }
 
 source_origin=""
@@ -518,43 +540,6 @@ if ((skill_count == 0)); then
   exit 1
 fi
 
-# Force-clone: remove stale skill files first so we always install latest
-for skill_file in "$ROOT_DIR"/skills/*.json; do
-  [[ -f "$skill_file" ]] || continue
-  skill_name="$(basename "$skill_file" .json)"
-  for target_dir in \
-    "$HOME/.agents/skills" \
-    "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills" \
-    "$HOME/.kiro/skills" \
-    "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/skills" \
-    "$HOME/.cursor/skills" \
-    "$HOME/.github/skills" \
-    "$HOME/.gemini/skills" \
-    "$HOME/.gemini/antigravity-cli/skills" \
-    "$HOME/.gemini/config/skills" \
-    "$HOME/.copilot/skills" \
-    "$HOME/.windsurf/skills"; do
-        # Remove both JSON and SKILL.md versions
-    dest_json="$target_dir/$skill_name.json"
-    dest_md="$target_dir/$skill_name/SKILL.md"
-    if [[ -e "$dest_json" || -L "$dest_json" ]]; then
-      if ((DRY_RUN)); then
-        echo "Would remove stale: $dest_json"
-      else
-        rm -rf -- "$dest_json"
-        replaced=$((replaced + 1))
-      fi
-    fi
-    if [[ -e "$dest_md" || -L "$dest_md" ]]; then
-      if ((DRY_RUN)); then
-        echo "Would remove stale: $dest_md"
-      else
-        rm -rf -- "$dest_md"
-        replaced=$((replaced + 1))
-      fi
-    fi
-  done
-done
 targets=(
   "$HOME/.agents/skills"
   "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills"
@@ -569,9 +554,9 @@ targets=(
   "$HOME/.windsurf/skills"
 )
 for target in "${targets[@]}"; do
-  # If target is an existing Git checkout, delete it and copy fresh (no more keeping old repos)
-  if force_clone_skill_targets "$target"; then
-    :
+  if [[ -e "$target/.git" ]]; then
+    refresh_existing_checkout "$target"
+    continue
   fi
   if ((DRY_RUN)); then
     printf 'Target: %s\n' "$target"
@@ -581,24 +566,19 @@ for target in "${targets[@]}"; do
   for skill_file in "$ROOT_DIR"/skills/*.json; do
     [[ -f "$skill_file" ]] || continue
     skill_name="$(basename "$skill_file" .json)"
-    if [[ "$PERSONAL" == "0" ]]; then
-      if python3 - "$skill_file" <<'PYEOF' >/dev/null 2>&1
-import sys, json
-try:
-    data = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-    sys.exit(0 if data.get("personal") is True else 1)
-except Exception:
-    sys.exit(1)
-PYEOF
-      then
-        continue
-      fi
+    if [[ "$PERSONAL" == "0" ]] && is_personal_skill "$skill_file"; then
+      continue
+    fi
+    if [[ ! -L "$target/$skill_name" && -e "$target/$skill_name/.git" ]]; then
+      printf 'Keeping standalone Git skill at %s\n' "$target/$skill_name"
+      continue
     fi
     destination="$target/$skill_name.json"
     if ((DRY_RUN)); then
       printf 'Would copy %s to %s
 ' "$skill_file" "$target/"
     else
+      if [[ -L "$destination" ]]; then rm -- "$destination"; fi
       cp -- "$skill_file" "$target/"
       copied=$((copied + 1))
     fi
@@ -610,7 +590,9 @@ PYEOF
         printf 'Would copy %s to %s/
 ' "$skill_md" "$dest_md_dir"
       else
+        if [[ -L "$dest_md_dir" ]]; then rm -- "$dest_md_dir"; fi
         mkdir -p "$dest_md_dir"
+        if [[ -L "$dest_md_dir/SKILL.md" ]]; then rm -- "$dest_md_dir/SKILL.md"; fi
         cp -- "$skill_md" "$dest_md_dir/SKILL.md"
         copied=$((copied + 1))
       fi

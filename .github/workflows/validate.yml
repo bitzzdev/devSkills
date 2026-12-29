@@ -57,6 +57,11 @@ jobs:
           bash -n install.sh shell/install.sh
           shell/shared/agent-skills.sh shell/bash/agent-skills.sh
           shell/test_sync.sh shell/test_install.sh
+      - name: Build DevSK for installer tests
+        run: |
+          rustup update stable --no-self-update
+          cargo +stable build --locked
+          echo "DEVSK_NATIVE_BINARY=$GITHUB_WORKSPACE/target/debug/devsk" >> "$GITHUB_ENV"
       - name: Test installer
         run: bash shell/test_install.sh
       - name: Test organization push scope
@@ -65,3 +70,12 @@ jobs:
         run: bash shell/test_devsk_origin.sh
       - name: Test skill sync
         run: bash shell/test_sync.sh
+
+  rust-supervisor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Use stable Rust
+        run: rustup update stable --no-self-update
+      - name: Test native supervisor
+        run: cargo +stable test --locked

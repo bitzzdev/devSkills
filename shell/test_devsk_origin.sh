@@ -13,14 +13,15 @@ git init -q --bare --initial-branch=release "$origin"
 git clone -q "$origin" "$publisher"
 git -C "$publisher" config user.name Test
 git -C "$publisher" config user.email test@example.com
-mkdir -p "$publisher/agent-instructions"
+mkdir -p "$publisher/agent-instructions" "$publisher/scripts"
 printf 'fixture\n' > "$publisher/agent-instructions/AGENTS.md"
 cp "$root/devsk" "$publisher/devsk"
+cp "$root/scripts/workspace-commands.sh" "$publisher/scripts/"
 cat > "$publisher/install.sh" <<'STUB'
 #!/usr/bin/env bash
 set -euo pipefail
 root="$(cd -P "$(dirname "$0")" && pwd)"
-[[ "$1" == --everything ]]
+[[ "$1" == --all ]]
 mkdir -p "$2"
 cp "$root/example.txt" "$2/installed.txt"
 STUB
@@ -31,7 +32,7 @@ git -C "$publisher" push -q origin release
 git clone -q "$origin" "$holder"
 git -C "$holder" branch -m skills-local
 
-devsk_env=(env "XDG_DATA_HOME=$tmp/data" "DEVSK_BIN_DIR=$tmp/bin")
+devsk_env=(env "HOME=$tmp" "CODEX_HOME=$tmp/.codex" "CLAUDE_CONFIG_DIR=$tmp/.claude" "XDG_DATA_HOME=$tmp/data" "DEVSK_BIN_DIR=$tmp/bin")
 "${devsk_env[@]}" "$root/devsk" seed "$holder"
 [[ "$(git -C "$seed" remote get-url origin)" == "$origin" ]]
 [[ "$(git -C "$seed" symbolic-ref --short HEAD)" == skills-local ]]
