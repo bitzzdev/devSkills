@@ -1,8 +1,8 @@
-## Bitzzdev organization workflow
+## Bitzzdev repository workflow
 
-These rules apply to repositories managed under the bitzzdev organization on GitHub and the bitzzdev group on GitLab.
+Check the owner or top-level group of the target repository. This workflow applies to the `bitzzdev` and `xehhq` organizations on GitHub and their groups on GitLab.
 
-- Confirm the corresponding repositories and branch names on both hosts. Use authenticated gh and glab with verified write access. Preserve the histories on both remotes.
-- Push authorized changes to dev on GitHub and GitLab. Check that the source trees match and that GitHub dev CI passed for the published commit.
-- Follow the repository's promotion policy for pre-prod. Publish the project release after CI passes and verify its files or artifacts.
-- Production promotion requires explicit human authorization. Preserve existing branches and avoid force-pushing.
+- Confirm the corresponding repositories on both hosts. Use authenticated `gh` and `glab` with verified write access. Push to each verified counterpart that exists and preserve its history.
+- Always push authorized changes to `dev` first. Verify the source trees match across the corresponding remotes.
+- Watch the required `dev` CI for the exact revision. After it passes, promote that same source to `pre-prod` on the corresponding remotes. Fix failed CI on `dev` and verify the new revision before promotion.
+- Before any push to `prod`, obtain explicit human verification and approval for the exact `pre-prod` revision. Preserve existing branches and avoid force-pushing.

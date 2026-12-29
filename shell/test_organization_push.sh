@@ -10,6 +10,7 @@ cat > "$tmp/gh" <<'STUB'
 case "$1" in
   auth) exit 0 ;;
   api) printf '%s\n' "${4#repos/}" ;;
+  run) printf '%s\n' "${PUSH_TEST_CI:-failure}" ;;
 esac
 STUB
 cat > "$tmp/glab" <<'STUB'
@@ -39,7 +40,7 @@ case "$*" in
 esac
 case "$1" in
   remote) printf '%s\n' "$PUSH_TEST_REMOTE" ;;
-  symbolic-ref) printf '%s\n' dev ;;
+  symbolic-ref) printf '%s\n' "${PUSH_TEST_BRANCH:-dev}" ;;
   rev-parse) printf '%s\n' "$PUSH_TEST_SHA" ;;
   push) printf '%s\n' "$*" >> "$PUSH_TEST_LOG" ;;
   ls-remote) printf '%s\t%s\n' "$PUSH_TEST_SHA" "${@: -1}" ;;
@@ -66,6 +67,20 @@ grep -Fxq "push https://gitlab.com/bitzzdev/example.git $PUSH_TEST_SHA:refs/head
 PUSH_TEST_REMOTE=https://github.com/bitzzdev/devSkills.git "$root/scripts/push.sh"
 grep -Fxq "push https://github.com/bitzzdev/devSkills.git $PUSH_TEST_SHA:refs/heads/dev" "$PUSH_TEST_LOG"
 grep -Fxq "push https://gitlab.com/bitzzdev/devSkills.git $PUSH_TEST_SHA:refs/heads/dev" "$PUSH_TEST_LOG"
+
+: > "$PUSH_TEST_LOG"
+PUSH_TEST_REMOTE=https://gitlab.com/xehhq/tools/example.git "$root/scripts/push.sh"
+grep -Fxq "push https://github.com/xehhq/example.git $PUSH_TEST_SHA:refs/heads/dev" "$PUSH_TEST_LOG"
+grep -Fxq "push https://gitlab.com/xehhq/tools/example.git $PUSH_TEST_SHA:refs/heads/dev" "$PUSH_TEST_LOG"
+
+: > "$PUSH_TEST_LOG"
+export PUSH_TEST_REMOTE=https://github.com/xehhq/example.git
+if PUSH_TEST_BRANCH=pre-prod "$root/scripts/push.sh"; then exit 1; fi
+if "$root/scripts/promote.sh" --to pre-prod; then exit 1; fi
+[[ ! -s "$PUSH_TEST_LOG" ]]
+PUSH_TEST_CI=success "$root/scripts/promote.sh" --to pre-prod
+grep -Fxq "push https://github.com/xehhq/example.git $PUSH_TEST_SHA:refs/heads/pre-prod" "$PUSH_TEST_LOG"
+grep -Fxq "push https://gitlab.com/xehhq/example.git $PUSH_TEST_SHA:refs/heads/pre-prod" "$PUSH_TEST_LOG"
 
 : > "$PUSH_TEST_LOG"
 if PUSH_TEST_REMOTE=https://github.com/other/example.git "$root/scripts/push.sh"; then exit 1; fi
