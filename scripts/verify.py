@@ -35,19 +35,24 @@ def run(cmd, **kw):
     return subprocess.run(cmd, capture_output=True, text=True, **kw)
 
 
-def changed_paths(staged):
+def workspace_root():
+    result = run(["git", "rev-parse", "--show-toplevel"])
+    return Path(result.stdout.strip()) if result.returncode == 0 else Path.cwd()
+
+
+def changed_paths(workspace, staged):
     diff_cmd = ["git", "diff", "--cached", "--name-only"] if staged else ["git", "diff", "--name-only"]
-    res = run(diff_cmd, cwd=ROOT)
+    res = run(diff_cmd, cwd=workspace)
     if res.returncode != 0:
         return []
-    return [l for l in res.stdout.splitlines() if l and (ROOT / l).is_file()]
+    return [l for l in res.stdout.splitlines() if l and (workspace / l).is_file()]
 
 
-def scan_changed(staged):
-    paths = changed_paths(staged)
+def scan_changed(workspace, staged):
+    paths = changed_paths(workspace, staged)
     if not paths:
         return True
-    res = run(["python3", str(ROOT / "human-writing/scripts/scan.py")] + paths, cwd=ROOT)
+    res = run(["python3", str(ROOT / "human-writing/scripts/scan.py")] + paths, cwd=workspace)
     if res.returncode != 0:
         print(res.stdout)
         print(res.stderr, end="")
@@ -57,9 +62,9 @@ def scan_changed(staged):
     return True
 
 
-def check_secrets(staged):
+def check_secrets(workspace, staged):
     diff_cmd = ["git", "diff", "--cached"] if staged else ["git", "diff"]
-    res = run(diff_cmd, cwd=ROOT)
+    res = run(diff_cmd, cwd=workspace)
     if res.returncode != 0:
         print("error: could not read git diff", file=sys.stderr)
         return False
@@ -93,6 +98,7 @@ def lint_commit(msg_file):
 
 def main():
     args = sys.argv[1:]
+    workspace = workspace_root()
     staged = "--staged" in args or "--all" in args
     commit_msg = None
     all_ = "--all" in args
@@ -104,10 +110,10 @@ def main():
     if commit_msg:
         ok &= lint_commit(commit_msg)
     if all_ or not commit_msg:
-        ok &= scan_changed(staged)
-        ok &= check_secrets(staged)
+        ok &= scan_changed(workspace, staged)
+        ok &= check_secrets(workspace, staged)
         # only run validate_skills inside the devSkills repo itself
-        if (ROOT / "AGENTS.md").exists():
+        if workspace == ROOT and (ROOT / "AGENTS.md").exists():
             ok &= validate_skills()
     print("verify: OK" if ok else "verify: BLOCKED")
     return 0 if ok else 1

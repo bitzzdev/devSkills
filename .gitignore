@@ -10,3 +10,5 @@ __pycache__/
 
 # Packaged skills are built from the folders, not stored
 *.skill
+
+/target/

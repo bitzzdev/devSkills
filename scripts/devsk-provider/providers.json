@@ -9,9 +9,9 @@
     },
     "freegateway": {
       "name": "Kilo Free Gateway",
-      "base_url": "https://gateway.kilo.ai/api/v1",
-      "auth_env": "FREE_GATEWAY_KEY",
-      "default_model": "free/gateway-auto",
+      "base_url": "https://ai-gateway.kilo.ai/api/v1",
+      "auth_env": "KILO_API_KEY",
+      "default_model": "kilo-auto/free",
       "description": "Free gateway for open models"
     },
     "nvidia": {
@@ -38,8 +38,8 @@
       "meta-llama/llama-3.1-405b"
     ],
     "freegateway": [
-      "free/gateway-auto",
-      "gateway/free-model"
+      "kilo-auto/free",
+      "nvidia/nemotron-3.5-super-vl:free"
     ],
     "nvidia": [
       "nvidia/nemotron-auto",
