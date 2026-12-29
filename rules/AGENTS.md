@@ -18,6 +18,7 @@
 
 - Review staged changes for secrets before committing or pushing. Use configured credentials and platform secret stores. Never print or commit credential values.
 - Before an authorized push, verify write access with the appropriate authenticated CLI, such as gh for GitHub or glab for GitLab. Verify Vercel authentication only for Vercel work.
+- For repository work, check the signed-in CLI usernames with `gh api --hostname github.com user --jq .login` and `glab api --hostname gitlab.com user | jq -r .username` where available. If either username is `bitzzdev`, `bitzzzdev`, or `devlovescs`, read the Bitzzdev repository rules before choosing remotes or branches. Find them in the installed instructions below or in `rules/bitzzdev.md` in the devSkills checkout.
 - Use the CI provider configured for the repository. Watch the run for the exact commit being shipped. Diagnose failed jobs, fix their cause, and rerun validation.
 - Follow the repository's branch and release policy. Verify release artifacts and documented install commands. Obtain explicit authorization for a production promotion or a destructive Git operation.
 

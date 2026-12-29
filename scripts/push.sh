@@ -15,9 +15,9 @@ for argument in "$@"; do
 done
 
 branch=$(git symbolic-ref --short HEAD)
-case "$branch" in
-    dev|pre-prod) ;;
-    *) echo "Use dev or pre-prod for a development push." >&2; exit 3 ;;
-esac
+if [[ "$branch" != dev ]]; then
+    echo "Push changes from dev first. Use promote.sh for pre-prod or prod." >&2
+    exit 3
+fi
 organization_project "${remote:-origin}"
 publish_revision "$(git rev-parse HEAD)" "$branch"

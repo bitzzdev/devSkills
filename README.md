@@ -55,13 +55,13 @@ separately under Settings > Personalization > Custom instructions > Codex.
 ## Rules and skills
 
 [Shared rules](rules/AGENTS.md) cover repository work, debugging, CI and
-releases. [Bitzzdev rules](rules/bitzzdev.md) cover organization publishing.
+releases. [Bitzzdev rules](rules/bitzzdev.md) cover branch promotion for the
+`bitzzdev` and `xehhq` organizations.
 Specialized workflows live in [skills](skills), including [Google SEO](skills/seo/SKILL.md),
 Android, shaderpacks, incident response, and skill authoring.
 
-The project ships as a source archive with a SHA-256 checksum. GitHub CI
-validates the Markdown, tests native installs, and verifies the archived
-installer before publishing a release.
+Install from a repository checkout. GitHub CI validates the Markdown and tests
+both native installers before changes are promoted to `pre-prod`.
 
 If migrating from the old wrapper, launch your agent directly. On POSIX,
 the optional --retire-legacy flag removes the installer-owned launcher.

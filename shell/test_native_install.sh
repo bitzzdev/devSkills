@@ -17,7 +17,7 @@ printf '%s\n' '{' ' // keep comment' ' "instructions": ["existing.md"],' '}' > "
 sh "$root/install.sh" --workspace "$workspace" > "$tmp/install"
 grep -Fxq 'User rules' "$HOME/.codex/AGENTS.override.md"
 grep -Fxq '## Debugging' "$HOME/.codex/AGENTS.override.md"
-grep -Fxq '## Bitzzdev organization workflow' "$HOME/.codex/AGENTS.override.md"
+grep -Fxq '## Bitzzdev repository workflow' "$HOME/.codex/AGENTS.override.md"
 grep -Fxq 'Project rules' "$workspace/AGENTS.md"
 grep -Fxq 'alwaysApply: true' "$workspace/.cursor/rules/devskills.mdc"
 grep -Fxq 'inclusion: always' "$workspace/.kiro/steering/devskills.md"
@@ -38,7 +38,7 @@ test -f "$workspace/AGENTS.md"
 printf '%s\n' 'Local SEO edit' > "$HOME/.agents/skills/seo/SKILL.md"
 sh "$root/install.sh" --agent codex --no-personal --global-only
 grep -Fxq 'Local SEO edit' "$HOME/.agents/skills/seo/SKILL.md"
-if grep -q 'Bitzzdev organization workflow' "$HOME/.codex/AGENTS.override.md"; then exit 1; fi
+if grep -q 'Bitzzdev repository workflow' "$HOME/.codex/AGENTS.override.md"; then exit 1; fi
 mkdir -p "$HOME/.local/bin"
 printf '%s\n' '#!/bin/sh' '# Managed by devsk' > "$HOME/.local/bin/devsk"
 sh "$root/install.sh" --agent codex --global-only --retire-legacy
