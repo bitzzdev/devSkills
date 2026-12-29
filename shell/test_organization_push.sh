@@ -65,7 +65,7 @@ grep -Fxq "push https://gitlab.com/bitzzdev/example.git $PUSH_TEST_SHA:refs/head
 : > "$PUSH_TEST_LOG"
 PUSH_TEST_REMOTE=https://github.com/bitzzdev/devSkills.git "$root/scripts/push.sh"
 grep -Fxq "push https://github.com/bitzzdev/devSkills.git $PUSH_TEST_SHA:refs/heads/dev" "$PUSH_TEST_LOG"
-if grep -q gitlab "$PUSH_TEST_LOG"; then exit 1; fi
+grep -Fxq "push https://gitlab.com/bitzzdev/devSkills.git $PUSH_TEST_SHA:refs/heads/dev" "$PUSH_TEST_LOG"
 
 : > "$PUSH_TEST_LOG"
 if PUSH_TEST_REMOTE=https://github.com/other/example.git "$root/scripts/push.sh"; then exit 1; fi

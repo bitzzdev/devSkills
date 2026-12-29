@@ -1,72 +1,33 @@
-name: Publish DevSK Linux binaries
-
+name: Publish devSkills source
 on:
   push:
     tags:
       - 'v*.*.*'
-
 permissions:
-  contents: read
-
+  contents: write
 concurrency:
   group: release-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
-  build:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: ubuntu-22.04
-            arch: x86_64
-          - runner: ubuntu-22.04-arm
-            arch: aarch64
-    runs-on: ${{ matrix.runner }}
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - name: Use stable Rust
-        run: rustup update stable --no-self-update
-      - name: Validate tag and build
-        env:
-          RELEASE_TAG: ${{ github.ref_name }}
-        run: |
-          set -euo pipefail
-          version=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["packages"][0]["version"])' < <(cargo +stable metadata --no-deps --locked --format-version 1))
-          test "$RELEASE_TAG" = "v$version"
-          cargo +stable test --locked
-          cargo +stable build --release --locked
-      - name: Package release
-        run: bash scripts/package-devsk-release.sh "${{ matrix.arch }}" target/release/devsk dist
-      - name: Test release installer
-        run: bash shell/test_release_install.sh "${{ matrix.arch }}" dist
-      - uses: actions/upload-artifact@v7.0.2
-        with:
-          name: linux-${{ matrix.arch }}
-          path: dist/
-          if-no-files-found: error
-
   publish:
-    needs: build
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: actions/download-artifact@v8.0.2
-        with:
-          path: dist
-          merge-multiple: true
+      - name: Verify source installer
+        run: |
+          sh scripts/validate.sh
+          sh shell/test_native_install.sh
+          git archive --format=tar.gz --prefix=devSkills/ -o devSkills.tar.gz HEAD
+          sha256sum devSkills.tar.gz > devSkills.tar.gz.sha256
+          mkdir -p smoke/source smoke/home smoke/config
+          tar -xzf devSkills.tar.gz -C smoke/source
+          HOME="$PWD/smoke/home" XDG_CONFIG_HOME="$PWD/smoke/config" \
+            sh smoke/source/devSkills/install.sh --agent codex --global-only
+          test -s smoke/home/.codex/AGENTS.md
+          test -s smoke/home/.agents/skills/seo/SKILL.md
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
-          set -euo pipefail
-          cd dist
-          sha256sum --check devsk-linux-x86_64.tar.gz.sha256 devsk-linux-aarch64.tar.gz.sha256
           gh release create "$RELEASE_TAG" --verify-tag --generate-notes \
-            --title "DevSK $RELEASE_TAG" \
-            devsk-linux-x86_64.tar.gz devsk-linux-x86_64.tar.gz.sha256 \
-            devsk-linux-aarch64.tar.gz devsk-linux-aarch64.tar.gz.sha256 \
-            ../installDevsk.sh
+            --title "devSkills $RELEASE_TAG" devSkills.tar.gz devSkills.tar.gz.sha256

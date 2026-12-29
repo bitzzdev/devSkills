@@ -30,13 +30,6 @@ organization_project() {
         echo "Project mappings must stay under bitzzdev on both providers." >&2
         return 2
     fi
-    if [[ "$(printf %s "$project" | tr "[:upper:]" "[:lower:]")" == "bitzzdev/devskills" ]]; then
-        if [[ "$providers" == gitlab || "$github_project" != "$project" ]]; then
-            echo "devSkills publishes only to its GitHub repository." >&2
-            return 2
-        fi
-        providers=github
-    fi
 }
 
 check_github() {
@@ -55,17 +48,11 @@ check_gitlab() {
     fi
     glab auth status --hostname gitlab.com >/dev/null 2>&1 || return
     payload=$(glab api --hostname gitlab.com "projects/${gitlab_project//\//%2F}") || return
-    python3 -c 'import json, sys
-project = json.load(sys.stdin)
-namespace = project["namespace"]
-allowed = (
-    namespace["kind"] == "group"
-    and namespace["full_path"].split("/")[0] == "bitzzdev"
-    and project["path_with_namespace"] == sys.argv[1]
-)
-access = project.get("permissions") or {}
-writable = any((access.get(key) or {}).get("access_level", 0) >= 30 for key in ("project_access", "group_access"))
-sys.exit(not (allowed and writable))' "$gitlab_project" <<< "$payload"
+    jq -e --arg project "$gitlab_project" '
+        .path_with_namespace == $project and .namespace.kind == "group"
+        and (.namespace.full_path | split("/") | first) == "bitzzdev"
+        and ([.permissions.project_access.access_level // 0, .permissions.group_access.access_level // 0] | max >= 30)
+    ' >/dev/null <<< "$payload"
 }
 
 github_git() {

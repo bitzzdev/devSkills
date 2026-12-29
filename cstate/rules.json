@@ -2,6 +2,7 @@
   "version": 1,
   "updated": "2026-12-29T00:00:00Z",
   "rules": [
-    "Publish DevSK changes on GitHub and GitLab under the bitzzdev organization and publish a new DevSK release after GitHub dev CI passes."
+    "Publish devSkills changes on GitHub and GitLab under the bitzzdev organization and publish a source release after GitHub dev CI passes.",
+    "Install standing policies as native Markdown instruction files. Install specialized workflows as on-demand skills."
   ]
 }
