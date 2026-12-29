@@ -14,6 +14,7 @@ printf 'User rules\n' > "$HOME/.codex/AGENTS.override.md"
 printf 'Project rules\n' > "$workspace/AGENTS.md"
 printf '%s\n' 'model: chosen' 'read:' '  - personal.md' > "$HOME/.aider.conf.yml"
 printf '%s\n' '{' ' // keep comment' ' "instructions": ["existing.md"],' '}' > "$XDG_CONFIG_HOME/kilo/kilo.jsonc"
+printf '%s\n' '{"other":true,"hooks":{"UserPromptSubmit":[{"hooks":[{"type":"command","command":"echo existing"}]}]}}' > "$HOME/.codex/hooks.json"
 sh "$root/install.sh" --workspace "$workspace" > "$tmp/install"
 grep -Fxq 'User rules' "$HOME/.codex/AGENTS.override.md"
 grep -Fxq '## Debugging' "$HOME/.codex/AGENTS.override.md"
@@ -26,6 +27,18 @@ grep -Fq 'agent-skills/AGENTS.md' "$HOME/.aider.conf.yml"
 grep -Fq 'keep comment' "$XDG_CONFIG_HOME/kilo/kilo.jsonc"
 grep -Fq 'existing.md' "$XDG_CONFIG_HOME/kilo/kilo.jsonc"
 grep -Fq '/kilo/AGENTS.md' "$XDG_CONFIG_HOME/kilo/kilo.jsonc"
+if command -v jq >/dev/null 2>&1; then
+    hook=$(jq -er 'select(.other and .hooks.UserPromptSubmit[0].hooks[0].command == "echo existing") | .hooks.UserPromptSubmit[1].hooks[0].command' "$HOME/.codex/hooks.json")
+    (cd "$workspace" && sh -c "$hook") > "$tmp/codex-hook"
+    grep -Fxq 'FOLLOW THESE RULES' "$tmp/codex-hook"
+    grep -Fxq 'Project rules' "$tmp/codex-hook"
+    printf '%s\n' '{"transformedPrompt":"Keep my original prompt"}' |
+        (cd "$workspace" && sh "$XDG_CONFIG_HOME/agent-skills/devskills-prompt-rules.sh" copilot "$HOME/.copilot/copilot-instructions.md") |
+        jq -e '.modifiedTransformedPrompt | startswith("FOLLOW THESE RULES\n\nProject rules") and endswith("Keep my original prompt")' > /dev/null
+    jq -e '.hooks.UserPromptSubmit[0].hooks[0].statusMessage == "DevSkills prompt rules"' "$HOME/.claude/settings.json" > /dev/null
+    jq -e '.hooks.userPromptTransformed[0].exec == "sh"' "$HOME/.copilot/hooks/devskills-prompt-rules.json" > /dev/null
+fi
+test -s "$XDG_CONFIG_HOME/opencode/plugins/devskills-prompt-rules.js"
 for folder in .agents .claude .cursor .gemini .kiro; do
     test -f "$HOME/$folder/skills/seo/SKILL.md"
     test ! -e "$HOME/$folder/skills/errorDocs"
@@ -36,7 +49,7 @@ sh "$root/install.sh" --list-workspaces | grep -Fxq "$workspace"
 sh "$root/install.sh" --forget-workspace "$workspace"
 test -f "$workspace/AGENTS.md"
 printf '%s\n' 'Local SEO edit' > "$HOME/.agents/skills/seo/SKILL.md"
-sh "$root/install.sh" --agent codex --no-personal --global-only
+sh "$root/install.sh" --agent codex --no-personal --global-only --no-prompt-hooks
 grep -Fxq 'Local SEO edit' "$HOME/.agents/skills/seo/SKILL.md"
 if grep -q 'Bitzzdev repository workflow' "$HOME/.codex/AGENTS.override.md"; then exit 1; fi
 mkdir -p "$HOME/.local/bin"

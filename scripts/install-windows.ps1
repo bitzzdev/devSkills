@@ -260,6 +260,7 @@ $Selected = @($env:DEVS_AGENTS -split ' ' | Where-Object { $_ })
 foreach ($name in $Selected) {
     if (!($Targets | Where-Object { $_[0] -eq $name })) { throw "Unknown agent: $name" }
 }
+. (Join-Path $PSScriptRoot 'install-prompt-hooks.ps1')
 $DestinationRoots = @($SkillRoots.shared)
 foreach ($row in $Targets) {
     $agent, $base, $relative, $skill, $workspace, $format = $row
@@ -273,6 +274,9 @@ foreach ($row in $Targets) {
     if ($agent -eq 'cursor') { Write-Host "Cursor User Rules: paste $path into Cursor Settings > Rules > User Rules." }
     if ($agent -eq 'kilo') { Add-KiloRule $path }
     if ($agent -eq 'aider') { Add-AiderRule $path }
+    if ($env:DEVS_PROMPT_HOOKS -ne '0' -and $agent -in @('codex', 'claude', 'copilot', 'opencode')) {
+        Install-PromptHook $agent $path
+    }
 }
 foreach ($destination in $DestinationRoots | Sort-Object -Unique) {
     if ((Test-Link $destination) -or (Test-Path -LiteralPath (Join-Path $destination '.git'))) { continue }
