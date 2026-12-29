@@ -1,7 +1,7 @@
 # Sourced by the POSIX installer.
 usage() {
-    printf '%s\n' 'Usage: sh install.sh [--agent NAME] [--workspace PATH] [--global-only] [--dry-run]' \
-      '       [--no-personal] [--no-prompt-hooks] [--retire-legacy] [--list-workspaces | --forget-workspace PATH]'
+    printf '%s\n' 'Usage: sh install.sh [--agent NAME] [--dry-run]' \
+      '       [--no-personal] [--no-prompt-hooks] [--retire-legacy]'
 }
 die() { printf '%s\n' "$*" >&2; exit 1; }
 absolute() {
@@ -13,8 +13,7 @@ claude=$(absolute "${CLAUDE_CONFIG_DIR:-}" "$HOME/.claude")
 pi=$(absolute "${PI_CODING_AGENT_DIR:-}" "$HOME/.pi/agent")
 gemini=$(absolute "${GEMINI_CLI_HOME:-}" "$HOME")/.gemini
 copilot=$(absolute "${COPILOT_HOME:-}" "$HOME/.copilot")
-registry=$config/agent-skills/workspaces
-dry=0 personal=1 global_only=0 retire=0 prompt_hooks=1 target= selection= action=
+dry=0 personal=1 retire=0 prompt_hooks=1 selection=
 while [ "$#" -gt 0 ]; do
     case $1 in
         --agent)
@@ -23,13 +22,7 @@ while [ "$#" -gt 0 ]; do
                 die "Unknown agent: $2"
             selection="$selection $2"
             shift;;
-        --workspace|--all|--everything|--target)
-            case ${2:-} in ""|--*) target=$PWD;; *) target=$2; shift;; esac;;
-        --registry) [ "$#" -gt 1 ] || die "Expected a registry path."; registry=$2; shift;;
-        --forget-workspace|--forget) [ "$#" -gt 1 ] || die "Expected a workspace path."; action=forget; target=$2; shift;;
-        --list-workspaces|--list) action=list;;
-        --global-only) global_only=1;;
-        --refresh-registered) ;;
+        --global-only) ;;
         --personal) personal=1;;
         --no-personal) personal=0;;
         --no-prompt-hooks) prompt_hooks=0;;
@@ -40,14 +33,6 @@ while [ "$#" -gt 0 ]; do
     esac
     shift
 done
-case $target in ""|/*) ;; *) target=$PWD/$target;; esac
-case $target in *'
-'*) die 'Workspace paths must be a single line.';; esac
-[ ! -L "$registry" ] || die "Refusing to modify symlink: $registry"
-if [ "$action" = list ]; then
-    if [ -f "$registry" ]; then cat "$registry"; fi
-    exit 0
-fi
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/devskills-install.XXXXXXXX")
 trap 'rm -rf -- "$tmp"' 0
 trap 'exit 1' 1 2 15
@@ -70,19 +55,6 @@ write_file() (
     printf 'write: %s\n' "$destination"
 )
 
-: > "$tmp/registered"
-if [ -f "$registry" ]; then
-    cat "$registry" > "$tmp/registered"
-elif [ -f "$config/agent-skills/workspaces.json" ] && command -v jq >/dev/null 2>&1; then
-    jq -r '.workspaces[] | select(type == "string" and startswith("/") and (contains("\n") | not))' \
-        "$config/agent-skills/workspaces.json" > "$tmp/registered"
-fi
-if [ "$action" = forget ]; then
-    WORKSPACE="$target" awk '$0 != ENVIRON["WORKSPACE"]' "$tmp/registered" > "$tmp/workspaces"
-    write_file "$registry" "$tmp/workspaces"
-    exit 0
-fi
-
 {
     printf '%s\n' "$begin"
     cat "$root/rules/AGENTS.md"
@@ -101,7 +73,6 @@ install_rule() (
         close(ENVIRON["RULE_SECTION"])
       }
       function frontmatter() {
-        if (ENVIRON["RULE_FORMAT"] == "cursor") print "---\ndescription: Shared agent rules\nalwaysApply: true\n---\n"
         if (ENVIRON["RULE_FORMAT"] == "kiro") print "---\ninclusion: always\n---\n"
       }
       NR == 1 { if ($0 != "---" && $0 != "---\r") frontmatter() }
@@ -271,7 +242,7 @@ fi
 
 . "$root/scripts/install-prompt-hooks.sh"
 printf '%s\n' "$HOME/.agents/skills" > "$tmp/skill-roots"
-while IFS='|' read -r agent base relative skills workspace format; do
+while IFS='|' read -r agent base relative skills; do
     selected "$agent" || continue
     path=$(agent_path "$base")/$relative
     if [ "$agent" = codex ] && [ -e "$codex/AGENTS.override.md" ]; then path=$codex/AGENTS.override.md; fi
@@ -305,20 +276,3 @@ while IFS= read -r directory; do
         install_skill "$source" "$directory/$(basename "$source")"
     done
 done < "$tmp/unique"
-
-if [ "$global_only" -eq 0 ]; then
-    if [ -n "$target" ] && ! grep -Fxq "$target" "$tmp/registered"; then printf '%s\n' "$target" >> "$tmp/registered"; fi
-    while IFS= read -r directory; do
-        [ -n "$directory" ] || continue
-        if [ ! -d "$directory" ] && [ "$directory" != "$target" ]; then
-            printf 'skipped missing workspace: %s\n' "$directory" >&2; continue
-        fi
-        [ ! -L "$directory" ] || die "Refusing to install into a symlinked workspace: $directory"
-        if [ "$directory" != "$root" ]; then install_rule "$directory/AGENTS.md"; fi
-        while IFS='|' read -r agent base relative skills workspace format; do
-            selected "$agent" || continue
-            if [ -n "$workspace" ]; then install_rule "$directory/$workspace" "$format"; fi
-        done < "$root/rules/targets.tsv"
-    done < "$tmp/registered"
-    if [ -n "$target" ] || [ -s "$tmp/registered" ]; then write_file "$registry" "$tmp/registered"; fi
-fi
