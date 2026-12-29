@@ -24,4 +24,4 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - name: Test Windows CMD installation
         shell: cmd
-        run: shell\test_native_install.cmd
+        run: call "%GITHUB_WORKSPACE%\shell\test_native_install.cmd"
