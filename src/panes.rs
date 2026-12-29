@@ -85,14 +85,6 @@ impl Layout {
         }
         let header = if watch::paused(dir) {
             "Paused (F7 to resume)"
-        } else if watch::waiting(dir) {
-            if dir.join("input-submitted").exists() {
-                "Input sent. Awaiting hook"
-            } else {
-                "Waiting for the first prompt"
-            }
-        } else if !dir.join("hook-connected").exists() {
-            "Running. Awaiting hooks"
         } else {
             "Running"
         };

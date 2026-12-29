@@ -29,30 +29,22 @@ relative to the working directory, or a Git URL. The config screen
 `DEVSK_REPO` can also select it. `--no-clone` uses the current cache or a
 local folder. Only skill data and rules are read from custom sources.
 
-Codex and Claude Code supply transcript paths and tool events through their
-native hooks. Accept the newly installed hooks in Codex with `/hooks` when
-prompted. The watcher sends corrections at supported hook boundaries and can
-request a single follow-up on a stop. The configured watcher model gets the first review using bounded activity
-summaries. Local checks take over when the provider is unavailable or the
-model gives no usable recommendation. `--share-transcript` or
-the corresponding config choice includes best-effort redacted conversation
-excerpts. `--no-monitor` leaves the selected skills context available and
-disables observation. Other CLIs retain argument passthrough and can send
-events through a native adapter that invokes the DevSK hook entry point.
-They need such an adapter for automatic transcript feedback.
+The watcher starts when DevSK launches the main agent. Interactive terminals
+show the main agent and watcher side by side, with a stacked view in narrower
+windows. DevSK observes activity from the terminal it owns. The watcher pane
+displays detected activity, model responses, and suggested skills for the user
+to apply. Explicit `--share-transcript` allows redacted terminal excerpts in
+reviews. `--no-monitor` launches the agent without supervision.
 
-Interactive sessions show the main agent on the left and DevSK watcher
-activity on the right. In narrower terminals, the watcher appears below the
-agent. Its activity log shows which hooks connected, when DevSK requested a
-model review, whether a response arrived, and when local checks took over.
+F8 pauses the watcher and F7 resumes it. `devsk --config` can hide the shortcut
+menu. DevSK removes its old watcher hooks from Codex and Claude Code settings
+when those agents next launch. Use `devsk init` to install workspace instructions.
 
-The watcher starts immediately by default. In `devsk --config`, choose **Set
-watcher startup** to wait for the first submitted prompt. A `UserPromptSubmit`
-hook starts the watcher directly. If that hook is missing, the pane shows that
-input was sent and waits for a tool or turn-end hook to confirm the turn. If
-Codex hooks never connect, use `/hooks` to review and trust the DevSK hooks.
-Press **F7** to start or resume the watcher and **F8** to pause it. **Toggle
-top-left controls** hides the shortcut menu. These settings apply to new sessions.
+Use `devsk watcher check` to test the configured watcher model independently of
+the main agent. DevSK also sends this fixed connectivity message at startup.
+For Kilo Gateway, choose `freegateway`.
+Public free models can be tested without a key. Set `KILO_API_KEY` or save a
+key in `devsk --config` to use your Kilo account.
 
 `devsk provider`, `devsk mcp`, and workspace commands remain available.
 The Rust supervisor does not require the legacy MCP watcher.
@@ -147,9 +139,8 @@ Clone the development branch and initialize the workspace:
     ./devsk init
 
 Initialization registers the workspace, installs rule files and skills,
-configures native Codex and Claude Code hooks, and installs the launcher
-and shell helpers. The native watcher runs when an agent launches through
-DevSK. The separate legacy installer retains the optional MCP setup.
+and installs the launcher and shell helpers. The watcher starts when an agent
+launches through DevSK. The separate legacy installer retains optional MCP setup.
 
 ### MCP installation
 
@@ -164,7 +155,7 @@ The MCP server runs at `mcp-server/server.py` over stdio and exposes tools: `dev
 
 ### devsk commands
 
-- `devsk init [PATH]` - install skills, workspace rules, and native hooks
+- `devsk init [PATH]` - install skills and workspace rules
 - `devsk mcp <variant> <mode> <harness>` - install MCP watcher for an agent
 - `devsk mcp status` - show watcher status and configuration
 - `devsk mcp skill-followup` - show current skill follow-up recommendation

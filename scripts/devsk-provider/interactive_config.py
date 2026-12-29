@@ -21,7 +21,7 @@ if not DATA_HOME.is_absolute():
     DATA_HOME = Path.home() / ".local/share"
 DEVSK_HOME = DATA_HOME / "devsk"
 PROVIDER_DIR = DEVSK_HOME / "providers"
-PROVIDERS_FILE = PROVIDER_DIR / "providers.json"
+PROVIDERS_FILE = Path(__file__).with_name("providers.json")
 CONFIG_FILE = PROVIDER_DIR / "config.json"
 
 # ANSI colors
@@ -72,7 +72,7 @@ def save_config(cfg):
 def fetch_models_from_api(provider_info, api_key):
     """Fetch available models from the provider API."""
     base_url = provider_info.get("base_url", "").rstrip("/")
-    if not base_url or not api_key:
+    if not base_url or (not api_key and base_url != "https://ai-gateway.kilo.ai/api/v1"):
         return []
 
     # Try common model listing endpoints
@@ -81,10 +81,9 @@ def fetch_models_from_api(provider_info, api_key):
         f"{base_url}/v1/models",
     ]
 
-    headers = {
-        "Authorization": f"Bearer {api_key}",
-        "Content-Type": "application/json",
-    }
+    headers = {"Accept": "application/json"}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
 
     for url in endpoints:
         try:
@@ -216,13 +215,12 @@ def show_config(cfg, providers_data):
     print(f"  {BOLD}Auth Env Var:{RESET} {auth_env}")
     print(f"  {BOLD}Skills source:{RESET} {cfg.get('skill_source') or 'https://github.com/bitzzdev/devSkills.git'}")
     print(f"  {BOLD}Share transcript excerpts:{RESET} {'yes' if cfg.get('share_transcript') else 'no'}")
-    print(f"  {BOLD}Watcher startup:{RESET} {'after first prompt' if cfg.get('watcher_start') == 'first_prompt' else 'immediately'}")
     print(f"  {BOLD}Top-left controls:{RESET} {'shown' if cfg.get('show_top_left_menu') is not False else 'hidden'}")
     print()
 
     # Show env var status
     print_section("Environment Variables")
-    env_vars = ["OPENROUTER_API_KEY", "FREE_GATEWAY_KEY", "NVIDIA_API_KEY", "DEVSK_API_KEY"]
+    env_vars = ["OPENROUTER_API_KEY", "KILO_API_KEY", "NVIDIA_API_KEY", "DEVSK_API_KEY"]
     for ev in env_vars:
         val = os.environ.get(ev, "")
         status = f"{GREEN}SET{RESET}" if val else f"{RED}NOT SET{RESET}"
@@ -272,7 +270,7 @@ def fetch_and_show_models(provider_key, providers_data, api_key):
     return selected
 
 
-def edit_provider(providers_data):
+def edit_provider(providers_data, settings):
     """Interactive provider selection and configuration."""
     clear_screen()
     home_cursor()
@@ -313,7 +311,10 @@ def edit_provider(providers_data):
 
     # Base URL
     print(f"\n{BOLD}Base URL:{RESET}")
-    current_url = provider_info.get("base_url", "")
+    saved = settings if settings.get("provider") == choice else {}
+    current_url = saved.get("base_url") or provider_info.get("base_url", "")
+    if choice == "freegateway" and current_url.rstrip("/") == "https://gateway.kilo.ai/api/v1":
+        current_url = provider_info["base_url"]
     new_url = get_input("Base URL", current_url)
     if new_url.lower() in ("b", "back"):
         return None
@@ -322,12 +323,15 @@ def edit_provider(providers_data):
     print(f"\n{BOLD}Model:{RESET}")
     env_var = provider_info.get("auth_env", "DEVSK_API_KEY")
     api_key = os.environ.get(env_var, "")
-
+    if not api_key:
+        api_key = (
+            saved.get("api_key", "")
+        )
     if not api_key:
         print_error(f"No API key found in env var {env_var}")
         api_key = get_input(f"Enter {env_var} (or press Enter to skip)", secret=True)
 
-    models = fetch_models_from_api(provider_info, api_key)
+    models = fetch_models_from_api({**provider_info, "base_url": new_url}, api_key)
     default_model = provider_info.get("default_model", "")
     if default_model and default_model not in models:
         models.insert(0, default_model)
@@ -344,11 +348,9 @@ def edit_provider(providers_data):
     if model_choice is None:
         return None
 
-    # API Key
     print(f"\n{BOLD}API Key:{RESET}")
-    current_key_masked = mask_secret(os.environ.get(env_var, ""))
-    print(f"  Current: {current_key_masked}")
-    new_key = get_input("Enter API key (leave blank to keep current)", secret=True)
+    print(f"  Current: {mask_secret(api_key)}")
+    new_key = get_input("Replace API key (blank to keep current)", secret=True)
     if new_key.lower() in ("b", "back"):
         return None
 
@@ -358,13 +360,8 @@ def edit_provider(providers_data):
         "base_url": new_url,
         "model": model_choice,
         "auth_env": env_var,
+        "api_key": new_key or api_key,
     }
-    if new_key:
-        cfg["api_key"] = new_key
-    elif os.environ.get(env_var):
-        cfg["api_key"] = os.environ[env_var]
-    else:
-        cfg["api_key"] = ""
 
     print(f"  Provider: {choice}")
     print(f"  Base URL: {new_url}")
@@ -387,7 +384,6 @@ def main():
         print(f"  {CYAN}4{RESET}. Exit without saving")
         print(f"  {CYAN}5{RESET}. Set skills source")
         print(f"  {CYAN}6{RESET}. Configure transcript sharing")
-        print(f"  {CYAN}7{RESET}. Set watcher startup")
         print(f"  {CYAN}8{RESET}. Toggle top-left controls")
         print()
 
@@ -397,7 +393,7 @@ def main():
             choice = "4"
 
         if choice == "1":
-            new_cfg = edit_provider(providers_data)
+            new_cfg = edit_provider(providers_data, cfg)
             if new_cfg:
                 cfg.update(new_cfg)
                 save_config(cfg)
@@ -442,13 +438,6 @@ def main():
         elif choice == "6":
             answer = input("Send best-effort redacted conversation excerpts to the configured model? [y/N] ")
             cfg["share_transcript"] = answer.strip().lower() in {"y", "yes"}
-        elif choice == "7":
-            startup = input("Start the watcher [1] immediately or [2] after the first prompt? ").strip()
-            if startup in {"1", "2"}:
-                cfg["watcher_start"] = "immediate" if startup == "1" else "first_prompt"
-            else:
-                print_error("Choose 1 or 2.")
-                input("Press Enter to continue...")
         elif choice == "8":
             cfg["show_top_left_menu"] = cfg.get("show_top_left_menu") is False
         elif choice == "4":

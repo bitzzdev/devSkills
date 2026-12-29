@@ -16,7 +16,7 @@ from pathlib import Path
 DATA_HOME = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share"))
 DEVSK_HOME = DATA_HOME / "devsk"
 PROVIDER_DIR = DEVSK_HOME / "providers"
-PROVIDERS_FILE = PROVIDER_DIR / "providers.json"
+PROVIDERS_FILE = Path(__file__).with_name("providers.json")
 CONFIG_FILE = PROVIDER_DIR / "config.json"
 
 
@@ -48,7 +48,7 @@ def cmd_list():
     for key, info in providers.items():
         auth_env = info.get("auth_env", "DEVSK_API_KEY")
         api_key = os.environ.get(auth_env, "")
-        has_key = "✓" if api_key else "✗"
+        has_key = "set" if api_key else "unset"
         print(f"  {key:15} {info['name']:25} {info.get('default_model', 'N/A'):30} key:{has_key}")
         print(f"{'':17} {info.get('description', '')}")
     print()

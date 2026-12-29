@@ -126,6 +126,7 @@ impl Terminal {
         stopped: &AtomicBool,
         interrupted: &AtomicBool,
         menu: bool,
+        observation: &watch::Observation,
     ) -> io::Result<i32> {
         let Self {
             mut master,
@@ -259,29 +260,16 @@ impl Terminal {
                 if count > 0 {
                     for action in keys.feed(&buffer[..count as usize], &mut pending) {
                         match action {
-                            Action::Start => {
-                                fs::write(dir.join("monitor-started"), "")?;
-                                match fs::remove_file(dir.join("monitor-paused")) {
-                                    Ok(()) => watch::set_status(dir, "Watching agent activity"),
-                                    Err(error) if error.kind() == io::ErrorKind::NotFound => {
-                                        watch::activity(dir, "Watcher started manually")
-                                    }
-                                    Err(error) => return Err(error),
-                                }
-                            }
+                            Action::Start => match fs::remove_file(dir.join("monitor-paused")) {
+                                Ok(()) => watch::set_status(dir, "Watching agent activity"),
+                                Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+                                Err(error) => return Err(error),
+                            },
                             Action::Pause => {
-                                fs::write(dir.join("monitor-paused"), "")?;
+                                watch::pause(dir)?;
                                 watch::activity(dir, "Watcher paused manually");
                             }
-                            Action::Submit
-                                if watch::waiting(dir) && !dir.join("input-submitted").exists() =>
-                            {
-                                fs::write(dir.join("input-submitted"), "")?;
-                                watch::activity(
-                                    dir,
-                                    "Input sent to agent. Awaiting prompt or tool hook",
-                                );
-                            }
+                            Action::Submit if !watch::paused(dir) => observation.submitted(),
                             Action::Submit => {}
                         }
                     }
@@ -315,6 +303,9 @@ impl Terminal {
                     modes = next_modes;
                 }
                 let log = recent_activity(dir).unwrap_or_default();
+                if agent_changed && !watch::paused(dir) {
+                    observation.output(&agent.screen().contents());
+                }
                 if agent_changed || last_activity != log {
                     let next = layout.draw(agent.screen(), dir, &log);
                     if last_frame != next {

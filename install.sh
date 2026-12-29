@@ -60,7 +60,6 @@ while (($#)); do
       INSTALL_LAUNCHER=1
       PERSONAL=1
       INSTALL_SHELL=1
-      INSTALL_PROMPT_HOOKS=1
       INSTALL_MCP=1
       COPY_AGENTS_MD=1
       shift

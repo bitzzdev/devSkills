@@ -1,5 +1,7 @@
 {
   "version": 1,
-  "updated": "2026-12-28T00:00:00Z",
-  "rules": []
+  "updated": "2026-12-29T00:00:00Z",
+  "rules": [
+    "Publish DevSK changes on GitHub and GitLab under the bitzzdev organization and publish a new DevSK release after GitHub dev CI passes."
+  ]
 }

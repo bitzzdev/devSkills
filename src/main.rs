@@ -26,7 +26,7 @@ const HELP: &str = "Usage: devsk [wrapper-options] <agent> [agent args...]\n\
        devsk [wrapper-options] run <agent> [agent args...]\n\
        devsk [wrapper-options] container start <agent> [agent args...]\n\
        devsk container <status|stop> [agent]\n\
-       devsk --config | provider | init | fetch | update | seed | timer | skills | skill | verify | mcp\n\
+       devsk --config | provider | watcher check | init | fetch | update | seed | timer | skills | skill | verify | mcp\n\
 Wrapper options go before the agent: --skills PATH_OR_URL (alias --skill-repo),\n\
 --provider NAME, --model NAME, --base-url URL, --share-transcript, --no-clone,\n\
 --no-monitor, --dry-run. Set DEVSK_API_KEY or the provider's key environment variable.\n";
@@ -201,7 +201,9 @@ fn watcher_model(options: &Options, config: &Value) -> io::Result<Option<Model>>
         })
         .or_else(|| {
             if name == "freegateway" {
-                env::var("KILO_KEY").ok()
+                ["FREE_GATEWAY_KEY", "KILO_KEY"]
+                    .iter()
+                    .find_map(|name| env::var(name).ok().filter(|key| !key.is_empty()))
             } else {
                 None
             }
@@ -213,13 +215,16 @@ fn watcher_model(options: &Options, config: &Value) -> io::Result<Option<Model>>
                 .map(str::to_owned)
         })
         .unwrap_or_default();
-    let Some(base) = base else {
+    let Some(mut base) = base else {
         return if options.provider.is_some() || options.model.is_some() {
             Err(bad("configure a watcher API base URL"))
         } else {
             Ok(None)
         };
     };
+    if name == "freegateway" && base.trim_end_matches('/') == "https://gateway.kilo.ai/api/v1" {
+        base = provider["base_url"].as_str().unwrap_or_default().to_owned();
+    }
     let endpoint: ureq::http::Uri = base.parse().map_err(|_| bad("invalid watcher API URL"))?;
     let host = endpoint
         .host()
@@ -236,16 +241,30 @@ fn watcher_model(options: &Options, config: &Value) -> io::Result<Option<Model>>
             "watcher API must use HTTPS or local HTTP without embedded credentials",
         ));
     }
-    if key.is_empty() && !local {
-        return if options.key.is_some() || options.provider.is_some() || options.model.is_some() {
+    let mut model = model.ok_or_else(|| bad("configure a watcher model"))?;
+    if name == "freegateway" && matches!(model.as_str(), "free/gateway-auto" | "gateway/free-model")
+    {
+        model = provider["default_model"]
+            .as_str()
+            .unwrap_or_default()
+            .to_owned();
+    }
+    let public_free_model = name == "freegateway"
+        && base.trim_end_matches('/') == "https://ai-gateway.kilo.ai/api/v1"
+        && (model == "kilo-auto/free" || model.ends_with(":free"));
+    if key.is_empty() && !local && !public_free_model {
+        return if options.key.is_some()
+            || options.provider.is_some()
+            || options.model.is_some()
+            || config["provider"].is_string()
+        {
             Err(bad("set the configured watcher provider's API key"))
         } else {
             Ok(None)
         };
     }
-    let name = model.ok_or_else(|| bad("configure a watcher model"))?;
     Ok(Some(Model {
-        name,
+        name: model,
         base,
         key,
         share_transcript: options.share_transcript || config["share_transcript"] == true,
@@ -266,18 +285,17 @@ fn status_code(status: ExitStatus) -> i32 {
         .unwrap_or_else(|| 128 + status.signal().unwrap_or(1))
 }
 
-fn configure_hook(harness: &str, executable: &Path) -> io::Result<bool> {
-    let spec = match harness {
+fn retire_watcher_hooks(agent: &str) -> io::Result<()> {
+    let (variable, directory, file) = match agent {
         "codex" => ("CODEX_HOME", ".codex", "hooks.json"),
         "claude" => ("CLAUDE_CONFIG_DIR", ".claude", "settings.json"),
-        _ => return Ok(false),
+        _ => return Ok(()),
     };
-    let path = env::var_os(spec.0)
+    let path = env::var_os(variable)
         .map(PathBuf::from)
-        .unwrap_or(home()?.join(spec.1))
-        .join(spec.2);
-    hooks::install(&path, executable, harness == "claude")?;
-    Ok(true)
+        .unwrap_or(home()?.join(directory))
+        .join(file);
+    hooks::remove_watcher_hooks(&path)
 }
 
 fn launch(options: Options, agent: &OsStr, args: &[OsString], data: &Path) -> io::Result<i32> {
@@ -351,14 +369,11 @@ fn launch(options: Options, agent: &OsStr, args: &[OsString], data: &Path) -> io
         .prefix("session-")
         .tempdir_in(sessions)?;
     fs::write(session.path().join("agent"), harness)?;
-    if config["watcher_start"] == "first_prompt" && !options.no_monitor {
-        fs::write(session.path().join("monitor-waiting"), "")?;
+    let context = session.path().join("context");
+    fs::write(&context, &catalog.context)?;
+    if let Err(error) = retire_watcher_hooks(harness) {
+        eprintln!("DevSK could not remove its previous {harness} watcher hooks: {error}");
     }
-    fs::write(session.path().join("context"), &catalog.context)?;
-    if options.no_monitor {
-        fs::write(session.path().join("monitor-disabled"), "")?;
-    }
-    let known_hooks = configure_hook(harness, &env::current_exe()?)?;
     let menu = config["show_top_left_menu"] != false;
     let headless = (harness == "codex"
         && args
@@ -385,20 +400,6 @@ fn launch(options: Options, agent: &OsStr, args: &[OsString], data: &Path) -> io
     } else {
         None
     };
-    if !known_hooks && !options.no_monitor {
-        eprintln!("DevSK passes commands to {harness}. Automatic chat feedback requires native hooks or a DevSK hook adapter.");
-    } else if terminal.is_none() && io::stderr().is_terminal() {
-        eprintln!(
-            "DevSK {harness}: {}",
-            if options.no_monitor {
-                "watcher off"
-            } else if model.is_some() {
-                "model first, local fallback"
-            } else {
-                "local checks"
-            }
-        );
-    }
     let status = if options.no_monitor {
         "Watcher disabled"
     } else if model.is_some() {
@@ -409,20 +410,7 @@ fn launch(options: Options, agent: &OsStr, args: &[OsString], data: &Path) -> io
     fs::write(session.path().join("status"), status)?;
     if !options.no_monitor {
         watch::activity(session.path(), &format!("Main agent: {harness}"));
-        match harness {
-            "codex" => watch::activity(
-                session.path(),
-                "Awaiting agent hooks. Review and trust the DevSK hooks in Codex /hooks.",
-            ),
-            "claude" => watch::activity(
-                session.path(),
-                "Awaiting Claude Code hooks. Check /hooks if events do not arrive.",
-            ),
-            _ => watch::activity(
-                session.path(),
-                "Awaiting hook adapter. The watcher needs agent events to review activity.",
-            ),
-        }
+        watch::activity(session.path(), "Observing the wrapped agent from launch");
         if let Some(model) = &model {
             watch::activity(session.path(), &format!("Model configured: {}", model.name));
         } else if let Some(problem) = model_problem {
@@ -449,7 +437,8 @@ fn launch(options: Options, agent: &OsStr, args: &[OsString], data: &Path) -> io
     let mut command = Command::new(agent);
     command
         .args(args)
-        .env(hooks::SESSION_ENV, session.path())
+        .env_remove("DEVSK_SESSION_DIR")
+        .env("DEVSK_CONTEXT_PATH", &context)
         .env("DEVSK_AGENT", harness)
         .env("DEVSK_SKILL_DIR", &catalog.root)
         .env("DEVSK_SKILLS_PATH", &catalog.root)
@@ -457,6 +446,12 @@ fn launch(options: Options, agent: &OsStr, args: &[OsString], data: &Path) -> io
         .stdin(Stdio::inherit())
         .stdout(Stdio::inherit())
         .stderr(Stdio::inherit());
+    let observation = Arc::new(watch::Observation::new(
+        model.as_ref().is_some_and(|model| model.share_transcript),
+    ));
+    if !options.no_monitor && terminal.is_none() {
+        command.stdout(Stdio::piped()).stderr(Stdio::piped());
+    }
     let mut child = match &terminal {
         Some(terminal) => terminal.spawn(&mut command)?,
         None => command.spawn()?,
@@ -467,24 +462,56 @@ fn launch(options: Options, agent: &OsStr, args: &[OsString], data: &Path) -> io
         let _ = child.wait();
         return Err(error);
     }
+    let stdout_relay = child.stdout.take().map(|stream| {
+        let path = session.path().to_owned();
+        let observation = observation.clone();
+        thread::spawn(move || watch::relay(stream, io::stdout(), &observation, &path))
+    });
+    let stderr_relay = child.stderr.take().map(|stream| {
+        let path = session.path().to_owned();
+        let observation = observation.clone();
+        thread::spawn(move || watch::relay(stream, io::stderr(), &observation, &path))
+    });
     let worker = if options.no_monitor {
         None
     } else {
         let path = session.path().to_path_buf();
         let flag = stopped.clone();
         let has_panel = terminal.is_some();
+        let observation = observation.clone();
         Some(thread::spawn(move || {
-            watch::run(&path, &catalog, model.as_ref(), &flag, has_panel)
+            watch::run(
+                &path,
+                &catalog,
+                model.as_ref(),
+                &flag,
+                has_panel,
+                &observation,
+            )
         }))
     };
     let result = if let Some(terminal) = terminal {
-        terminal.run(&mut child, session.path(), &stopped, &interrupted, menu)
+        terminal.run(
+            &mut child,
+            session.path(),
+            &stopped,
+            &interrupted,
+            menu,
+            &observation,
+        )
     } else {
         wait_for_agent(&mut child, session.path(), &stopped, &interrupted)
     };
     stopped.store(true, Ordering::Relaxed);
     let _ = child.kill();
     let _ = child.wait();
+    if matches!(result, Ok(code) if code != 143) {
+        for relay in [stdout_relay, stderr_relay].into_iter().flatten() {
+            relay
+                .join()
+                .map_err(|_| io::Error::other("agent output relay failed"))??;
+        }
+    }
     if let Some(worker) = worker {
         let _ = worker.join();
     }
@@ -545,8 +572,6 @@ fn container(data: &Path, action: &str, agent: Option<&OsStr>) -> io::Result<i32
         }
         let status = if watch::paused(&path) {
             "Watcher paused".to_owned()
-        } else if watch::waiting(&path) {
-            "Waiting for the first prompt".to_owned()
         } else {
             fs::read_to_string(path.join("status")).unwrap_or_default()
         };
@@ -622,10 +647,7 @@ fn main_result() -> io::Result<i32> {
     };
     let data = app_data()?;
     match subcommand.to_str() {
-        Some("__devsk_supervisor_hook") => {
-            hooks::run()?;
-            Ok(0)
-        }
+        Some("__devsk_supervisor_hook") => Ok(0),
         Some("--help" | "-h" | "help") => {
             println!("{HELP}");
             Ok(0)
@@ -644,6 +666,23 @@ fn main_result() -> io::Result<i32> {
             "scripts/devsk-provider/provider-cli.py",
             arguments,
         ),
+        Some("watcher") if arguments == ["check"] => {
+            let config = configuration(&data)?;
+            let model = watcher_model(&options, &config)?
+                .ok_or_else(|| bad("configure a watcher model and API key in devsk --config"))?;
+            let endpoint: ureq::http::Uri = model
+                .base
+                .parse()
+                .map_err(|_| bad("invalid watcher API URL"))?;
+            println!(
+                "Checking {} at {}",
+                model.name,
+                endpoint.host().unwrap_or_default()
+            );
+            model.check().map_err(io::Error::other)?;
+            println!("Watcher model replied successfully.");
+            Ok(0)
+        }
         Some("mcp") => delegate("python3", "scripts/mcp_watcher.py", arguments),
         Some("verify" | "pre-push") => delegate("python3", "scripts/verify.py", arguments),
         Some("block-push") => delegate("python3", "scripts/block_push.py", arguments),
@@ -659,9 +698,13 @@ fn main_result() -> io::Result<i32> {
             }
             let result = delegate("bash", "scripts/workspace-commands.sh", &args)?;
             if result == 0 && !args.iter().any(|arg| arg == "--dry-run") {
-                let executable = env::current_exe()?;
-                configure_hook("codex", &executable)?;
-                configure_hook("claude", &executable)?;
+                for agent in ["codex", "claude"] {
+                    if let Err(error) = retire_watcher_hooks(agent) {
+                        eprintln!(
+                            "DevSK could not remove its previous {agent} watcher hooks: {error}"
+                        );
+                    }
+                }
             }
             Ok(result)
         }

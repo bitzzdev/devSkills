@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.4.0
+
+- Start the watcher and check its model connection when the wrapped agent launches. Review activity from the DevSK terminal without installing agent hooks.
+- Retire existing DevSK watcher hooks while preserving other settings. Show skill guidance in the watcher pane.
+- Update the Kilo Gateway endpoint and add `devsk watcher check` for independent diagnosis.
+
 ## 0.3.0
 
 - Replaced the watcher overlay with a split view for interactive agents. The watcher pane shows hook activity, model requests and replies, tool failures, and skill suggestions.
