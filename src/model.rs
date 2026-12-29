@@ -9,7 +9,12 @@ pub struct Model {
 }
 
 impl Model {
-    pub fn review(&self, skills: &str, evidence: &str, transcript: &str) -> Option<String> {
+    pub fn review(
+        &self,
+        skills: &str,
+        evidence: &str,
+        transcript: &str,
+    ) -> Result<Option<String>, ()> {
         let agent: ureq::Agent = ureq::Agent::config_builder()
             .timeout_global(Some(Duration::from_secs(7)))
             .max_redirects(0)
@@ -29,22 +34,17 @@ impl Model {
                 { "role": "user", "content": format!("Available skills:\n{skills}\nObserved activity:\n{evidence}\nConversation excerpts:\n{}", if self.share_transcript { transcript } else { "" }) }
             ]
         });
-        let mut response = match request.send_json(input) {
-            Ok(response) => response,
-            Err(_) => {
-                eprintln!(
-                    "DevSK watcher could not reach its model. Local checks are still active."
-                );
-                return None;
-            }
-        };
+        let mut response = request.send_json(input).map_err(|_| ())?;
         let decoded = response
             .body_mut()
             .with_config()
             .limit(64 * 1024)
             .read_json::<Value>()
-            .ok()?;
-        let answer = decoded["choices"][0]["message"]["content"].as_str()?.trim();
-        (answer != "OK").then(|| answer.to_owned())
+            .map_err(|_| ())?;
+        let answer = decoded["choices"][0]["message"]["content"]
+            .as_str()
+            .ok_or(())?
+            .trim();
+        Ok((answer != "OK").then(|| answer.to_owned()))
     }
 }

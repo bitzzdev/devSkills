@@ -238,7 +238,12 @@ pub fn run() -> io::Result<()> {
         return Ok(());
     }
     let event = Event::from_hook(&data);
-    if !dir.join("monitor-disabled").exists() {
+    let enabled = !dir.join("monitor-disabled").exists();
+    if enabled && event.name == "UserPromptSubmit" && crate::watch::waiting(&dir) {
+        fs::write(dir.join("first-prompt"), "")?;
+    }
+    let active = enabled && !crate::watch::paused(&dir) && !crate::watch::waiting(&dir);
+    if active {
         send(&dir, &event)?;
     }
     let mut context = String::new();
@@ -251,7 +256,7 @@ pub fn run() -> io::Result<()> {
         event.name.as_str(),
         "SessionStart" | "UserPromptSubmit" | "PostToolUse" | "PostToolUseFailure"
     );
-    if can_inject || can_continue {
+    if active && (can_inject || can_continue) {
         // Rename claims this advice once even if two tool events completed together.
         let pending = dir.join(format!("advice-{}", event.session));
         if let Ok(claim) = tempfile::NamedTempFile::new_in(&dir) {

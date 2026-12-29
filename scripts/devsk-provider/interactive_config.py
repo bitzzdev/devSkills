@@ -16,7 +16,9 @@ import sys
 import urllib.request
 from pathlib import Path
 
-DATA_HOME = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share"))
+DATA_HOME = Path(os.environ.get("XDG_DATA_HOME", ""))
+if not DATA_HOME.is_absolute():
+    DATA_HOME = Path.home() / ".local/share"
 DEVSK_HOME = DATA_HOME / "devsk"
 PROVIDER_DIR = DEVSK_HOME / "providers"
 PROVIDERS_FILE = PROVIDER_DIR / "providers.json"
@@ -214,6 +216,8 @@ def show_config(cfg, providers_data):
     print(f"  {BOLD}Auth Env Var:{RESET} {auth_env}")
     print(f"  {BOLD}Skills source:{RESET} {cfg.get('skill_source') or 'https://github.com/bitzzdev/devSkills.git'}")
     print(f"  {BOLD}Share transcript excerpts:{RESET} {'yes' if cfg.get('share_transcript') else 'no'}")
+    print(f"  {BOLD}Watcher startup:{RESET} {'after first prompt' if cfg.get('watcher_start') == 'first_prompt' else 'immediately'}")
+    print(f"  {BOLD}Top-left controls:{RESET} {'shown' if cfg.get('show_top_left_menu') is not False else 'hidden'}")
     print()
 
     # Show env var status
@@ -362,8 +366,6 @@ def edit_provider(providers_data):
     else:
         cfg["api_key"] = ""
 
-    save_config(cfg)
-    print_success(f"Configuration saved for {choice}")
     print(f"  Provider: {choice}")
     print(f"  Base URL: {new_url}")
     print(f"  Model: {model_choice}")
@@ -385,6 +387,8 @@ def main():
         print(f"  {CYAN}4{RESET}. Exit without saving")
         print(f"  {CYAN}5{RESET}. Set skills source")
         print(f"  {CYAN}6{RESET}. Configure transcript sharing")
+        print(f"  {CYAN}7{RESET}. Set watcher startup")
+        print(f"  {CYAN}8{RESET}. Toggle top-left controls")
         print()
 
         try:
@@ -438,6 +442,15 @@ def main():
         elif choice == "6":
             answer = input("Send best-effort redacted conversation excerpts to the configured model? [y/N] ")
             cfg["share_transcript"] = answer.strip().lower() in {"y", "yes"}
+        elif choice == "7":
+            startup = input("Start the watcher [1] immediately or [2] after the first prompt? ").strip()
+            if startup in {"1", "2"}:
+                cfg["watcher_start"] = "immediate" if startup == "1" else "first_prompt"
+            else:
+                print_error("Choose 1 or 2.")
+                input("Press Enter to continue...")
+        elif choice == "8":
+            cfg["show_top_left_menu"] = cfg.get("show_top_left_menu") is False
         elif choice == "4":
             print_notification("Exiting without saving changes.", "warning")
             break

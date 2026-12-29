@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.2.0
+
+- Added a top-right watcher panel for interactive DevSK sessions. The watcher can start immediately or after the first prompt. F7 starts or resumes it, F8 pauses it, and the top-left shortcut menu can be hidden in configuration.
+
+## 0.1.0
+
 - Publish checksummed Linux x86-64 and ARM64 release archives and install them over HTTPS with installDevsk.sh.
 
 - Rebuilt the DevSK process supervisor and per-session watcher in Rust. Added configurable Git and local skill sources and native Codex and Claude Code feedback.

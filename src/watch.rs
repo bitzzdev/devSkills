@@ -26,6 +26,24 @@ struct Session {
     fallback: VecDeque<(String, &'static str)>,
 }
 
+pub fn paused(dir: &Path) -> bool {
+    dir.join("monitor-paused").exists()
+}
+
+pub fn waiting(dir: &Path) -> bool {
+    dir.join("monitor-waiting").exists()
+        && !dir.join("first-prompt").exists()
+        && !dir.join("monitor-started").exists()
+}
+
+pub fn set_status(dir: &Path, message: &str) {
+    if let Ok(mut file) = tempfile::NamedTempFile::new_in(dir) {
+        if file.write_all(message.as_bytes()).is_ok() {
+            let _ = file.persist(dir.join("status"));
+        }
+    }
+}
+
 fn read_transcript(path: &Path) -> io::Result<String> {
     let mut file = File::open(path)?;
     if !file.metadata()?.is_file() {
@@ -146,7 +164,8 @@ fn advise(
         return false;
     };
     let pending = dir.join(format!("advice-{id}"));
-    if skill.personal
+    if paused(dir)
+        || skill.personal
         || session.read.contains(name)
         || session.warned.contains(name)
         || pending.exists()
@@ -160,8 +179,6 @@ fn advise(
     if let Ok(mut file) = tempfile::NamedTempFile::new_in(dir) {
         if file.write_all(message.as_bytes()).is_ok() && file.persist(&pending).is_ok() {
             session.warned.insert(name.to_owned());
-            eprintln!("DevSK watcher suggested {name}.");
-            let _ = fs::write(dir.join("status"), format!("suggested {name}"));
             return true;
         }
     }
@@ -277,7 +294,13 @@ fn update_transcript(session: &mut Session) -> bool {
     changed
 }
 
-pub fn run(dir: &Path, catalog: &Catalog, model: Option<&Model>, stop: &AtomicBool) {
+pub fn run(
+    dir: &Path,
+    catalog: &Catalog,
+    model: Option<&Model>,
+    stop: &AtomicBool,
+    terminal: bool,
+) {
     let skills = catalog
         .skills
         .iter()
@@ -292,6 +315,10 @@ pub fn run(dir: &Path, catalog: &Catalog, model: Option<&Model>, stop: &AtomicBo
         .join("\n");
     let mut sessions = HashMap::<String, Session>::new();
     while !stop.load(Ordering::Relaxed) {
+        if paused(dir) || waiting(dir) {
+            thread::sleep(Duration::from_millis(125));
+            continue;
+        }
         let mut events = fs::read_dir(dir)
             .into_iter()
             .flatten()
@@ -312,12 +339,13 @@ pub fn run(dir: &Path, catalog: &Catalog, model: Option<&Model>, stop: &AtomicBo
         for (id, session) in &mut sessions {
             let changed = update_transcript(session);
             session.needs_review |= changed && !session.recent.is_empty();
-            if stop.load(Ordering::Relaxed) {
+            if stop.load(Ordering::Relaxed) || paused(dir) {
                 break;
             }
             if dir.join(format!("advice-{id}")).exists() {
                 continue;
             }
+            let mut model_failed = false;
             if let Some(model) = model {
                 if session.needs_review {
                     if session
@@ -340,7 +368,15 @@ pub fn run(dir: &Path, catalog: &Catalog, model: Option<&Model>, stop: &AtomicBo
                     } else {
                         String::new()
                     };
-                    if let Some(skill) = model.review(&skills, &evidence, &conversation) {
+                    set_status(dir, "Reviewing activity with the model...");
+                    let decision = model.review(&skills, &evidence, &conversation);
+                    if stop.load(Ordering::Relaxed) || paused(dir) {
+                        session.needs_review = true;
+                        set_status(dir, "Watching agent activity");
+                        break;
+                    }
+                    model_failed = decision.is_err();
+                    if let Ok(Some(skill)) = decision {
                         if advise(
                             dir,
                             id,
@@ -349,14 +385,35 @@ pub fn run(dir: &Path, catalog: &Catalog, model: Option<&Model>, stop: &AtomicBo
                             &skill,
                             "The skill reviewer flagged a possible missed step.",
                         ) {
+                            set_status(dir, &format!("Model suggests {skill}"));
+                            if !terminal {
+                                eprintln!("DevSK watcher suggested {skill}.");
+                            }
                             session.fallback.clear();
                             continue;
                         }
+                    }
+                    if model_failed {
+                        set_status(dir, "Model unavailable. Using local checks.");
+                        if !terminal {
+                            eprintln!("DevSK watcher could not reach its model. Local checks are still active.");
+                        }
+                    } else {
+                        set_status(dir, "Model review found no new suggestion");
                     }
                 }
             }
             while let Some((skill, reason)) = session.fallback.pop_front() {
                 if advise(dir, id, session, catalog, &skill, reason) {
+                    let source = if model_failed {
+                        "Model offline. Local"
+                    } else {
+                        "Local check"
+                    };
+                    set_status(dir, &format!("{source} suggests {skill}"));
+                    if !terminal {
+                        eprintln!("DevSK watcher suggested {skill}.");
+                    }
                     break;
                 }
             }

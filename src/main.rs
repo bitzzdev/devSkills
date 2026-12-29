@@ -1,6 +1,7 @@
 mod catalog;
 mod hooks;
 mod model;
+mod terminal;
 mod watch;
 
 use catalog::{Catalog, DEFAULT_SOURCE};
@@ -347,15 +348,33 @@ fn launch(options: Options, agent: &OsStr, args: &[OsString], data: &Path) -> io
         .prefix("session-")
         .tempdir_in(sessions)?;
     fs::write(session.path().join("agent"), harness)?;
-    fs::write(session.path().join("status"), "awaiting agent events")?;
+    if config["watcher_start"] == "first_prompt" && !options.no_monitor {
+        fs::write(session.path().join("monitor-waiting"), "")?;
+    }
     fs::write(session.path().join("context"), &catalog.context)?;
     if options.no_monitor {
         fs::write(session.path().join("monitor-disabled"), "")?;
     }
     let known_hooks = configure_hook(harness, &env::current_exe()?)?;
+    let terminal = if !options.no_monitor
+        && io::stdin().is_terminal()
+        && io::stdout().is_terminal()
+        && io::stderr().is_terminal()
+        && env::var_os("TERM").is_some_and(|term| term != "dumb" && !term.is_empty())
+    {
+        match terminal::Terminal::open() {
+            Ok(terminal) => Some(terminal),
+            Err(error) => {
+                eprintln!("DevSK watcher panel unavailable: {error}");
+                None
+            }
+        }
+    } else {
+        None
+    };
     if !known_hooks && !options.no_monitor {
         eprintln!("DevSK passes commands to {harness}. Automatic chat feedback requires native hooks or a DevSK hook adapter.");
-    } else if io::stderr().is_terminal() {
+    } else if terminal.is_none() && io::stderr().is_terminal() {
         eprintln!(
             "DevSK {harness}: {}",
             if options.no_monitor {
@@ -367,15 +386,24 @@ fn launch(options: Options, agent: &OsStr, args: &[OsString], data: &Path) -> io
             }
         );
     }
+    let status = if options.no_monitor {
+        "Watcher disabled"
+    } else if model.is_some() {
+        "Watching activity (model first)"
+    } else {
+        "Watching activity (local checks)"
+    };
+    fs::write(session.path().join("status"), status)?;
 
     let stopped = Arc::new(AtomicBool::new(false));
     let interrupted = Arc::new(AtomicBool::new(false));
     for signal in [libc::SIGTERM, libc::SIGHUP] {
         signal_hook::flag::register(signal, stopped.clone())?;
     }
-    // The main CLI owns the terminal and receives Ctrl-C directly.
+    // Track external interrupts. The terminal sends keyboard Ctrl-C to the agent.
     signal_hook::flag::register(libc::SIGINT, interrupted.clone())?;
-    let mut child = Command::new(agent)
+    let mut command = Command::new(agent);
+    command
         .args(args)
         .env(hooks::SESSION_ENV, session.path())
         .env("DEVSK_AGENT", harness)
@@ -384,38 +412,66 @@ fn launch(options: Options, agent: &OsStr, args: &[OsString], data: &Path) -> io
         .env_remove("DEVSK_API_KEY")
         .stdin(Stdio::inherit())
         .stdout(Stdio::inherit())
-        .stderr(Stdio::inherit())
-        .spawn()?;
-    fs::write(session.path().join("pid"), child.id().to_string())?;
+        .stderr(Stdio::inherit());
+    let mut child = match &terminal {
+        Some(terminal) => terminal.spawn(&mut command)?,
+        None => command.spawn()?,
+    };
+    drop(command);
+    if let Err(error) = fs::write(session.path().join("pid"), child.id().to_string()) {
+        let _ = child.kill();
+        let _ = child.wait();
+        return Err(error);
+    }
     let worker = if options.no_monitor {
         None
     } else {
         let path = session.path().to_path_buf();
         let flag = stopped.clone();
+        let has_panel = terminal.is_some();
         Some(thread::spawn(move || {
-            watch::run(&path, &catalog, model.as_ref(), &flag)
+            watch::run(&path, &catalog, model.as_ref(), &flag, has_panel)
         }))
     };
-    let result = loop {
+    let result = if let Some(terminal) = terminal {
+        terminal.run(
+            &mut child,
+            session.path(),
+            &stopped,
+            &interrupted,
+            config["show_top_left_menu"] != false,
+        )
+    } else {
+        wait_for_agent(&mut child, session.path(), &stopped, &interrupted)
+    };
+    stopped.store(true, Ordering::Relaxed);
+    let _ = child.kill();
+    let _ = child.wait();
+    if let Some(worker) = worker {
+        let _ = worker.join();
+    }
+    result
+}
+
+fn wait_for_agent(
+    child: &mut std::process::Child,
+    dir: &Path,
+    stopped: &AtomicBool,
+    interrupted: &AtomicBool,
+) -> io::Result<i32> {
+    loop {
         if let Some(status) = child.try_wait()? {
-            break status_code(status);
+            return Ok(status_code(status));
         }
-        if stopped.load(Ordering::Relaxed) || session.path().join("stop").exists() {
-            let _ = child.kill();
-            let _ = child.wait();
-            break 143;
+        if stopped.load(Ordering::Relaxed) || dir.join("stop").exists() {
+            return Ok(143);
         }
         if interrupted.swap(false, Ordering::Relaxed) && !io::stdin().is_terminal() {
             // SAFETY: this is a live child process owned by this supervisor.
             unsafe { libc::kill(child.id() as libc::pid_t, libc::SIGINT) };
         }
         thread::sleep(Duration::from_millis(60));
-    };
-    stopped.store(true, Ordering::Relaxed);
-    if let Some(worker) = worker {
-        let _ = worker.join();
     }
-    Ok(result)
 }
 
 fn container(data: &Path, action: &str, agent: Option<&OsStr>) -> io::Result<i32> {
@@ -449,7 +505,13 @@ fn container(data: &Path, action: &str, agent: Option<&OsStr>) -> io::Result<i32
         if action == "stop" {
             fs::write(path.join("stop"), "")?;
         }
-        let status = fs::read_to_string(path.join("status")).unwrap_or_default();
+        let status = if watch::paused(&path) {
+            "Watcher paused".to_owned()
+        } else if watch::waiting(&path) {
+            "Waiting for the first prompt".to_owned()
+        } else {
+            fs::read_to_string(path.join("status")).unwrap_or_default()
+        };
         println!(
             "{harness} PID {pid}: {}",
             if action == "stop" {

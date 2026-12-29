@@ -289,3 +289,138 @@ else:
     );
     assert!(String::from_utf8_lossy(&output.stderr).contains("could not reach its model"));
 }
+
+#[test]
+fn interactive_watcher_controls_and_first_prompt_gate() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    catalog(root);
+    executable(
+        &root.join("codex"),
+        r#"#!/usr/bin/env python3
+import json, os, subprocess
+def event(name, **fields):
+    payload = json.dumps(dict(hook_event_name=name, session_id=session, **fields))
+    return subprocess.check_output(
+        [os.environ["DEVSK_TEST_BINARY"], "__devsk_supervisor_hook"],
+        input=payload.encode(),
+    )
+session = "first"
+print("agent ready", flush=True)
+while True:
+    action = input()
+    if action == "quit":
+        raise SystemExit(19)
+    if action == "new":
+        session = "second"
+    if action == "prompt":
+        event("UserPromptSubmit", prompt="Repair a build")
+    if action == "fail":
+        event("PostToolUse", tool_name="Bash", tool_response={"exit_code": 1})
+    if action == "read":
+        suggestion = event("PostToolUse", tool_name="Read")
+        print("advice delivered" if b"errorDocs" in suggestion else "no advice", flush=True)
+"#,
+    );
+    let output = Command::new("python3")
+        .arg("-c")
+        .arg(
+            r#"
+import fcntl, json, os, pathlib, pty, select, struct, subprocess, termios, time
+root = pathlib.Path.cwd()
+settings = root / "data/devsk/providers/config.json"
+settings.parent.mkdir(parents=True)
+
+def run(config, exercise):
+    settings.write_text(json.dumps(config))
+    master, slave = pty.openpty()
+    fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 100, 0, 0))
+    original = termios.tcgetattr(slave)
+    binary = os.environ["DEVSK_TEST_BINARY"]
+    proc = subprocess.Popen(
+        [binary, "--skills", "skills", "run", "./codex"],
+        stdin=slave, stdout=slave, stderr=slave,
+        env={**os.environ, "TERM": "xterm-256color"},
+    )
+    received = b""
+    all_output = b""
+    def expect(needle):
+        nonlocal received, all_output
+        deadline = time.monotonic() + 5
+        while needle not in received:
+            if time.monotonic() >= deadline:
+                raise AssertionError((needle, received))
+            if select.select([master], [], [], .05)[0]:
+                chunk = os.read(master, 8192)
+                received += chunk
+                all_output += chunk
+        found = received.index(needle)
+        received = received[found + len(needle):]
+    try:
+        exercise(expect, lambda data: os.write(master, data))
+        os.write(master, b"quit\n")
+        assert proc.wait(timeout=5) == 19
+        assert termios.tcgetattr(slave) == original
+        while select.select([master], [], [], 0)[0]:
+            all_output += os.read(master, 8192)
+        return all_output
+    finally:
+        if proc.poll() is None:
+            proc.terminate()
+            proc.wait(timeout=5)
+        os.close(slave)
+        os.close(master)
+
+def immediate(expect, send):
+    expect(b"Watching activity (local checks)")
+    expect(b"DevSK controls")
+
+def deferred(expect, send):
+    expect(b"Waiting for the first prompt")
+    expect(b"agent ready")
+    send(b"fail\nread\n")
+    expect(b"no advice")
+    send(b"prompt\n")
+    expect(b"Watching activity (local checks)")
+    send(b"fail\n")
+    expect(b"Local check suggests errorDocs")
+    send(b"read\n")
+    expect(b"advice delivered")
+    send(b"\x1b[19~")
+    expect(b"Paused (F7 to resume)")
+    send(b"new\nfail\nread\n")
+    expect(b"no advice")
+    send(b"\x1b[18~")
+    expect(b"Watching agent activity")
+    send(b"fail\n")
+    expect(b"Local check suggests errorDocs")
+    send(b"read\n")
+    expect(b"advice delivered")
+
+def manually_start(expect, send):
+    expect(b"Waiting for the first prompt")
+    send(b"\x1b[18~")
+    expect(b"Watching activity (local checks)")
+
+run({}, immediate)
+hidden_menu = run({"watcher_start": "first_prompt", "show_top_left_menu": False}, deferred)
+assert b"DevSK controls" not in hidden_menu
+run({"watcher_start": "first_prompt"}, manually_start)
+"#,
+        )
+        .current_dir(root)
+        .env("HOME", root)
+        .env("XDG_DATA_HOME", root.join("data"))
+        .env("CODEX_HOME", root.join(".codex"))
+        .env("DEVSK_TEST_BINARY", BINARY)
+        .env_remove("DEVSK_PROVIDER")
+        .env_remove("DEVSK_API_KEY")
+        .env_remove("OPENROUTER_API_KEY")
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
