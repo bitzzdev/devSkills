@@ -87,7 +87,6 @@ function Install-Rule([string]$Path, [string]$Format) {
         $text += $Section + "`n"
     }
     if ($text -notmatch '^---\r?\n') {
-        if ($Format -eq 'cursor') { $text = "---`ndescription: Shared agent rules`nalwaysApply: true`n---`n`n" + $text }
         if ($Format -eq 'kiro') { $text = "---`ninclusion: always`n---`n`n" + $text }
     }
     Write-Text $Path $text
@@ -245,14 +244,6 @@ function Install-Skill([string]$Source, [string]$Destination) {
     Write-Text $manifest (($contents -join "`n") + "`n")
 }
 
-$Registry = Join-Path $Config 'agent-skills/workspaces'
-$Registered = @((Read-Text $Registry) -split '\r?\n' | Where-Object { $_ })
-if ($env:DEVS_ACTION -eq 'list') { $Registered; exit 0 }
-if ($env:DEVS_ACTION -eq 'forget') {
-    $remaining = @($Registered | Where-Object { $_ -ne $env:DEVS_WORKSPACE })
-    Write-Text $Registry (($remaining -join "`n") + "`n")
-    exit 0
-}
 $Targets = foreach ($line in Get-Content -LiteralPath (Join-Path $Root 'rules/targets.tsv')) {
     ,$line.Split('|')
 }
@@ -263,7 +254,7 @@ foreach ($name in $Selected) {
 . (Join-Path $PSScriptRoot 'install-prompt-hooks.ps1')
 $DestinationRoots = @($SkillRoots.shared)
 foreach ($row in $Targets) {
-    $agent, $base, $relative, $skill, $workspace, $format = $row
+    $agent, $base, $relative, $skill = $row
     if ($Selected.Count -and $agent -notin $Selected) { continue }
     $path = Join-Path $Roots[$base] $relative
     if ($agent -eq 'codex' -and [IO.File]::Exists((Join-Path $Roots.codex 'AGENTS.override.md'))) {
@@ -297,20 +288,4 @@ foreach ($destination in $DestinationRoots | Sort-Object -Unique) {
     foreach ($skill in $Skills) {
         Install-Skill $skill.FullName (Join-Path $destination $skill.Name)
     }
-}
-if ($env:DEVS_GLOBAL -ne '1') {
-    if ($env:DEVS_WORKSPACE -and $env:DEVS_WORKSPACE -notin $Registered) { $Registered += $env:DEVS_WORKSPACE }
-    foreach ($directory in $Registered) {
-        if ((Test-Link $directory) -or (![IO.Directory]::Exists($directory) -and $directory -ne $env:DEVS_WORKSPACE)) {
-            Write-Warning "Skipped unavailable workspace: $directory"
-            continue
-        }
-        if ($directory -ne $Root) { Install-Rule (Join-Path $directory 'AGENTS.md') '' }
-        foreach ($row in $Targets) {
-            if ($row[4] -and (!$Selected.Count -or $row[0] -in $Selected)) {
-                Install-Rule (Join-Path $directory $row[4]) $row[5]
-            }
-        }
-    }
-    if ($Registered.Count) { Write-Text $Registry (($Registered -join "`n") + "`n") }
 }

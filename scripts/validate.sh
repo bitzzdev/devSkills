@@ -16,7 +16,7 @@ for file in "$root"/skills/*/SKILL.md; do
 done
 grep -Fxq '## Use installed skills on demand' "$root/rules/AGENTS.md"
 test "$(cat "$root/rules/AGENTS.md" "$root/rules/bitzzdev.md" | wc -c)" -lt 5800
-awk -F'|' 'NF != 6 || seen[$1]++ {exit 1} END {if (!NR) exit 1}' "$root/rules/targets.tsv"
+awk -F'|' 'NF != 4 || seen[$1]++ {exit 1} END {if (!NR) exit 1}' "$root/rules/targets.tsv"
 if git -C "$root" ls-files '*.py' | grep -q .; then
     echo 'Unexpected Python source in the catalog.' >&2
     exit 1

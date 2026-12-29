@@ -12,14 +12,15 @@ cd devSkills
 sh install.sh
 ~~~
 
-- Use `--workspace /path/to/project` to install rules in that workspace too.
+Both installers write to your global agent configuration and skill directories.
+Project files from earlier installs stay on disk.
+
 - Repeat `--agent NAME` to select individual agents.
 - The Bitzzdev rules apply within its organization. Use --no-personal to omit them.
-- Use `--dry-run` to preview changes or `--global-only` to skip registered workspaces.
-- Use `--list-workspaces` to list registered workspaces and `--forget-workspace PATH` to stop refreshing one.
+- Use `--dry-run` to preview changes.
 
 On Windows, run `install.cmd` from Command Prompt. The same `--agent`,
-`--workspace`, `--dry-run`, and `--no-personal` options apply.
+`--dry-run` and `--no-personal` options apply.
 
 Run `git pull --ff-only` in your checkout, then rerun the installer to update the managed instruction
 blocks and skills. The installer preserves user-authored instruction text,
@@ -57,11 +58,9 @@ or remove the DevSkills entry from its hook configuration.
 | Aider | ~/.config/agent-skills/AGENTS.md, read through ~/.aider.conf.yml | ~/.agents/skills, referenced by the rules |
 | Cursor | Copy ~/.config/agent-skills/cursor-user-rules.md into Cursor Settings > Rules > User Rules | ~/.cursor/skills |
 
-The installer honors supported configuration-directory overrides. Cursor
-workspaces get an always-applied .mdc rule. Claude Code, Gemini, Kiro, and
-Copilot workspaces get their agent-specific instruction files alongside
-AGENTS.md. For an Aider configuration in an unsupported YAML form, add the
-printed rules path to the existing read setting.
+The installer honors supported global configuration directory overrides.
+For an Aider configuration in an unsupported YAML form, add the printed
+rules path to the existing read setting.
 
 These paths are for local agents. Codex Cloud instructions are managed
 separately under Settings > Personalization > Custom instructions > Codex.
