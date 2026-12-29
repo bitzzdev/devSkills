@@ -1,15 +1,16 @@
 {
   "version": 1,
   "updated": "2026-12-29T00:00:00Z",
-  "current_phase": "ready_to_push",
+  "current_phase": "promoted",
   "checkpoints": [
-    "Watcher removed; skill suggestions no longer delivered via watcher hooks",
+    "DevSK supervisor removed; minimal skills/rules installer",
     "Rule-like skills moved into AGENTS.md as baseline rules",
-    "cstate/rules.json updated with all rule-sounding statements",
-    "install.sh splits skills vs rule-like skills; --all installs rules to agent rules/ dirs",
-    "Ready to push dev to GitHub and GitLab"
+    "install.sh pulls latest commits then copies skills/rules to agent dirs; --all installs rules",
+    "dev CI green",
+    "dev -> pre-prod promoted on GitHub and GitLab",
+    "dev and pre-prod synced on origin and gitlab"
   ],
   "active_skills": ["criticalThinking", "workspaceRules", "writing"],
-  "last_commit": null,
-  "ci_status": "unknown"
+  "last_commit": "af8fdd2",
+  "ci_status": "success"
 }
