@@ -14,6 +14,7 @@ INSTALL_MCP=0
 BREAK_SYSTEM=0
 SYNC_SKILLS=0
 COPY_AGENTS_MD=0
+INSTALL_RULES=0
 
 while (($#)); do
   case "$1" in
@@ -52,11 +53,13 @@ while (($#)); do
       ;;
     --all)
       MODE="all"
+      INSTALL_RULES=1
       shift
       if (($#)) && [[ "$1" != --* ]]; then WORKSPACE="$1"; shift; else WORKSPACE="$PWD"; fi
       ;;
     --everything)
       MODE="all"
+      INSTALL_RULES=1
       INSTALL_LAUNCHER=1
       PERSONAL=1
       INSTALL_SHELL=1
@@ -103,14 +106,17 @@ if [[ "$MODE" == "manage" ]]; then
   exit $?
 fi
 
-if [[ "$MODE" == "workspace" || "$MODE" == "all" ]]; then
-  [[ -n "$WORKSPACE" ]] || WORKSPACE="$PWD"
-  python_args=(--source "$ROOT_DIR" --target "$WORKSPACE")
-else
-  python_args=(--source "$ROOT_DIR" --refresh-registered)
+# Rule/template installation (agent rules dirs) only with --all
+if ((INSTALL_RULES)); then
+  if [[ "$MODE" == "workspace" || "$MODE" == "all" ]]; then
+    [[ -n "$WORKSPACE" ]] || WORKSPACE="$PWD"
+    python_args=(--source "$ROOT_DIR" --target "$WORKSPACE")
+  else
+    python_args=(--source "$ROOT_DIR" --refresh-registered)
+  fi
+  if ((DRY_RUN)); then python_args+=(--dry-run); fi
+  python3 "$ROOT_DIR/scripts/install_agent_instructions.py" "${python_args[@]}"
 fi
-if ((DRY_RUN)); then python_args+=(--dry-run); fi
-python3 "$ROOT_DIR/scripts/install_agent_instructions.py" "${python_args[@]}"
 
 # Copy AGENTS.md to workspaces
 if ((COPY_AGENTS_MD)); then
@@ -464,6 +470,19 @@ except Exception:
 PYEOF
 }
 
+# A skill is a rule when its skills/<name>.json declares category: rules.
+is_rule_skill() {
+  python3 - "$1" <<'PYEOF'
+import sys, json
+from pathlib import Path
+try:
+    data = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+    sys.exit(0 if data.get("category") == "rules" else 1)
+except Exception:
+    sys.exit(1)
+PYEOF
+}
+
 # Match common HTTPS and SSH spellings of the same GitHub or GitLab origin.
 origin_key() {
   local origin
@@ -530,16 +549,22 @@ shopt -s nullglob
 copied=0
 replaced=0
 skill_count=0
+rule_count=0
 for skill_file in "$ROOT_DIR"/skills/*.json; do
   [[ -f "$skill_file" ]] || continue
-  skill_count=$((skill_count + 1))
+  if is_rule_skill "$skill_file"; then
+    rule_count=$((rule_count + 1))
+  else
+    skill_count=$((skill_count + 1))
+  fi
 done
-if ((skill_count == 0)); then
+if ((skill_count == 0 && rule_count == 0)); then
   echo "No skills found in skills/ directory" >&2
   exit 1
 fi
 
-targets=(
+# Actual skills (category: skill) go to each agent's skills/ directory.
+skill_targets=(
   "$HOME/.agents/skills"
   "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills"
   "$HOME/.kiro/skills"
@@ -552,7 +577,7 @@ targets=(
   "$HOME/.copilot/skills"
   "$HOME/.windsurf/skills"
 )
-for target in "${targets[@]}"; do
+for target in "${skill_targets[@]}"; do
   if [[ -e "$target/.git" ]]; then
     refresh_existing_checkout "$target"
     continue
@@ -564,6 +589,10 @@ for target in "${targets[@]}"; do
   fi
   for skill_file in "$ROOT_DIR"/skills/*.json; do
     [[ -f "$skill_file" ]] || continue
+    # Skip rule skills here; they are installed to agent rules/ directories with --all.
+    if is_rule_skill "$skill_file"; then
+      continue
+    fi
     skill_name="$(basename "$skill_file" .json)"
     if [[ "$PERSONAL" == "0" ]] && is_personal_skill "$skill_file"; then
       continue
@@ -574,8 +603,7 @@ for target in "${targets[@]}"; do
     fi
     destination="$target/$skill_name.json"
     if ((DRY_RUN)); then
-      printf 'Would copy %s to %s
-' "$skill_file" "$target/"
+      printf 'Would copy %s to %s\n' "$skill_file" "$target/"
     else
       if [[ -L "$destination" ]]; then rm -- "$destination"; fi
       cp -- "$skill_file" "$target/"
@@ -586,8 +614,7 @@ for target in "${targets[@]}"; do
     if [[ -f "$skill_md" ]]; then
       dest_md_dir="$target/$skill_name"
       if ((DRY_RUN)); then
-        printf 'Would copy %s to %s/
-' "$skill_md" "$dest_md_dir"
+        printf 'Would copy %s to %s/\n' "$skill_md" "$dest_md_dir"
       else
         if [[ -L "$dest_md_dir" ]]; then rm -- "$dest_md_dir"; fi
         mkdir -p "$dest_md_dir"
@@ -598,7 +625,55 @@ for target in "${targets[@]}"; do
     fi
   done
 done
-printf '\nSkills found: %d\nSkill copies installed: %d\nExisting skill folders replaced: %d\n' "$skill_count" "$copied" "$replaced"
+
+# Rule-like skills (category: rules) go to each agent's rules/ directory (--all only).
+if ((INSTALL_RULES)); then
+  rule_targets=(
+    "$HOME/.agents/rules"
+    "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/rules"
+    "$HOME/.kiro/rules"
+    "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/rules"
+    "$HOME/.cursor/rules"
+    "$HOME/.github/rules"
+    "$HOME/.gemini/rules"
+    "$HOME/.gemini/antigravity-cli/rules"
+    "$HOME/.gemini/config/rules"
+    "$HOME/.copilot/rules"
+    "$HOME/.windsurf/rules"
+  )
+  for target in "${rule_targets[@]}"; do
+    if [[ -e "$target/.git" ]]; then
+      refresh_existing_checkout "$target"
+      continue
+    fi
+    if ((DRY_RUN)); then
+      printf 'Target: %s\n' "$target"
+    else
+      mkdir -p "$target"
+    fi
+    for skill_file in "$ROOT_DIR"/skills/*.json; do
+      [[ -f "$skill_file" ]] || continue
+      # Only rule skills go to agent rules/ directories.
+      if ! is_rule_skill "$skill_file"; then
+        continue
+      fi
+      skill_name="$(basename "$skill_file" .json)"
+      if [[ "$PERSONAL" == "0" ]] && is_personal_skill "$skill_file"; then
+        continue
+      fi
+      destination="$target/$skill_name.json"
+      if ((DRY_RUN)); then
+        printf 'Would copy %s to %s\n' "$skill_file" "$target/"
+      else
+        if [[ -L "$destination" ]]; then rm -- "$destination"; fi
+        cp -- "$skill_file" "$target/"
+        copied=$((copied + 1))
+      fi
+    done
+  done
+fi
+
+printf '\nSkills found: %d (rule skills: %d)\nSkill copies installed: %d\nExisting skill folders replaced: %d\n' "$skill_count" "$rule_count" "$copied" "$replaced"
 
 # Sync skills from remotes in parallel (after skills are installed locally)
 if ((SYNC_SKILLS)); then

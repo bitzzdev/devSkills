@@ -3,6 +3,7 @@
   "description": "Keep implementation simple without dropping required behavior, root-cause fixes, integration points, or verification.",
   "trigger": "every coding task",
   "personal": false,
+  "category": "rules",
   "content": "# Ponytail\n\nKeeps implementation simple without dropping required behavior, root-cause fixes, integration points, or verification. Apply on every coding task.\n\nDo not remove required behavior to simplify. Do not skip integration points. Do not skip verification.\n",
   "do": [
     "Keep implementation simple without dropping required behavior",

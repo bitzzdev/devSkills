@@ -3,6 +3,7 @@
   "description": "Run incident response workflow covering triage, communication, mitigation, and blameless postmortem.",
   "trigger": "production outage, urgent alerts, status updates during an incident, postmortems",
   "personal": false,
+  "category": "skill",
   "content": "# Incident Response\n\nTriage the incident; assess severity and impact. Communicate status to stakeholders. Mitigate the issue to restore service. Write a blameless postmortem after resolution.\n\nDo not blame individuals; focus on systemic causes. Do not delay communication during an active incident.\n",
   "do": [
     "Triage the incident; assess severity and impact",

@@ -2,6 +2,17 @@
   "version": 1,
   "updated": "2026-12-29T00:00:00Z",
   "rules": [
-    "Publish DevSK changes on GitHub and GitLab under the bitzzdev organization and publish a new DevSK release after GitHub dev CI passes."
+    "Publish DevSK changes on GitHub and GitLab under the bitzzdev organization and publish a new DevSK release after GitHub dev CI passes.",
+    "CI/CD runs tests on every push to main and dev; tests are run exclusively in CI/CD for validation.",
+    "CI must be green on the exact SHA before promoting dev to pre-prod.",
+    "If dev CI is red, fixes are applied until green, then re-pushed to dev and CI is re-watched.",
+    "Pre-prod to prod requires explicit human verification only; it is never automatic.",
+    "All branches (dev, pre-prod, prod, main) are synced on every remote after each promote.",
+    "The user's premise is questioned before coding; logical consistency is verified; at least two independent approaches are considered.",
+    "The simplest change that fully fixes the problem is applied while preserving all behavior; speculative abstractions are avoided.",
+    "Failures are fixed from current, verifiable sources instead of memory; official documentation for the exact version is opened before editing.",
+    "Staged, unstaged, and untracked files are inspected for secrets before pushing; credentials are never committed or inlined.",
+    "Production is not promoted without explicit human verification; changes are not deployed without verifying CI passed for the exact commit.",
+    "RULES.md or cstate/rules.json is read before making changes; rule-sounding statements are saved to rules immediately, before committing."
   ]
 }

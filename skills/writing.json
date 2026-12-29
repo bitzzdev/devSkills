@@ -3,6 +3,7 @@
   "description": "Make project writing sound natural and impersonal. Passive voice, no emoji, no em/en dashes.",
   "trigger": "every substantive task and all project-facing text",
   "personal": false,
+  "category": "rules",
   "content": "# Human Writing\n\nUse passive, impersonal voice; the change is the focus, not the developer. Write factual, direct technical wording. No emoji or emoji-like symbols anywhere. No em or en dashes. Do not use 'I' or 'we' as subject of the developer's actions.\n\n## Voice rules\n- Say \"The configuration was updated\" not \"I updated the configuration\"\n- Say \"The fix resolves the issue\" not \"We fixed the issue\"\n- Say \"Files were modified\" not \"I modified files\"\n\n## Formatting rules\n- No emoji or emoji-like symbols anywhere\n- No em or en dashes; use hyphens, colons, or semicolons instead\n- No status icons or decorative bullets\n- Do not fabricate personal experience or team membership\n\nApply these rules silently across documentation, commits, PRs, code comments, and all project-facing text.\n",
   "do": [
     "Use passive, impersonal voice; the change is the focus, not the developer",

@@ -3,6 +3,7 @@
   "description": "GitHub/GitLab org publishing, write-access checks, CI watch-to-promote, and cross-remote sync for bitzzdev-managed projects.",
   "trigger": "managed bitzzdev repository work (personal, MUST USE when bitzzdev/bitzzzdev/cli auth detected)",
   "personal": true,
+  "category": "skill",
   "do": [
     "Detect gh/glab CLI sign-in: bitzzdev or bitzzzdev on GitHub, bitzzdev on GitLab",
     "For bitzzdev-owned repos: push as bitzzdev (bitzzdev@gmail.com) via gh to github.com/bitzzdev/<repo> and via glab to gitlab.com/bitzzdev/<repo>",

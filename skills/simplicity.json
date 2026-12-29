@@ -3,6 +3,7 @@
   "description": "Apply Karpathy coding principles: simplest change that fully fixes the problem while preserving all behavior.",
   "trigger": "coding, reviewing, or refactoring code",
   "personal": false,
+  "category": "rules",
   "content": "# Andrej Karpathy Coding Guidelines\n\nThink before coding. Surface assumptions and verify architecture before writing code. Prefer simple implementations over speculative abstractions. Keep changes scoped to the task.\n\n## Core principles\n- Define observable success criteria and verify them\n- Reproduce the defect before fixing; inspect the complete execution path\n- Identify and state the root cause before editing\n- Repair the cause at the correct layer; preserve intended behavior\n- Add a regression test that fails before the fix and passes after\n- Prefer the smallest complete change; do not add speculative features or unnecessary abstractions\n\n## What to avoid\n- Do not remove a feature, file, route, dependency, or test just to get a green build\n- Do not delete code until the error disappears without fixing the root cause\n- Do not skip regression tests\n- Do not add speculative features or unnecessary abstractions\n",
   "do": [
     "Think before coding; surface assumptions and verify architecture",

@@ -15,40 +15,75 @@
 - IF pre-prod -> prod -> explicit human verification only, never automatic.
 - CI: run fast local checks (devsk verify, scan.py, unit tests) before committing; GitHub Actions on dev is authoritative.
 
+## Rule-like skills (standings applied to every task)
+
+These skills function as standing rules and are applied to every task; they are not loaded on demand.
+
+### Critical Thinking (always-on default)
+
+The user's premise is questioned before coding. Logical consistency is verified. At least two independent approaches are considered. Self-critique is performed before implementing. The first solution is not accepted without evaluating alternatives.
+
+### Simplicity
+
+The simplest change that fully fixes the problem is applied while preserving all behavior. Speculative abstractions are avoided. Changes are scoped to the task. Observable success criteria are defined and verified. The root cause is identified and repaired at the correct layer. A regression test that fails before the fix and passes after is added.
+
+### Ponytail
+
+Implementation is kept simple without dropping required behavior, root-cause fixes, integration points, or verification. Required behavior is not removed to simplify. Integration points are not skipped. Verification is not skipped.
+
+### Writing
+
+Passive, impersonal voice is used; the change is the focus, not the developer. Factual, direct technical wording is written. No emoji or emoji-like symbols appear anywhere. No em or en dashes are used; hyphens, colons, or semicolons are used instead. "I" or "we" is not used as the subject of the developer's actions.
+
+### Workspace Rules
+
+RULES.md or cstate/rules.json is read before making changes. Rule-sounding statements (should, must, always, never) are saved to rules immediately, before committing. Rules covering code style, commit conventions, test requirements, branch rules, and CI watch and promotion rules are applied. Secrets, tokens, or private data are not put in rules files. Rules are not skipped before editing.
+
+### Tech Debt
+
+The repository is inspected for TODO/FIXME markers, dependency age, test coverage, and CI failures. Each item is recorded with evidence (file path, command output, link). Items are scored: Impact (1-5), Risk (1-5), Effort (1-5). Priority is calculated as (Impact + Risk) x (6 - Effort). Items are not recorded without evidence. Items are not prioritized without scoring impact, risk, and effort.
+
+### Independent Ideas
+
+Project-specific improvements beyond the stated request are generated. Worthwhile ideas that advance the user's objective are implemented. Examples are treated as starting points for additional ideas. Independent ideas do not contradict making the smallest complete change. Ideas outside the user's authorized scope are not implemented.
+
+### Error Docs
+
+Failures are fixed from current, verifiable sources instead of memory. The exact error text, tool or library name, and installed version are searched. Official documentation for the exact version in use is opened before editing. Only the root cause is fixed, not symptoms. The exact failing command is re-run to verify. Up to three distinct fix attempts are made per error; after that, the failure is reported.
+
+### Credential Safety
+
+Staged, unstaged, and untracked files are inspected for secrets before pushing. Commits being pushed are checked, not only the current working tree. Repository-approved secret scanners are used and full results are reviewed. Repository secrets are used for authenticated steps; credentials are never inlined. API keys, access tokens, passwords, connection strings, or private keys are never committed. Credentials are not inlined in workflow files or logs. Secrets are not pushed to any remote repository.
+
+### Deploy Checklist
+
+Every checklist item has evidence for the exact commit. The passing SHA is confirmed to equal the development branch head. CI status for the exact SHA is verified before promoting. A rollback plan is verified. Production is not promoted without explicit human verification. Changes are not deployed without verifying CI passed for the exact commit.
+
 ## Always-on skills (defaults)
 
 - criticalThinking - question user premise; verify before coding
 
 ## Skills (load strictly on demand)
 
-No other skill is always-on. Run `devsk skills` to list all skills with triggers. Run `devsk skill suggest <description>` to get skill recommendations for your task. Load the matching skills/<name>.json and read only what applies.
+Rule-like skills above are applied to every task and are not listed here. No other skill is always-on. Run `devsk skills` to list all skills with triggers. Run `devsk skill suggest <project description>` to get skill recommendations for your task. Load the matching skills/<name>.json BEFORE writing any code.
 
 | Skill | Trigger |
 |-------|---------|
-| simplicity | coding, reviewing, or refactoring code |
 | androidDev | native Android app development |
 | architecture | designing a new system, service, API, or component |
-| bitzzdev | managed bitzzdev repository work (personal, MUST USE when user is bitzzdev) |
-| credentialSafety | before commits, pushes, releases |
-| criticalThinking | question user premise; verify before coding (always-on default) |
-| deepResearch | reconstruct feature from repo before porting |
-| deployChecklist | before deploy, release, or production promotion |
+| bitzzdev | managed bitzzdev repository work (personal, MUST USE when bitzzdev/bitzzzdev/cli auth detected) |
+| debug | bug fix, debugging, diagnosing failures, or resolving incorrect behavior |
+| deepResearch | reconstruct feature behavior from a repository before porting or adapting |
 | docs | write docs for a feature, API, or project |
-| errorDocs | every build/compile/syntax/lint/install/test/CI failure |
-| seo | public website for search ranking |
-| writing | every substantive task and all project-facing text |
-| incidentResponse | outage, urgent alert, status update, postmortem |
-| independentIdeas | every task |
-| irisShader | Minecraft Iris/OptiFine shaderpacks |
-| goalExecution | long tasks across retries, waits, context changes |
-| ponytail | every coding task |
-| productionReady | user asks for release readiness or audit |
-| skillCreator | create, edit, test, or package a skill |
+| goalExecution | long coding tasks across retries, waits, and context changes |
+| incidentResponse | production outage, urgent alerts, status updates during an incident, postmortems |
+| irisShader | create, build, edit, or debug Minecraft shaderpacks |
+| productionReady | user asks for release readiness or a release audit |
+| seo | public website intended to rank in search |
+| skillCreator | creating, editing, testing, or packaging a skill |
 | standup | daily standup or progress summary |
-| techDebt | code health reviews, refactoring priorities |
-| threejs | Three.js/WebGL award-style sites |
-| webAppLayoutCheck | web app or UI layout implemented or changed |
-| workspaceRules | every substantive task |
+| threejs | build Three.js/WebGL award-style websites |
+| webAppLayoutCheck | web app, website, or UI layout implemented or changed |
 
 ## Rules (cstate/rules.json)
 
@@ -68,6 +103,6 @@ A trigger match is not proof the skill was read. Open the matching skills/<name>
 
 Run `devsk skills` to list all skills with triggers.
 Run `devsk skill <name>` to read a specific skill's JSON content.
-Run `devsk skill suggest <description>` to get skill recommendations for your task.
+Run `devsk skill suggest <project description>` to get skill recommendations for your task.
 
 -- END --
