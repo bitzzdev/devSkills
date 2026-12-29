@@ -1,7 +1,7 @@
 # Sourced by the POSIX installer.
 usage() {
     printf '%s\n' 'Usage: sh install.sh [--agent NAME] [--workspace PATH] [--global-only] [--dry-run]' \
-      '       [--no-personal] [--retire-legacy] [--list-workspaces | --forget-workspace PATH]'
+      '       [--no-personal] [--no-prompt-hooks] [--retire-legacy] [--list-workspaces | --forget-workspace PATH]'
 }
 die() { printf '%s\n' "$*" >&2; exit 1; }
 absolute() {
@@ -14,7 +14,7 @@ pi=$(absolute "${PI_CODING_AGENT_DIR:-}" "$HOME/.pi/agent")
 gemini=$(absolute "${GEMINI_CLI_HOME:-}" "$HOME")/.gemini
 copilot=$(absolute "${COPILOT_HOME:-}" "$HOME/.copilot")
 registry=$config/agent-skills/workspaces
-dry=0 personal=1 global_only=0 retire=0 target= selection= action=
+dry=0 personal=1 global_only=0 retire=0 prompt_hooks=1 target= selection= action=
 while [ "$#" -gt 0 ]; do
     case $1 in
         --agent)
@@ -32,6 +32,7 @@ while [ "$#" -gt 0 ]; do
         --refresh-registered) ;;
         --personal) personal=1;;
         --no-personal) personal=0;;
+        --no-prompt-hooks) prompt_hooks=0;;
         --retire-legacy) retire=1;;
         --dry-run) dry=1;;
         --help|-h) usage; exit 0;;
@@ -268,6 +269,7 @@ if [ "$retire" -eq 1 ]; then
     fi
 fi
 
+. "$root/scripts/install-prompt-hooks.sh"
 printf '%s\n' "$HOME/.agents/skills" > "$tmp/skill-roots"
 while IFS='|' read -r agent base relative skills workspace format; do
     selected "$agent" || continue
@@ -281,6 +283,8 @@ while IFS='|' read -r agent base relative skills workspace format; do
         cursor) printf 'Cursor User Rules: paste %s into Cursor Settings > Rules > User Rules.\n' "$path";;
         aider) configure_aider "$path";;
         kilo) configure_kilo "$path";;
+        codex|claude|copilot|opencode)
+            if [ "$prompt_hooks" -eq 1 ]; then install_prompt_hook "$agent" "$path"; fi;;
     esac
 done < "$root/rules/targets.tsv"
 
