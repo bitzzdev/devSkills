@@ -176,7 +176,9 @@ function Remove-OwnedFile([string]$Path) {
 $Known = @{}
 foreach ($line in Get-Content -LiteralPath (Join-Path $PSScriptRoot 'retired-skills.tsv')) {
     $name, $markdown, $json = $line.Split('|')
-    $Known[$name] = @($markdown, $json)
+    if (!$Known.ContainsKey($name)) { $Known[$name] = @{ Markdown = @(); Json = @() } }
+    $Known[$name].Markdown += $markdown
+    $Known[$name].Json += $json
 }
 $Skills = @(Get-ChildItem -LiteralPath (Join-Path $Root 'skills') -Directory |
     Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'SKILL.md') })
@@ -211,7 +213,7 @@ function Install-Skill([string]$Source, [string]$Destination) {
         }
         $checksum = Get-Digest $old
         if ($checksum -ne (Get-Digest (Join-Path $Source 'SKILL.md')) -and
-            (!$Known.ContainsKey($name) -or $checksum -ne $Known[$name][0])) {
+            (!$Known.ContainsKey($name) -or $checksum -notin $Known[$name].Markdown)) {
             Write-Host "keep existing skill: $Destination"
             return
         }
@@ -276,14 +278,14 @@ foreach ($destination in $DestinationRoots | Sort-Object -Unique) {
     if ((Test-Link $destination) -or (Test-Path -LiteralPath (Join-Path $destination '.git'))) { continue }
     foreach ($name in $Known.Keys) {
         $old = Join-Path $destination "$name.json"
-        if ([IO.File]::Exists($old) -and !(Test-Link $old) -and (Get-Digest $old) -eq $Known[$name][1]) {
+        if ([IO.File]::Exists($old) -and !(Test-Link $old) -and (Get-Digest $old) -in $Known[$name].Json) {
             Remove-OwnedFile $old
         }
         $folder = Join-Path $destination $name
         $old = Join-Path $folder 'SKILL.md'
         if ($name -notin $Skills.Name -and !(Test-Link $folder) -and [IO.File]::Exists($old) -and
             !(Test-Link $old) -and @(Get-ChildItem -LiteralPath $folder -Force).Count -eq 1 -and
-            (Get-Digest $old) -eq $Known[$name][0]) {
+            (Get-Digest $old) -in $Known[$name].Markdown) {
             Remove-OwnedFile $old
             if (!$DryRun) { [IO.Directory]::Delete($folder) }
         }

@@ -216,8 +216,9 @@ install_skill() (
             printf 'keep existing skill: %s\n' "$destination"; exit 0
         fi
         checksum=$(hash_file "$destination/SKILL.md")
-        known=$(awk -F '|' -v name="$(basename "$source")" '$1 == name {print $2}' "$root/scripts/retired-skills.tsv")
-        if [ "$checksum" != "$known" ] && ! cmp -s "$source/SKILL.md" "$destination/SKILL.md"; then
+        if ! cmp -s "$source/SKILL.md" "$destination/SKILL.md" &&
+           ! awk -F '|' -v name="$(basename "$source")" -v checksum="$checksum" \
+               '$1 == name && $2 == checksum { found=1 } END { exit !found }' "$root/scripts/retired-skills.tsv"; then
             printf 'keep existing skill: %s\n' "$destination"; exit 0
         fi
         printf '%s|./SKILL.md\n' "$checksum" > "$tmp/previous"

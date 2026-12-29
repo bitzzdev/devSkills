@@ -1,9 +1,16 @@
 {
   "version": 1,
-  "updated": "2026-12-28T00:00:00Z",
-  "current_phase": "idle",
-  "checkpoints": [],
-  "active_skills": [],
-  "last_commit": null,
-  "ci_status": "unknown"
+  "updated": "2026-12-29T00:00:00Z",
+  "current_phase": "promoted",
+  "checkpoints": [
+    "DevSK supervisor removed; minimal skills/rules installer",
+    "Rule-like skills moved into AGENTS.md as baseline rules",
+    "install.sh pulls latest commits then copies skills/rules to agent dirs; --all installs rules",
+    "dev CI green",
+    "dev -> pre-prod promoted on GitHub and GitLab",
+    "dev and pre-prod synced on origin and gitlab"
+  ],
+  "active_skills": ["criticalThinking", "workspaceRules", "writing"],
+  "last_commit": "af8fdd2",
+  "ci_status": "success"
 }

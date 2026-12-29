@@ -18,9 +18,10 @@ sh install.sh
 - Use `--dry-run` to preview changes or `--global-only` to skip registered workspaces.
 - Use `--list-workspaces` to list registered workspaces and `--forget-workspace PATH` to stop refreshing one.
 
-On Windows, run install.cmd from Command Prompt. The same --agent, \
---workspace, --dry-run, and --no-personal options apply.\n
-Rerun the installer from a newer checkout to update the managed instruction
+On Windows, run `install.cmd` from Command Prompt. The same `--agent`,
+`--workspace`, `--dry-run`, and `--no-personal` options apply.
+
+Run `git pull --ff-only` in your checkout, then rerun the installer to update the managed instruction
 blocks and skills. The installer preserves user-authored instruction text,
 locally edited skills, and independent skill checkouts. An old copied skill
 is retired only when it matches the known repository copy.
