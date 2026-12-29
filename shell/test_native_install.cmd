@@ -17,6 +17,7 @@ mkdir "%WORKSPACE%"
 > "%WORKSPACE%\AGENTS.md" echo Local project rules
 copy /y "%WORKSPACE%\AGENTS.md" "%RUNNER_TEMP%\devskills-project-rules.md" >nul
 > "%XDG_CONFIG_HOME%\agent-skills\workspaces" echo %WORKSPACE%
+copy /y "%XDG_CONFIG_HOME%\agent-skills\workspaces" "%RUNNER_TEMP%\devskills-workspaces.txt" >nul || exit /b 1
 > "%XDG_CONFIG_HOME%\kilo\kilo.jsonc" echo {"instructions":["existing.md"]}
 > "%USERPROFILE%\.aider.conf.yml" echo read: personal.md
 pushd "%WORKSPACE%" || exit /b 1
@@ -25,7 +26,7 @@ call :assert_text "%USERPROFILE%\.codex\AGENTS.md" "Local Codex rules" || exit /
 call :assert_text "%USERPROFILE%\.codex\AGENTS.md" "## Debugging" || exit /b 1
 fc /b "%WORKSPACE%\AGENTS.md" "%RUNNER_TEMP%\devskills-project-rules.md" >nul || exit /b 1
 for /f "delims=" %%F in ('dir /a /b "%WORKSPACE%"') do if /i not "%%F"=="AGENTS.md" exit /b 1
-call :assert_text "%XDG_CONFIG_HOME%\agent-skills\workspaces" "%WORKSPACE%" || exit /b 1
+fc /b "%XDG_CONFIG_HOME%\agent-skills\workspaces" "%RUNNER_TEMP%\devskills-workspaces.txt" >nul || exit /b 1
 call :assert_text "%USERPROFILE%\.kiro\steering\devskills.md" "inclusion: always" || exit /b 1
 call :assert_text "%XDG_CONFIG_HOME%\kilo\kilo.jsonc" "existing.md" || exit /b 1
 call :assert_text "%XDG_CONFIG_HOME%\kilo\kilo.jsonc" "AGENTS.md" || exit /b 1
