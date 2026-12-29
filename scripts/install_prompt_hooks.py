@@ -38,7 +38,7 @@ HOOKS = {
         {"command": "devsk verify --changed"}
     ],
     "UserPromptSubmit": [
-        {"command": "devsk mcp notify", "on": ["stdin"]}
+        {"command": "devsk mcp watch", "on": ["stdin"]}
     ],
 }
 
@@ -55,14 +55,21 @@ sys.exit(subprocess.run(
 """,
     "pre-push": """#!/usr/bin/env bash
 set -euo pipefail
+# Full verification gate before any push: scan, validate_skills, secret check,
+# and commit-msg lint. Blocks the push if any rule is violated.
 while read -r local_ref local_sha remote_ref remote_url; do
   case "$remote_ref" in refs/heads/prod)
-    echo "pre-push: direct prod push refused" >&2; exit 2 ;;
+    echo "pre-push: direct prod push refused; promote dev->pre-prod then human-verified prod" >&2; exit 2 ;;
   esac
   case "$ *" in *--force*|*-f*|*--force-with-lease*)
-    echo "pre-push: force push refused" >&2; exit 2 ;;
+    echo "pre-push: force push refused; use a normal fast-forward push" >&2; exit 2 ;;
   esac
 done
+# Build must be passing and all rules followed before pushing.
+if ! devsk pre-push; then
+  echo "pre-push: verification gate failed; fix violations and retry" >&2
+  exit 1
+fi
 """,
 }
 

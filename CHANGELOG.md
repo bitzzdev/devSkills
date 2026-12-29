@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+## 0.4.0
+
+- Start the watcher and check its model connection when the wrapped agent launches. Review activity from the DevSK terminal without installing agent hooks.
+- Retire existing DevSK watcher hooks while preserving other settings. Show skill guidance in the watcher pane.
+- Update the Kilo Gateway endpoint and add `devsk watcher check` for independent diagnosis.
+
+## 0.3.0
+
+- Replaced the watcher overlay with a split view for interactive agents. The watcher pane shows hook activity, model requests and replies, tool failures, and skill suggestions.
+- Added a visible waiting state for unconfirmed prompt submissions and support for starting the watcher when a later hook confirms the turn.
+
+## 0.2.0
+
+- Added a top-right watcher panel for interactive DevSK sessions. The watcher can start immediately or after the first prompt. F7 starts or resumes it, F8 pauses it, and the top-left shortcut menu can be hidden in configuration.
+
+## 0.1.0
+
+- Publish checksummed Linux x86-64 and ARM64 release archives and install them over HTTPS with installDevsk.sh.
+
+- Rebuilt the DevSK process supervisor and per-session watcher in Rust. Added configurable Git and local skill sources and native Codex and Claude Code feedback.
+
 ### Changed
 
 - Skills restructured from SKILL.md files to JSON objects in `skills/<name>.json` with SKILL.md router documents in `skills/<name>/SKILL.md`. Each skill JSON contains name, description, trigger, personal, content, do, and dont fields.

@@ -9,6 +9,7 @@
 - IF starting in git repo -> read latest checkpoint, history, branch, worktree first, THEN run devsk skill suggest <project description> and load the matching skills/<name>.json BEFORE writing any code. Mandatory on every task.
 - IF pushing -> verify gh/glab write access; if user is bitzzdev, identity bitzzdev <bitzzdev@gmail.com> and push dev via gh (GitHub) and glab (GitLab); otherwise push as the authenticated developer.
 - IF critical thinking needed -> criticalThinking: question premise, verify before coding (always-on default).
+- Publish DevSK changes on GitHub and GitLab under the bitzzdev organization and publish a new DevSK release after GitHub dev CI passes.
 - IF dev CI green -> promote dev -> pre-prod on all remotes, sync all branches (dev, pre-prod, prod, main).
 - IF dev CI red -> fix until green, re-push to dev, re-watch CI; loop until green.
 - IF pre-prod -> prod -> explicit human verification only, never automatic.
