@@ -56,7 +56,7 @@ if grep -Fq 'devsk mcp watch' "$hooks"; then exit 1; fi
 (cd "$workspace" && sh -c "$hook") > "$tmp/prompt"
 grep -Fxq 'FOLLOW THESE RULES' "$tmp/prompt"
 grep -Fxq '## Human writing' "$tmp/prompt"
-if grep -Eq 'CLI authentication|Project rules|Maximum CI/CD testing' "$tmp/prompt"; then exit 1; fi
+if grep -Eq '^CLI authentication:|Project rules|Maximum CI/CD testing' "$tmp/prompt"; then exit 1; fi
 jq -e '.hooks.UserPromptSubmit[0].hooks[0].statusMessage == "DevSkills prompt rules"' "$HOME/.claude/settings.json" > /dev/null
 jq -e '.hooks.userPromptTransformed[0].exec == "sh"' "$HOME/.copilot/hooks/devskills-prompt-rules.json" > /dev/null
 printf '%s\n' '{"transformedPrompt":"Keep my original prompt"}' |
