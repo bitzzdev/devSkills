@@ -272,6 +272,18 @@ foreach ($row in $Targets) {
         Install-PromptHook $agent $path
     }
 }
+. (Join-Path $PSScriptRoot 'install-dev-agents.ps1')
+foreach ($row in Get-Content -LiteralPath (Join-Path $Root 'rules/dev-agents.tsv')) {
+    $agent, $base, $relative, $kind = $row.Split('|')
+    if ($Selected.Count -and $agent -notin $Selected) { continue }
+    $path = Join-Path $Roots[$base] $relative
+    $jsonPath = [IO.Path]::ChangeExtension($path, 'json')
+    if ($agent -eq 'kiro' -and $env:DEVS_PERSONAL -ne '0' -and [IO.File]::Exists($jsonPath)) {
+        Write-Host "keep existing Dev profile: $jsonPath"
+        continue
+    }
+    Install-DevAgent $path $kind
+}
 foreach ($destination in $DestinationRoots | Sort-Object -Unique) {
     if ((Test-Link $destination) -or (Test-Path -LiteralPath (Join-Path $destination '.git'))) { continue }
     foreach ($name in $Known.Keys) {
