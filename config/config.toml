@@ -17,6 +17,10 @@ base_url = "https://ai-gateway.kilo.ai/api/v1"
 env_key = "KILO_KEY"
 wire_api = "responses"
 
+[features]
+multi_agent = true
+multi_agent_v2 = true
+
 [mcp_servers.sequential-thinking]
 command = "sh"
 args = ["-c", 'exec node "${CODEX_HOME:-$HOME/.codex}/scripts/sequentialThinking.mjs"']
