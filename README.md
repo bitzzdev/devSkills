@@ -67,8 +67,8 @@ separately under Settings > Personalization > Custom instructions > Codex.
 
 ## Rules and skills
 
-[Shared rules](rules/AGENTS.md) cover critical thinking, human writing,
-debugging, and full headless CI. [Bitzzdev rules](rules/bitzzdev.md) cover branch promotion for the
+[Shared rules](rules/AGENTS.md) cover architecture, stack research, context-rich commits,
+documentation updates, production readiness, and authenticated CI and deployment checks. [Bitzzdev rules](rules/bitzzdev.md) cover branch promotion for the
 `bitzzdev` and `xehhq` organizations.
 
 [On-demand skills](skills) include [Minecraft Fabric](skills/minecraft-fabric-mod/SKILL.md),
