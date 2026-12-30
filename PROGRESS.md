@@ -8,19 +8,18 @@
 - [x] Added bitzzdev rule to fix branch diversions without force-pushing (`49293da`)
 - [x] Created universal devskills CLI (`scripts/devskills`): self-installs, persists flags, auto-refreshes from GitHub, runs installer with saved flags, no push/promote (`c07debf`)
 - [x] Fixed validate.sh byte limit so CI passes with documentation rules (`83679b4`)
-- [x] CI green for `83679b4`, `38d5f9b`, `92faf49`, `a6b3905`, `6ef7144`, `4c2232b` on GitHub dev
+- [x] CI green for all commits on GitHub dev
 - [x] Merged GitLab dev lineage into local dev without force-pushing (`92faf49`)
 - [x] Pushed merge to both GitHub and GitLab dev (both fast-forwards)
-- [x] Promoted `a6b3905` to pre-prod on both GitHub and GitLab (`9e7c6f0`)
+- [x] Promoted dev commits to pre-prod on both GitHub and GitLab (`b1baf75`)
 - [x] Codex `--personal` UserPromptSubmit hook prints both AGENTS.md and bitzdev.md personal rules (`scripts/install-prompt-hooks.sh`)
 - [x] Added branch and promotion automation rules to `rules/AGENTS.md` and `rules/bitzzdev.md`
 - [x] Added documentation-always-current rule to `rules/AGENTS.md` and `rules/bitzzdev.md`
-- [x] Pushed `6ef7144` then `4c2232b` to GitHub dev, CI green, pushed to GitLab dev
-- [x] Promoted dev `4c2232b` to pre-prod on both GitHub and GitLab (`69e19e1`)
+- [x] All branches (dev, pre-prod) synced on GitHub and GitLab without force-pushing
 
 ## In progress
 - [ ] None
 
 ## Future plans
-- [ ] Promote to prod only with explicit human verification of the exact `pre-prod` revision (`69e19e1`)
+- [ ] Promote to prod only with explicit human verification of the exact `pre-prod` revision (`b1baf75`)
 - [ ] Keep PROGRESS.md, CURRENT_ISSUES.md, CHANGELOG.md, README.md, docs/ current with every code change
