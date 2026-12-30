@@ -28,6 +28,8 @@ call :assert_text "%USERPROFILE%\.codex\AGENTS.md" "## Commits, progress, and is
 call :assert_text "%USERPROFILE%\.codex\AGENTS.md" "## Architecture and stack research" || exit /b 1
 call :assert_text "%USERPROFILE%\.codex\AGENTS.md" "## Production readiness" || exit /b 1
 call :assert_text "%USERPROFILE%\.codex\AGENTS.md" "## CLI authentication, CI, and deployments" || exit /b 1
+call :assert_text "%XDG_CONFIG_HOME%\agent-skills\bitzzdev.md" "## Maximum CI/CD testing" || exit /b 1
+findstr /l /c:"Bitzzdev repository workflow" "%USERPROFILE%\.codex\AGENTS.md" >nul && exit /b 1
 fc /b "%WORKSPACE%\AGENTS.md" "%RUNNER_TEMP%\devskills-project-rules.md" >nul || exit /b 1
 for /f "delims=" %%F in ('dir /a /b "%WORKSPACE%"') do if /i not "%%F"=="AGENTS.md" exit /b 1
 fc /b "%XDG_CONFIG_HOME%\agent-skills\workspaces" "%RUNNER_TEMP%\devskills-workspaces.txt" >nul || exit /b 1

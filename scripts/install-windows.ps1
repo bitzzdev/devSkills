@@ -67,8 +67,11 @@ function Write-Text([string]$Path, [string]$Text) {
 }
 
 $Rules = [IO.File]::ReadAllText((Join-Path $Root 'rules/AGENTS.md')).TrimEnd()
+$PersonalPath = Join-Path $Config 'agent-skills/bitzzdev.md'
 if ($env:DEVS_PERSONAL -ne '0') {
-    $Rules += "`n`n" + [IO.File]::ReadAllText((Join-Path $Root 'rules/bitzzdev.md')).TrimEnd()
+    Write-NativeFile $PersonalPath ([IO.File]::ReadAllBytes((Join-Path $Root 'rules/bitzzdev.md')))
+} elseif ([IO.File]::Exists($PersonalPath) -or (Test-Link $PersonalPath)) {
+    Write-Text $PersonalPath ''
 }
 $Section = "$BeginRules`n$Rules`n$EndRules"
 

@@ -24,7 +24,8 @@ grep -Fxq '## Commits, progress, and issues' "$HOME/.codex/AGENTS.override.md"
 grep -Fxq '## Architecture and stack research' "$HOME/.codex/AGENTS.override.md"
 grep -Fxq '## Production readiness' "$HOME/.codex/AGENTS.override.md"
 grep -Fxq '## CLI authentication, CI, and deployments' "$HOME/.codex/AGENTS.override.md"
-grep -Fxq '## Bitzzdev repository workflow' "$HOME/.codex/AGENTS.override.md"
+if grep -Fq 'Bitzzdev repository workflow' "$HOME/.codex/AGENTS.override.md"; then exit 1; fi
+grep -Fxq '## Maximum CI/CD testing' "$XDG_CONFIG_HOME/agent-skills/bitzzdev.md"
 cmp "$tmp/project-rules" "$workspace/AGENTS.md"
 test "$(find "$workspace" -mindepth 1 -print)" = "$workspace/AGENTS.md"
 grep -Fxq "$workspace" "$XDG_CONFIG_HOME/agent-skills/workspaces"
@@ -35,13 +36,32 @@ grep -Fq 'keep comment' "$XDG_CONFIG_HOME/kilo/kilo.jsonc"
 grep -Fq 'existing.md' "$XDG_CONFIG_HOME/kilo/kilo.jsonc"
 grep -Fq '/kilo/AGENTS.md' "$XDG_CONFIG_HOME/kilo/kilo.jsonc"
 if command -v jq >/dev/null 2>&1; then
+    mkdir "$tmp/bin"
+    cat > "$tmp/bin/gh" <<'STUB'
+#!/bin/sh
+test "$*" = 'auth status --hostname github.com' || exit 2
+printf '%s\n' '✓ Logged in to github.com account bitzzzdev (keyring)' '  - Active account: false' >&2
+printf '✓ Logged in to github.com account %s (keyring)\n' "$TEST_GH_USER" >&2
+printf '%s\n' '  - Active account: true' '  - Token: secret-test-value' >&2
+STUB
+    cat > "$tmp/bin/glab" <<'STUB'
+#!/bin/sh
+test "$*" = 'auth status --hostname gitlab.com' || exit 2
+printf '✓ Logged in to gitlab.com as %s (keyring)\n' "$TEST_GLAB_USER" >&2
+STUB
+    chmod +x "$tmp/bin/gh" "$tmp/bin/glab"
+    export PATH="$tmp/bin:$PATH" TEST_GH_USER=someone-else TEST_GLAB_USER=someone-else
     hook=$(jq -er 'select(.other and .hooks.UserPromptSubmit[0].hooks[0].command == "echo existing") | .hooks.UserPromptSubmit[1].hooks[0].command' "$HOME/.codex/hooks.json")
     (cd "$workspace" && sh -c "$hook") > "$tmp/codex-hook"
     grep -Fxq 'FOLLOW THESE RULES' "$tmp/codex-hook"
     grep -Fxq 'Project rules' "$tmp/codex-hook"
+    if grep -Eq 'Maximum CI/CD testing|secret-test-value' "$tmp/codex-hook"; then exit 1; fi
+    (cd "$workspace" && TEST_GH_USER=bitzzzdev sh -c "$hook") > "$tmp/codex-hook"
+    grep -Fxq 'CLI authentication: gh=bitzzzdev, glab=someone-else.' "$tmp/codex-hook"
+    grep -Fxq '## Maximum CI/CD testing' "$tmp/codex-hook"
     printf '%s\n' '{"transformedPrompt":"Keep my original prompt"}' |
-        (cd "$workspace" && sh "$XDG_CONFIG_HOME/agent-skills/devskills-prompt-rules.sh" copilot "$HOME/.copilot/copilot-instructions.md") |
-        jq -e '.modifiedTransformedPrompt | startswith("FOLLOW THESE RULES\n\nProject rules") and endswith("Keep my original prompt")' > /dev/null
+        (cd "$workspace" && TEST_GLAB_USER=devlovescs sh "$XDG_CONFIG_HOME/agent-skills/devskills-prompt-rules.sh" copilot "$HOME/.copilot/copilot-instructions.md") |
+        jq -e '.modifiedTransformedPrompt | startswith("FOLLOW THESE RULES\n\nProject rules") and contains("## Maximum CI/CD testing") and endswith("Keep my original prompt")' > /dev/null
     jq -e '.hooks.UserPromptSubmit[0].hooks[0].statusMessage == "DevSkills prompt rules"' "$HOME/.claude/settings.json" > /dev/null
     jq -e '.hooks.userPromptTransformed[0].exec == "sh"' "$HOME/.copilot/hooks/devskills-prompt-rules.json" > /dev/null
 fi
@@ -64,6 +84,7 @@ printf '%s\n' 'Local SEO edit' > "$HOME/.agents/skills/seo/SKILL.md"
 sh "$root/install.sh" --agent codex --no-personal --global-only --no-prompt-hooks
 grep -Fxq 'Local SEO edit' "$HOME/.agents/skills/seo/SKILL.md"
 if grep -q 'Bitzzdev repository workflow' "$HOME/.codex/AGENTS.override.md"; then exit 1; fi
+test ! -s "$XDG_CONFIG_HOME/agent-skills/bitzzdev.md"
 mkdir -p "$HOME/.local/bin"
 printf '%s\n' '#!/bin/sh' '# Managed by devsk' > "$HOME/.local/bin/devsk"
 sh "$root/install.sh" --agent codex --global-only --retire-legacy
