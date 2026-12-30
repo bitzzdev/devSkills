@@ -13,6 +13,8 @@ cat > "$CODEX_HOME/config.toml" <<'EOF'
 
 approval_policy = "on-request"
 personality = "friendly"
+local_float = 1.0
+local_big_integer = 9223372036854775807
 
 model = "user-model"
 additional_developer_instructions = "old local instructions"
@@ -34,6 +36,8 @@ printf 'Existing global rules\n' > "$CODEX_HOME/AGENTS.md"
 head -n 12 "$root/config/config.toml" > "$tmp/template-root"
 head -n 12 "$CODEX_HOME/config.toml" | cmp "$tmp/template-root" -
 grep -Fxq 'personality = "friendly"' "$CODEX_HOME/config.toml"
+grep -Fxq 'local_float = 1.0' "$CODEX_HOME/config.toml"
+grep -Fxq 'local_big_integer = 9223372036854775807' "$CODEX_HOME/config.toml"
 grep -Fxq 'request_max_retries = 2' "$CODEX_HOME/config.toml"
 grep -Fxq 'base_url = "https://ai-gateway.kilo.ai/api/v1"' "$CODEX_HOME/config.toml"
 cmp "$tmp/original-config" "$CODEX_HOME"/config.toml.devskills-backup.*

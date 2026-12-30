@@ -5,15 +5,14 @@ import { parse, patch } from "./vendor/toml-patch/toml-patch.mjs";
 const parseOptions = { integersAsBigInt: true };
 
 function isTable(value) {
-  return value !== null && typeof value === "object" &&
-    (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null);
+  return value !== null && typeof value === "object" && Object.getPrototypeOf(value) === null;
 }
 
 function mergeTables(template, local) {
-  const result = { ...template };
+  const result = Object.assign(Object.create(null), template);
   for (const [key, value] of Object.entries(local)) {
     if (!Object.hasOwn(template, key)) {
-      Object.defineProperty(result, key, { value, enumerable: true });
+      result[key] = value;
     } else if (isTable(template[key]) && isTable(value)) {
       result[key] = mergeTables(template[key], value);
     }
@@ -39,7 +38,7 @@ try {
   try {
     output = isDeepStrictEqual(template.values, merged)
       ? template.source
-      : patch(template.source, merged);
+      : patch(template.source, merged, { minimumDecimals: 1 });
     if (!isDeepStrictEqual(parse(output, parseOptions), merged)) {
       throw new Error("TOML values changed while writing");
     }
