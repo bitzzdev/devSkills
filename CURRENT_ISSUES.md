@@ -9,6 +9,7 @@ tracking stays in force mid-session. It mirrors the issues summary carried in PR
 - Sync GitLab `dev` with GitHub `dev` (lineages diverged after `cfddfd8` was pushed to GitHub only).
 
 ## Resolved
+- Added bitzzdev rule: fix branch diversions across remotes without force-pushing (fetch, integrate locally, verify source trees match, then push a forward-moving revision; never rewrite shared history).
 - Clarified bitzzdev rules: progress is tracked as issues in `PROGRESS.md` with `CURRENT_ISSUES.md`; `CHANGELOG.md`, `README.md`, and `docs/` are always updated with every code change.
 
 - `jq: error: syntax error, unexpected label` in `scripts/install-prompt-hooks.sh` because `label` is a jq reserved keyword. Renamed the parameter to `$hook_name` and verified personal-mode installation with jq 1.6. Fixed in `b8d5e06`.
