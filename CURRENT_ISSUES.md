@@ -6,14 +6,12 @@ tracking stays in force mid-session. It mirrors the issues summary carried in PR
 
 ## Open
 
-- Exact-copy upgrades discard local-only settings. Verify template-first merging and key order in CI.
-- The initial merge failed its round-trip check in [CI](https://github.com/bitzzdev/devSkills/actions/runs/52802141312). Merged tables now use the parser's null-prototype representation.
-- After the instruction keys were added, the previous installer failed at App Server `config/read` in [CI](https://github.com/bitzzdev/devSkills/actions/runs/52798957395). Exact replacement removes that App Server call.
-- The absolute home shortcut for `model_instructions_file` failed with a custom `CODEX_HOME` in [CI](https://github.com/bitzzdev/devSkills/actions/runs/52800574932). The template now uses a config-relative path.
 - Section 13 requires dispatch-only promotion and same-SHA GitLab sync. This repository currently has only the installer validation workflow.
 - The GitHub integration cannot list Actions secrets (HTTP 403), so `GITLAB_TOKEN` availability is unverified. A maintainer can check **Settings > Secrets and variables > Actions**. If it is missing, create an expiring repository access token in GitLab under **Settings > Access tokens** with the `write_repository` scope and a role permitted to push to the target branches. Save the value in GitHub under **New repository secret** with the name `GITLAB_TOKEN`.
 
 ## Resolved
+- Template-first upgrades retain local-only settings and the repository key order. [CI](https://github.com/bitzzdev/devSkills/actions/runs/52802375558) verified key positions, TOML types, backups, and reinstall behavior after the [initial round-trip failure](https://github.com/bitzzdev/devSkills/actions/runs/52802141312).
+- The installer no longer uses the App Server config read that [failed after the instruction keys were added](https://github.com/bitzzdev/devSkills/actions/runs/52798957395). A config-relative `model_instructions_file` passed on a custom `CODEX_HOME` in [CI](https://github.com/bitzzdev/devSkills/actions/runs/52800788351).
 - Existing Codex configurations now receive template key updates. [CI](https://github.com/bitzzdev/devSkills/actions/runs/52796338472) verified preservation of local-only settings.
 - Replaced CI steps that referenced retired scripts. Fixed the Codex install paths and verified both hooks in [GitHub Actions](https://github.com/bitzzdev/devSkills/actions/runs/52788891184).
 - Removed post-write review hooks: MCP servers configured in `config.toml` instead of `hooks.json`; removed `config/personal.json`; personal skill markdown files defined in `flags/<name>.json` under `personal_skills`; added `config` array to flag JSON for writing content to specified files.

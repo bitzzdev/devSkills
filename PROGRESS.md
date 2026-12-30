@@ -1,6 +1,7 @@
 # Progress
 
 ## Done
+- [x] Verified template key positions, local-only settings and TOML types, backups, and idempotent upgrades in [GitHub Actions](https://github.com/bitzzdev/devSkills/actions/runs/52802375558).
 - [x] Verified existing-config updates, local-only settings, backup, idempotence, and Sequential Thinking registration in [GitHub Actions](https://github.com/bitzzdev/devSkills/actions/runs/52796338472).
 - [x] Verified the simplified Codex-only installer and both hooks in [GitHub Actions](https://github.com/bitzzdev/devSkills/actions/runs/52788891184).
 - [x] Added `sudo` support in flag commands: commands starting with `sudo` run with elevated privileges (e.g. `sudo npm install -g` for global MCP servers).
@@ -27,7 +28,6 @@
 - [x] All branches (dev, pre-prod) synced on GitHub and GitLab without force-pushing.
 
 ## In progress
-- [ ] Verify template key order and local-only settings on Codex config upgrades.
 - [ ] Verify exact Codex config replacement, backups, and the installed section 13 in GitHub Actions.
 - [ ] Sync and promote the tested Codex-only source on GitHub and GitLab.
 
