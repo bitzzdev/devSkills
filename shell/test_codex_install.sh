@@ -8,11 +8,36 @@ export CODEX_HOME="$tmp/codex home"
 project="$tmp/project"
 mkdir -p "$project" "$CODEX_HOME"
 printf 'Project rules\n' > "$project/AGENTS.md"
-printf 'model = "user-model"\n' > "$CODEX_HOME/config.toml"
+cat > "$CODEX_HOME/config.toml" <<'EOF'
+# Retain user notes and unrelated settings.
+model = "user-model"
+approval_policy = "on-request"
+personality = "friendly"
+
+[model_providers.kilo]
+name = "Old Kilo"
+base_url = "https://example.com/api/v1"
+request_max_retries = 2
+
+[mcp_servers.local-service]
+command = "node"
+args = ["local-service.js"]
+EOF
+cp "$CODEX_HOME/config.toml" "$tmp/original-config"
 printf 'Existing global rules\n' > "$CODEX_HOME/AGENTS.md"
 
 (cd "$project" && sh "$root/install.sh")
-grep -Fxq 'model = "user-model"' "$CODEX_HOME/config.toml"
+grep -Fq 'model = "nvidia/nemotron-3.5-super-vl:free"' "$CODEX_HOME/config.toml"
+grep -Fq 'approval_policy = "never"' "$CODEX_HOME/config.toml"
+grep -Fxq 'personality = "friendly"' "$CODEX_HOME/config.toml"
+grep -Fxq '# Retain user notes and unrelated settings.' "$CODEX_HOME/config.toml"
+grep -Fxq 'request_max_retries = 2' "$CODEX_HOME/config.toml"
+grep -Fq 'base_url = "https://ai-gateway.kilo.ai/api/v1"' "$CODEX_HOME/config.toml"
+grep -Fq 'env_key = "KILO_KEY"' "$CODEX_HOME/config.toml"
+grep -Fxq 'args = ["local-service.js"]' "$CODEX_HOME/config.toml"
+cmp "$tmp/original-config" "$CODEX_HOME"/config.toml.devskills-backup.*
+codex mcp get sequential-thinking --json |
+    jq -e '.transport | .command == "npx" and .args == ["-y", "@modelcontextprotocol/server-sequential-thinking"]' >/dev/null
 grep -Fxq 'Project rules' "$project/AGENTS.md"
 test "$(find "$project" -type f -print)" = "$project/AGENTS.md"
 cmp "$root/rules/AGENTS.md" "$CODEX_HOME/AGENTS.md"
@@ -23,6 +48,9 @@ sh "$root/install.sh" > "$tmp/reinstall"
 test ! -s "$tmp/reinstall"
 
 prompt_hook=$(jq -er '.hooks.UserPromptSubmit[0].hooks[0] | select(.type=="command") | .command' "$CODEX_HOME/hooks.json")
+jq -e '.hooks.UserPromptSubmit[0].hooks[1] |
+    .type == "mcp_tool" and .server == "sequential-thinking" and .tool == "sequentialthinking" and
+    .input.thoughtNumber == 1 and .input.totalThoughts == 1 and .input.nextThoughtNeeded == false' "$CODEX_HOME/hooks.json" >/dev/null
 git_hook=$(jq -er '.hooks.PostToolUse[0] | select(.matcher=="Bash") | .hooks[0].command' "$CODEX_HOME/hooks.json")
 (cd "$project" && sh -c "$prompt_hook") > "$tmp/prompt"
 grep -Fxq 'FOLLOW THESE RULES LETTER BY LETTER' "$tmp/prompt"
@@ -42,3 +70,11 @@ sh "$root/install.sh"
 cmp "$root/config/config.toml" "$HOME/.codex/config.toml"
 sh -c "$prompt_hook" > "$tmp/default-prompt"
 tail -n +3 "$tmp/default-prompt" | cmp "$HOME/.codex/AGENTS.md" -
+
+printf 'broken = [\n' > "$HOME/.codex/config.toml"
+cp "$HOME/.codex/config.toml" "$tmp/invalid"
+if sh "$root/install.sh" > "$tmp/invalid-log" 2>&1; then
+    printf '%s\n' 'Expected invalid TOML to be rejected' >&2
+    exit 1
+fi
+cmp "$tmp/invalid" "$HOME/.codex/config.toml"
