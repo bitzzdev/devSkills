@@ -3,10 +3,10 @@
   "updated": "2026-12-29T00:00:00Z",
   "rules": [
     "Distribute devSkills from the repository checkout. Keep release publication disabled.",
-    "When the authenticated gh or glab username is bitzzdev, bitzzzdev, or devlovescs, read the Bitzzdev repository rules before choosing remotes or branches.",
+    "Prompt hooks check gh and glab authentication. Inject the separate Bitzzdev rules only for an active bitzzdev, bitzzzdev, or devlovescs account.",
     "For bitzzdev and xehhq repositories, push to dev first on the corresponding remotes. Promote the same source to pre-prod after required dev CI passes. Every push to prod requires explicit human verification of the exact pre-prod revision.",
     "Install standing policies and on-demand skills only in global agent directories.",
-    "Apply human writing and critical thinking to substantive work. Verify software changes with the full applicable headless test suite in CI.",
+    "Apply human writing and critical thinking to substantive work. The Bitzzdev personal policy requires maximum headless CI testing and CI-only project dependency installation, builds, and tests.",
     "Keep progress.md and issues.md or the repository equivalents. Use context-rich commits and apply general engineering quality guidance as standing rules.",
     "Apply architecture decisions, stack research, documentation updates, and production readiness as standing rules.",
     "Verify CLI authentication for configured providers and check required CI and deployments for the target revision. Fix failures and recheck each revision until green or externally blocked."
