@@ -29,6 +29,34 @@ function quoted(start,    quote, width, pos, char, run) {
     return 0
 }
 
+function remove_legacy_mcp(    pos, char, lineStart, depth, tail, size, stop) {
+    lineStart = 1
+    for (pos = 1; pos <= length(config); pos++) {
+        char = substr(config, pos, 1)
+        if (char == "\n") { lineStart = 1; continue }
+        if (char == " " || char == "\t" || char == "\r") continue
+        if (char == "#") { pos += index(substr(config, pos), "\n") - 2; continue }
+        if (lineStart && !depth && char == "[") {
+            tail = substr(config, pos)
+            if (match(tail, /^\[mcp_servers\.devsk\][ \t\r]*\n[ \t]*command[ \t]*=[ \t]*"python3"[ \t\r]*\n[ \t]*args[ \t]*=[ \t]*\["[^"\r\n]*mcp-server\/server\.py"\][ \t\r]*\n([ \t]*startup_timeout_sec[ \t]*=[ \t]*60[ \t\r]*\n)?/)) {
+                size = RLENGTH
+                if (substr(tail, size + 1) ~ /^([ \t\r]*(#[^\n]*)?\n)*([ \t]*\[|$)/) {
+                    config = substr(config, 1, pos - 1) substr(config, pos + size)
+                    pos--
+                    continue
+                }
+            }
+        }
+        lineStart = 0
+        if (char == "\"" || char == "\047") {
+            stop = quoted(pos)
+            if (!stop) return
+            pos = stop - 1
+        } else if (char == "[" || char == "{") depth++
+        else if (char == "]" || char == "}") depth--
+    }
+}
+
 { config = config $0 "\n" }
 
 END {
@@ -36,6 +64,7 @@ END {
         bom = substr(config, 1, 3)
         config = substr(config, 4)
     }
+    remove_legacy_mcp()
     while ((getline line < ENVIRON["DEV_RULES_FILE"]) > 0) rules = rules line "\n"
     close(ENVIRON["DEV_RULES_FILE"])
     if (!length(rules)) exit 2
