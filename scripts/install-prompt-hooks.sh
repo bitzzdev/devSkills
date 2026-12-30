@@ -25,23 +25,42 @@ install_prompt_hook() (
 
     source=$tmp/empty-hook.json
     printf '{}\n' > "$source"
-    if [ -f "$destination" ]; then source=$destination; fi
-    if ! jq -e --arg helper "$helper" --arg rules "$rules" '
-        if type != "object" or ((.hooks // {}) | type) != "object"
-           or ((.hooks.UserPromptSubmit // []) | type) != "array" then
-            error("invalid UserPromptSubmit hook configuration")
-        else
-            .hooks.UserPromptSubmit |= (
+    if [ -f "$destination" ]; then
+        jq -f "$root/scripts/legacy-hooks.jq" "$destination" > "$source" || die "Invalid hook configuration: $destination"
+    fi
+    guard=$config/agent-skills/devskills-ci-guard.sh
+    if [ "$agent" = codex ] && [ "$personal" -eq 1 ]; then
+        write_file "$guard" "$files/devskills-ci-guard.sh"
+        write_file "$config/agent-skills/ci-command-patterns.txt" "$files/ci-command-patterns.txt"
+    fi
+    if ! jq -e --arg helper "$helper" --arg rules "$rules" --arg agent "$agent" \
+        --arg guard "$guard" --arg personal_rules "$personal_path" --argjson personal "$personal" '
+        def replace($event; $label; $groups):
+            if (.hooks[$event] // [] | type) != "array" then error("invalid " + $event)
+            else .hooks[$event] |= (
                 (. // []) | map(
-                    if (.hooks | type) == "array" and any(.hooks[]; .statusMessage == "DevSkills prompt rules") then
-                        .hooks |= map(select(.statusMessage != "DevSkills prompt rules")) | select(.hooks != [])
+                    if (.hooks | type) == "array" and any(.hooks[]; .statusMessage == $label) then
+                        .hooks |= map(select(.statusMessage != $label)) | select(.hooks != [])
                     else . end
-                ) +
+                ) + $groups
+            ) end;
+        if type != "object" or ((.hooks // {}) | type) != "object"
+        then error("invalid hook configuration")
+        else
+            replace("UserPromptSubmit"; "DevSkills prompt rules";
                 [{hooks:[{type:"command",command:(["sh",$helper,"plain",$rules] | @sh),
-                    timeout:12,statusMessage:"DevSkills prompt rules"}]}])
+                    timeout:12,statusMessage:"DevSkills prompt rules"}]}]) |
+            if $agent == "codex" and ($personal == 1 or .hooks.PreToolUse != null) then
+                replace("PreToolUse"; "DevSkills CI guard"; [
+                    if $personal == 1 then
+                        {matcher:"Bash",hooks:[{type:"command",command:(["sh",$guard,$personal_rules] | @sh),
+                            timeout:12,statusMessage:"DevSkills CI guard"}]}
+                    else empty end
+                ]) |
+                if .hooks.PreToolUse == [] then del(.hooks.PreToolUse) else . end
+            else . end
         end' "$source" > "$tmp/generated"; then
-        printf 'Skipped %s prompt hook. Check the JSON in %s.\n' "$agent" "$destination" >&2
-        return
+        die "Invalid hook configuration: $destination"
     fi
     if [ -f "$destination" ] && [ "$(jq -cS . "$destination")" = "$(jq -cS . "$tmp/generated")" ]; then return; fi
     write_file "$destination" "$tmp/generated"

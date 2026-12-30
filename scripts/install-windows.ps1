@@ -21,18 +21,6 @@ $Roots = @{
     gemini = (Join-Path (Get-Root $env:GEMINI_CLI_HOME $UserHome) '.gemini')
     copilot = (Get-Root $env:COPILOT_HOME (Join-Path $UserHome '.copilot'))
 }
-$SkillRoots = @{
-    shared = (Join-Path $UserHome '.agents/skills')
-    claude = (Join-Path $Roots.claude 'skills')
-    opencode = (Join-Path $Config 'opencode/skills')
-    pi = (Join-Path $Roots.pi 'skills')
-    gemini = (Join-Path $Roots.gemini 'skills')
-    copilot = (Join-Path $Roots.copilot 'skills')
-    kiro = (Join-Path $UserHome '.kiro/skills')
-    cursor = (Join-Path $UserHome '.cursor/skills')
-    windsurf = (Join-Path $UserHome '.codeium/windsurf/skills')
-}
-
 function Test-Link([string]$Path) {
     $item = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
     return $item -and (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0)
@@ -162,83 +150,10 @@ function Add-KiloRule([string]$Rule) {
     Write-Text $path ($text.Substring(0, $offset) + "`n  ""instructions"": [$entry]$comma`n" + $text.Substring($offset))
 }
 
-function Get-Digest([string]$Path) { (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant() }
 function Remove-OwnedFile([string]$Path) {
     if ($DryRun) { Write-Host "would-retire: $Path"; return }
     [IO.File]::Delete($Path)
     Write-Host "retire: $Path"
-}
-
-$Known = @{}
-foreach ($line in Get-Content -LiteralPath (Join-Path $PSScriptRoot 'retired-skills.tsv')) {
-    $name, $markdown, $json = $line.Split('|')
-    if (!$Known.ContainsKey($name)) { $Known[$name] = @{ Markdown = @(); Json = @() } }
-    $Known[$name].Markdown += $markdown
-    $Known[$name].Json += $json
-}
-$Skills = @(Get-ChildItem -LiteralPath (Join-Path $Root 'skills') -Directory |
-    Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'SKILL.md') })
-if (!$Skills.Count) { throw 'No native skills found.' }
-
-function Install-Skill([string]$Source, [string]$Destination) {
-    $Destination = [IO.Path]::GetFullPath($Destination)
-    $manifest = Join-Path $Destination '.devskills-files'
-    if ((Test-Link $Destination) -or (Test-Link $manifest) -or
-        (Test-Path -LiteralPath (Join-Path $Destination '.git'))) { return }
-    $previous = @{}
-    if ([IO.File]::Exists($manifest)) {
-        foreach ($line in Get-Content -LiteralPath $manifest) {
-            $checksum, $relative = $line.Split('|', 2)
-            if ($relative -notmatch '^\./[^/\\]' -or $relative -match '(^|[/\\])\.\.([/\\]|$)' -or $relative.Contains('\')) {
-                throw "Invalid skill path in $manifest"
-            }
-            $file = Join-Path $Destination $relative
-            if ((Test-Link $file) -or ![IO.File]::Exists($file) -or (Get-Digest $file) -ne $checksum) {
-                Write-Host "keep locally changed skill: $Destination"
-                return
-            }
-            $previous[$relative] = $checksum
-        }
-    } elseif ([IO.Directory]::Exists($Destination)) {
-        $existing = @(Get-ChildItem -LiteralPath $Destination -Force)
-        $old = Join-Path $Destination 'SKILL.md'
-        $name = Split-Path -Leaf $Source
-        if ($existing.Count -ne 1 -or ![IO.File]::Exists($old) -or (Test-Link $old)) {
-            Write-Host "keep existing skill: $Destination"
-            return
-        }
-        $checksum = Get-Digest $old
-        if ($checksum -ne (Get-Digest (Join-Path $Source 'SKILL.md')) -and
-            (!$Known.ContainsKey($name) -or $checksum -notin $Known[$name].Markdown)) {
-            Write-Host "keep existing skill: $Destination"
-            return
-        }
-        $previous['./SKILL.md'] = $checksum
-    }
-    $planned = @{}
-    foreach ($item in Get-ChildItem -LiteralPath $Source -File -Recurse) {
-        $relative = './' + $item.FullName.Substring($Source.Length + 1).Replace('\', '/')
-        $target = Join-Path $Destination $relative
-        $parent = Split-Path -Parent ([IO.Path]::GetFullPath($target))
-        while ($parent -ne $Destination) {
-            if (Test-Link $parent) { throw "Refusing to modify a linked directory: $parent" }
-            $parent = Split-Path -Parent $parent
-        }
-        if ((Test-Link $target) -or ([IO.File]::Exists($target) -and !$previous.ContainsKey($relative) -and
-            (Get-Digest $target) -ne (Get-Digest $item.FullName))) {
-            Write-Host "keep locally changed skill: $Destination"
-            return
-        }
-        $planned[$relative] = $item.FullName
-    }
-    $contents = foreach ($relative in $planned.Keys | Sort-Object) {
-        Write-NativeFile (Join-Path $Destination $relative) ([IO.File]::ReadAllBytes($planned[$relative]))
-        '{0}|{1}' -f (Get-Digest $planned[$relative]), $relative
-    }
-    foreach ($relative in $previous.Keys) {
-        if (!$planned.ContainsKey($relative)) { Remove-OwnedFile (Join-Path $Destination $relative) }
-    }
-    Write-Text $manifest (($contents -join "`n") + "`n")
 }
 
 $Targets = foreach ($line in Get-Content -LiteralPath (Join-Path $Root 'rules/targets.tsv')) {
@@ -248,39 +163,34 @@ $Selected = @($env:DEVS_AGENTS -split ' ' | Where-Object { $_ })
 foreach ($name in $Selected) {
     if (!($Targets | Where-Object { $_[0] -eq $name })) { throw "Unknown agent: $name" }
 }
-$Main = $env:DEVS_MAIN -eq '1'
-$Personal = $env:DEVS_PERSONAL -ne '0'
-if ($Main -and 'codex' -notin $Selected) { throw '--main requires --agent codex.' }
-if ($Main -and !$Personal) { throw '--main requires the Bitzzdev personal rules.' }
+$Personal = $env:DEVS_PERSONAL -eq '1'
+if ($Personal -and 'codex' -notin $Selected) { throw '--personal requires --agent codex.' }
 
-. (Join-Path $PSScriptRoot 'install-dev-agents.ps1')
+$PersonalPath = Join-Path $Config 'agent-skills/bitzzdev.md'
 if (!$Selected.Count -or 'codex' -in $Selected) {
     . (Join-Path $PSScriptRoot 'codex-developer-instructions.ps1')
-    $codexRules = if ($Main) { Get-DevAgentBody } else { $Rules }
+    $codexRules = $Rules
+    if ($Personal) {
+        $personalRules = [IO.File]::ReadAllText((Join-Path $Root 'rules/bitzzdev.md'))
+        $codexRules += "`n`n" + $personalRules
+        Write-Text $PersonalPath $personalRules
+    }
     Set-CodexDeveloperInstructions (Join-Path $Roots.codex 'config.toml') $codexRules
 }
 
-$PersonalPath = Join-Path $Config 'agent-skills/bitzzdev.md'
-if ($Personal) {
-    Write-NativeFile $PersonalPath ([IO.File]::ReadAllBytes((Join-Path $Root 'rules/bitzzdev.md')))
-} elseif ([IO.File]::Exists($PersonalPath) -or (Test-Link $PersonalPath)) {
-    Write-Text $PersonalPath ''
-}
 . (Join-Path $PSScriptRoot 'install-prompt-hooks.ps1')
-$DestinationRoots = @($SkillRoots.shared)
 foreach ($row in $Targets) {
-    $agent, $base, $relative, $skill = $row
+    $agent, $base, $relative = $row
     if ($Selected.Count -and $agent -notin $Selected) { continue }
     $path = Join-Path $Roots[$base] $relative
     if ($agent -eq 'codex' -and [IO.File]::Exists((Join-Path $Roots.codex 'AGENTS.override.md'))) {
         $path = Join-Path $Roots.codex 'AGENTS.override.md'
     }
     Install-Rule $path $(if ($agent -eq 'kiro') { 'kiro' } else { '' })
-    $DestinationRoots += $SkillRoots[$skill]
     if ($agent -eq 'cursor') { Write-Host "Cursor User Rules: paste $path into Cursor Settings > Rules > User Rules." }
     if ($agent -eq 'kilo') { Add-KiloRule $path }
     if ($agent -eq 'aider') { Add-AiderRule $path }
-    if ($env:DEVS_PROMPT_HOOKS -ne '0' -and $agent -in @('codex', 'claude', 'copilot', 'opencode')) {
+    if ($agent -in @('codex', 'claude', 'copilot', 'opencode')) {
         Install-PromptHook $agent $path
     }
 }
@@ -288,39 +198,8 @@ foreach ($row in Get-Content -LiteralPath (Join-Path $Root 'rules/dev-agents.tsv
     $agent, $base, $relative, $kind = $row.Split('|')
     if ($Selected.Count -and $agent -notin $Selected) { continue }
     $path = Join-Path $Roots[$base] $relative
-    $jsonPath = [IO.Path]::ChangeExtension($path, 'json')
-    if ($agent -eq 'kiro' -and $env:DEVS_PERSONAL -ne '0' -and [IO.File]::Exists($jsonPath)) {
-        Write-Host "keep existing Dev profile: $jsonPath"
-        continue
-    }
-    Install-DevAgent $path $kind ($Personal -and !($agent -eq 'codex' -and $Main))
-}
-foreach ($destination in $DestinationRoots | Sort-Object -Unique) {
-    if ((Test-Link $destination) -or (Test-Path -LiteralPath (Join-Path $destination '.git'))) { continue }
-    foreach ($name in $Known.Keys) {
-        $old = Join-Path $destination "$name.json"
-        if ([IO.File]::Exists($old) -and !(Test-Link $old) -and (Get-Digest $old) -in $Known[$name].Json) {
-            Remove-OwnedFile $old
-        }
-        $folder = Join-Path $destination $name
-        $old = Join-Path $folder 'SKILL.md'
-        if ($name -notin $Skills.Name -and !(Test-Link $folder) -and [IO.File]::Exists($old) -and
-            !(Test-Link $old) -and
-            (Get-Digest $old) -in $Known[$name].Markdown) {
-            $count = @(Get-ChildItem -LiteralPath $folder -Force).Count
-            $marker = Join-Path $folder '.devskills-files'
-            $manifest = (Get-Digest $old) + '|./SKILL.md' + "`n"
-            if ($count -eq 2 -and [IO.File]::Exists($marker) -and !(Test-Link $marker) -and
-                [IO.File]::ReadAllText($marker) -eq $manifest) {
-                Remove-OwnedFile $marker
-            } elseif ($count -ne 1) {
-                continue
-            }
-            Remove-OwnedFile $old
-            if (!$DryRun) { [IO.Directory]::Delete($folder) }
-        }
-    }
-    foreach ($skill in $Skills) {
-        Install-Skill $skill.FullName (Join-Path $destination $skill.Name)
+    if (!(Test-Link $path) -and [IO.File]::Exists($path) -and
+        '<!-- Managed by devSkills: Dev profile -->' -cin [IO.File]::ReadAllLines($path)) {
+        Remove-OwnedFile $path
     }
 }
