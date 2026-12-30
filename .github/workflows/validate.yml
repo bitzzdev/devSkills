@@ -1,4 +1,4 @@
-name: Validate rules and skills
+name: Validate Codex installer
 on:
   push:
     branches: [main, dev]
@@ -8,28 +8,14 @@ on:
 permissions:
   contents: read
 jobs:
-  posix:
+  codex-installer:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
-      - name: Validate native files
-        run: sh scripts/validate.sh
-      - name: Test POSIX installation
-        run: sh shell/test_native_install.sh
-      - name: Test POSIX installation with jq 1.6
+      - name: Check script syntax
         run: |
-          jq_dir=$(mktemp -d)
-          curl -fsSL --retry 3 https://github.com/jqlang/jq/releases/download/jq-1.6/jq-linux64 -o "$jq_dir/jq"
-          printf '%s  %s\n' af986793a515d500ab2d35f8d2aecd656e764504b789b66d7e1a0b727a124c44 "$jq_dir/jq" | sha256sum --check
-          chmod +x "$jq_dir/jq"
-          PATH="$jq_dir:$PATH" jq --version
-          PATH="$jq_dir:$PATH" sh shell/test_native_install.sh
-      - name: Test organization push scope
-        run: bash shell/test_organization_push.sh
-  windows:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - name: Test Windows CMD installation
-        shell: cmd
-        run: call "%GITHUB_WORKSPACE%\shell\test_native_install.cmd"
+          sh -n install.sh
+          sh -n shell/test_codex_install.sh
+          node --check scripts/gitPostHook.mjs
+      - name: Test Codex installation and hooks
+        run: sh shell/test_codex_install.sh

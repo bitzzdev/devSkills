@@ -25,7 +25,7 @@
 - [x] All branches (dev, pre-prod) synced on GitHub and GitLab without force-pushing.
 
 ## In progress
-- [ ] Update docs/installer.md, README.md, CHANGELOG.md, CURRENT_ISSUES.md for MCP path resolution and sequentialthinking hook.
+- [ ] Verify the Codex-only installer and both hooks in CI, then sync and promote the tested source on GitHub and GitLab.
 
 ## Future plans
 - [ ] Promote to prod only with explicit human verification of the exact `pre-prod` revision.

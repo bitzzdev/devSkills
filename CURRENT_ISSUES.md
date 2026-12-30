@@ -6,7 +6,7 @@ tracking stays in force mid-session. It mirrors the issues summary carried in PR
 
 ## Open
 
-None tracked yet.
+- GitHub Actions still calls scripts removed in the Codex-only simplification. The installer also invokes a variable as a command and writes the Git hook to the wrong path. Verify the corrected install and hook behavior in CI.
 
 ## Resolved
 - Removed post-write review hooks: MCP servers configured in `config.toml` instead of `hooks.json`; removed `config/personal.json`; personal skill markdown files defined in `flags/<name>.json` under `personal_skills`; added `config` array to flag JSON for writing content to specified files.

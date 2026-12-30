@@ -1,21 +1,23 @@
-#!/usr/bin/env node
-import fs from "node:fs";
+import { readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
 
-const rawInput = fs.readFileSync(0, "utf8");
-if (!rawInput.trim()) process.exit(0);
-
-const event = JSON.parse(rawInput);
-const command = event?.tool_input?.command ?? "";
-
-// Match 'git' as a standalone command (e.g., "git status", "cd repo && git commit")
-if (/(^|[;&|]\s*)git(\s|$)/.test(command)) {
-  process.stdout.write(
-    JSON.stringify({
-      hookSpecificOutput: {
-        hookEventName: "PostToolUse",
-        additionalContext:
-          "A git command just ran. Read ~/.codex/AGENTS.md and make sure you are following the rules, after reading it, output 'I HAVE READ THE RULES AND FOLLIWING IT.'",
-      },
-    }) + "\n"
-  );
+let event;
+try {
+  event = JSON.parse(readFileSync(0, "utf8"));
+} catch {
+  process.exit(0);
 }
+
+const command = event?.tool_input?.command;
+if (typeof command !== "string" || !/(^|[;&|\n])\s*git(?:\s|$)/.test(command)) {
+  process.exit(0);
+}
+
+const path = join(process.env.CODEX_HOME || join(homedir(), ".codex"), "AGENTS.md");
+process.stdout.write(JSON.stringify({
+  hookSpecificOutput: {
+    hookEventName: "PostToolUse",
+    additionalContext: `A Git command just ran. Read ${path} and apply its Git rules before continuing.`,
+  },
+}) + "\n");
