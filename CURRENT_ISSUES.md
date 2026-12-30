@@ -29,6 +29,7 @@ None tracked yet.
 - Added `--bitzzdev` flag: requires `--agent codex`, installs MCP servers globally, writes `rules/bitzzdev.md` as personal rules, adds post-write review hooks to Codex hooks.json.
 - Added post-write review hooks: `PostToolUse` on `Write|Edit|apply_patch` scans written files for em dashes (—) and emojis, reporting violations as additional context so the agent can fix them before continuing.
 - Updated `rules/AGENTS.md` and `rules/bitzzdev.md` with dynamic flags, `config/personal.json`, `--bitzzdev` flag, and post-write review hook documentation.
+- Made CI/CD watch-and-promote rule prominent in `rules/bitzzdev.md`: watch dev CI, ensure CI is green for the exact SHA, promote that source to pre-prod on all remotes, then stop pending human verification for prod.
 
 ## Rules
 

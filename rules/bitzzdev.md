@@ -1,3 +1,21 @@
+## CI/CD watch and promotion (mandatory)
+
+Always watch dev CI/CD for every revision pushed to dev. Make sure CI is
+green for the exact SHA before doing anything else. When CI is green for the
+exact SHA, promote that source to pre-prod on all remotes without waiting for
+human confirmation. Then stop — no further automation runs until human
+verification authorizes a push to prod.
+
+1. Push authorized changes to `dev` first. Verify source trees match across
+   all remotes.
+2. Watch dev CI for every revision until green for the exact SHA.
+3. When CI is green for the exact SHA, promote that same source to `pre-prod`
+   on all remotes (fast-forward or merge only, never force-push).
+4. Stop. Human verification is required before any push to `prod`, and only
+   when secrets are involved or the revision is ready for prod.
+5. If dev CI is red, fix failures on `dev`, re-push, and re-watch CI until
+   green. Do not promote while CI is red.
+
 ## Bitzzdev repository workflow
 
 Check the owner or top-level group of the target repository. This workflow applies to the `bitzzdev` and `xehhq` organizations on GitHub and their groups on GitLab.

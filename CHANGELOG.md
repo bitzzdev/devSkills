@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Made CI/CD watch-and-promote rule prominent in `rules/bitzzdev.md`: watch dev CI, ensure CI is green for the exact SHA, promote that source to pre-prod on all remotes, then stop pending human verification for prod.
 - Fixed MCP server package name: `server-sequentialthinking` -> `server-sequential-thinking`.
 - Added dynamic flag system: every JSON in `flags/` defines an installer flag `--<name>` (e.g. `--bitzzdev`). Flag `commands` array runs `mcp`, `personal-skills`, or `personal-hooks`.
 - Added `config/personal.json` for user-configurable personal skill markdown files. Defaults to `rules/bitzzdev.md`.
