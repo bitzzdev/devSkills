@@ -273,6 +273,17 @@ while IFS='|' read -r agent base relative skills; do
     esac
 done < "$root/rules/targets.tsv"
 
+. "$root/scripts/install-dev-agents.sh"
+while IFS='|' read -r agent base relative kind; do
+    selected "$agent" || continue
+    path=$(agent_path "$base")/$relative
+    if [ "$agent" = kiro ] && [ "$personal" -eq 1 ] && [ -e "${path%.md}.json" ]; then
+        printf 'keep existing Dev profile: %s\n' "${path%.md}.json"
+        continue
+    fi
+    install_dev_agent "$path" "$kind"
+done < "$root/rules/dev-agents.tsv"
+
 if [ -z "$selection" ]; then
     for old in "$HOME/.github/skills" "$HOME/.windsurf/skills" "$HOME/.gemini/config/skills" "$gemini/antigravity-cli/skills"; do
         retire_old_skills "$old"

@@ -17,6 +17,14 @@ done
 grep -Fxq '## Use installed skills on demand' "$root/rules/AGENTS.md"
 test "$(cat "$root/rules/AGENTS.md" "$root/rules/bitzzdev.md" | wc -c)" -lt 5800
 awk -F'|' 'NF != 4 || seen[$1]++ {exit 1} END {if (!NR) exit 1}' "$root/rules/targets.tsv"
+awk -F'|' 'NR==FNR {required[$1]=1; next}
+    NF != 4 || !($1 in required) || seen[$1]++ {exit 1}
+    END {for (name in required) if (!(name in seen)) exit 1}
+' "$root/rules/targets.tsv" "$root/rules/dev-agents.tsv"
+if grep -Fq "'''" "$root/rules/dev-agent.md" "$root/rules/AGENTS.md" "$root/rules/bitzzdev.md"; then
+    echo 'Dev profile rules contain the TOML literal string delimiter.' >&2
+    exit 1
+fi
 if git -C "$root" ls-files '*.py' | grep -q .; then
     echo 'Unexpected Python source in the catalog.' >&2
     exit 1
