@@ -20,6 +20,7 @@ printf '%s\n' '{"other":true,"hooks":{"UserPromptSubmit":[{"hooks":[{"type":"com
 (cd "$workspace" && sh "$root/install.sh") > "$tmp/install"
 grep -Fxq 'User rules' "$HOME/.codex/AGENTS.override.md"
 grep -Fxq '## Debugging' "$HOME/.codex/AGENTS.override.md"
+grep -Fxq '## Commits, progress, and issues' "$HOME/.codex/AGENTS.override.md"
 grep -Fxq '## Bitzzdev repository workflow' "$HOME/.codex/AGENTS.override.md"
 cmp "$tmp/project-rules" "$workspace/AGENTS.md"
 test "$(find "$workspace" -mindepth 1 -print)" = "$workspace/AGENTS.md"

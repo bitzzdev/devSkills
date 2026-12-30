@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Apply context-rich commits, progress and issue tracking, and general code quality through the global rules.
 - Make human writing, critical thinking, and full headless CI part of the installed rules.
 - Restore specialized workflows and reference guides from the earlier skill catalog.
 
