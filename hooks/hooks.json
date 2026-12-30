@@ -1,0 +1,27 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "printf '%s\\n\\n' 'FOLLOW THESE RULES LETTER BY LETTER' && cat \"${CODEX_HOME:-$HOME/.codex}/AGENTS.md\"",
+            "statusMessage": "Injecting AGENTS.md"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CODEX_HOME:-$HOME/.codex}/scripts/gitPostHook.mjs\"",
+            "statusMessage": "Checking for a Git command"
+          }
+        ]
+      }
+    ]
+  }
+}

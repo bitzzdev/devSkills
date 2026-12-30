@@ -1,27 +1,32 @@
 # Progress
 
 ## Done
-- [x] Fixed jq `label` reserved-keyword failure in `codex --personal` install (`b8d5e06`)
-- [x] Added documentation and change-tracking rules to `rules/AGENTS.md` and `rules/bitzzdev.md` (`cfddfd8`)
-- [x] Renamed `.progress.md` to `PROGRESS.md` todo list, removed `cstate/` (`00afdcd`)
-- [x] Clarified bitzzdev docs rules: PROGRESS.md issues with CURRENT_ISSUES.md (`1aec005`)
-- [x] Added bitzzdev rule to fix branch diversions without force-pushing (`49293da`)
-- [x] Created universal devskills CLI (`scripts/devskills`): self-installs, persists flags, auto-refreshes from GitHub, runs installer with saved flags, no push/promote (`c07debf`)
-- [x] Fixed validate.sh byte limit so CI passes with documentation rules (`83679b4`)
-- [x] CI green for all commits on GitHub dev
-- [x] Merged GitLab dev lineage into local dev without force-pushing (`92faf49`)
-- [x] Pushed merge to both GitHub and GitLab dev (both fast-forwards)
-- [x] Promoted dev commits to pre-prod on both GitHub and GitLab (`b1baf75`)
-- [x] Codex `--personal` UserPromptSubmit hook prints both AGENTS.md and bitzdev.md personal rules (`scripts/install-prompt-hooks.sh`)
-- [x] Added branch and promotion automation rules to `rules/AGENTS.md` and `rules/bitzzdev.md`
-- [x] Added documentation-always-current rule to `rules/AGENTS.md` and `rules/bitzzdev.md`
-- [x] Added MCP servers (filesystem, sequentialthinking) with yolo access to Codex hooks.json when `--personal` (`scripts/install-prompt-hooks.sh`)
-- [x] Added MCP servers for writing and thinking rule to `rules/AGENTS.md` and `rules/bitzzdev.md`
-- [x] All branches (dev, pre-prod) synced on GitHub and GitLab without force-pushing
+- [x] Verified the simplified Codex-only installer and both hooks in [GitHub Actions](https://github.com/bitzzdev/devSkills/actions/runs/52788891184).
+- [x] Added `sudo` support in flag commands: commands starting with `sudo` run with elevated privileges (e.g. `sudo npm install -g` for global MCP servers).
+- [x] Made CI/CD watch-and-promote rule prominent in rules/bitzzdev.md: watch dev CI, ensure green for exact SHA, promote to pre-prod, then stop pending human verification for prod.
+- [x] Fixed jq `label` reserved-keyword failure in `codex --personal` install: renamed parameter to `$hook_name`.
+- [x] Added documentation and change-tracking rules to `rules/AGENTS.md` and `rules/bitzzdev.md`.
+- [x] Renamed `.progress.md` to `PROGRESS.md` todo list, removed `cstate/`.
+- [x] Added bitzzdev rule to fix branch diversions without force-pushing.
+- [x] Fixed validate.sh byte limit so CI passes with documentation rules.
+- [x] CI green for all commits on GitHub dev.
+- [x] Merged GitLab dev lineage into local dev without force-pushing; pushed merge to both GitHub and GitLab dev (fast-forwards).
+- [x] Promoted dev commits to pre-prod on both GitHub and GitLab.
+- [x] Codex `--personal` UserPromptSubmit hook prints both AGENTS.md and bitzdev.md personal rules.
+- [x] Added branch and promotion automation rules to `rules/AGENTS.md` and `rules/bitzzdev.md`.
+- [x] Added documentation-always-current rule to `rules/AGENTS.md` and `rules/bitzzdev.md`.
+- [x] Removed post-write review hooks: MCP servers configured in `config.toml` instead of `hooks.json`; removed `config/personal.json`; personal skills in `flags/<name>.json` under `personal_skills`.
+- [x] Added `config` array to flag JSON: writes content to specified files (e.g. MCP servers to `config.toml`).
+- [x] Added `npm install -g` of MCP servers to install.sh when `--personal`/`--bitzzdev` is passed.
+- [x] Fixed MCP server package name: `server-sequentialthinking` -> `server-sequential-thinking`.
+- [x] Added dynamic flag system: every JSON in `flags/` defines an installer flag (e.g. `--bitzzdev`).
+- [x] `--bitzzdev` installs MCP servers globally, writes bitzzdev.md (and custom md paths in `personal_skills`) as AGENTS.md content in config.toml `developer_instructions`, adds MCP config to config.toml.
+- [x] Resolved MCP binary paths dynamically via `command -v` in config writing so binaries work across devices.
+- [x] Added sequentialthinking thinking MCP hook on UserPromptSubmit (`tool: "sequentialthinking"`, input `{"thought":"${prompt}"}`); fixed stale `tool: "think"` that caused MCP error -32602.
+- [x] All branches (dev, pre-prod) synced on GitHub and GitLab without force-pushing.
 
 ## In progress
-- [ ] None
+- [ ] Sync and promote the tested Codex-only source on GitHub and GitLab.
 
 ## Future plans
-- [ ] Promote to prod only with explicit human verification of the exact `pre-prod` revision (`b1baf75`)
-- [ ] Keep PROGRESS.md, CURRENT_ISSUES.md, CHANGELOG.md, README.md, docs/ current with every code change
+- [ ] Promote to prod only with explicit human verification of the exact `pre-prod` revision.

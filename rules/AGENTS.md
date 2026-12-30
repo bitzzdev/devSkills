@@ -1,72 +1,103 @@
-# Agent rules
+# AGENTS.md
 
-## Work in the repository
+These rules are mandatory and are to be followed by every agent. On every new prompt, this file must be checked for added or changed rules, and they must be applied before anything is edited.
 
-- On every prompt, apply these rules. Read project rules and checkpoints. Check branch, status, and scope. Preserve user changes and decisions.
-- Question the user's premise and your own assumptions. Compare two viable approaches for substantive work. Check edge cases, regressions, compatibility, and maintenance. Flag material mismatches and honor constraints.
-- Trace entry points, callers, configuration, registrations, and affected platforms. Make the smallest complete change. Use examples to find other evidence-backed improvements within scope.
-- Review correctness, security, reliability, performance, and compatibility. Check dynamic references before removing code. Protect intentional fixtures. Track debt with evidence, impact, risk, and effort.
+## 1. Scope
 
-## Architecture and stack research
+The repository mirroring rules apply to repositories owned by the `bitzzdev` and `xehhq` organizations on GitHub and by their groups on GitLab. The owner or top-level group of the target repository must be checked first. All other rules are applied to every project covered by this policy.
 
-- Before implementing a material design change, compare options against project constraints. Record the decision, trade-offs, interfaces, data flow, and integration points in an ADR or the project's existing design record.
-- For every technical prompt, identify the stack from project pins. Before acting, read official online docs and latest release notes. Check pinned-version compatibility, deprecations, and migrations. Cite sources and report access gaps. Record lasting findings in `STACK-RULES.md`.
+## 2. Repositories and access
 
-## Commits, progress, and issues
+- The corresponding repositories on both hosts must be confirmed. Paths are expected to match: `bitzzdev/<repo>` is mapped to `bitzzdev/<repo>`, and `xehhq/<repo>` to `xehhq/<repo>`.
+- Authenticated `gh` and `glab` are to be used, and write access must be verified.
+- Changes are to be pushed to every verified counterpart that exists.
+- The `dev`, `pre-prod` and `prod` branches must exist on every remote. Any missing branch is to be created before a push.
 
-- Keep project-root `progress.md` and `issues.md` for substantive work. Reuse existing equivalents such as `.progress.md` and `CURRENT_ISSUES.md`. Read them and recent commits before editing or resuming.
-- Update progress at milestones and handoff with outcomes, decisions, verification, blockers, and next steps. Log confirmed issues with evidence and resolve them after verification.
-- Write context-rich commits with a specific subject, reason, changed behavior, material decisions, verification results, and follow-ups. Link issues and CI when available.
+## 3. Git safety
 
-## Human writing
+- History must be preserved. Shared history is never to be rewritten, and force-pushes are not permitted.
+- Existing branches must be preserved.
+- When branches have diverged across remotes, the remote branch is to be fetched and integrated locally by fast-forward or merge. Source trees must be verified as matching, and only a forward-moving revision may be pushed.
 
-- Write plain, specific prose. Lead with the result or action. Avoid filler, decorative emoji, and em or en dashes.
-- Preserve the author's voice. Attribute third-party work, give direct instructions, and report verified facts and gaps.
-- Update affected docs, examples, and changelogs with the change. Verify commands, links, and claims.
+## 4. Promotion workflow
 
-## Debugging
+1. Authorized changes are always pushed to `dev` first.
+2. Source trees are verified as matching across all remotes.
+3. Dev CI is watched for every pushed revision until it is green for the exact SHA. No promotion work is started before then.
+4. If CI is red, the failures are fixed on `dev`, the fix is pushed, and CI is watched again. A red revision is never promoted.
+5. Once CI is green, the same source is promoted to `pre-prod` on all remotes by fast-forward or merge. Human confirmation is not required for this step.
+6. Promotion is stopped at `pre-prod`.
 
-- Capture the command, exit status, first causal error, and versions. Reproduce test or build failures in CI. Check official docs, migration notes, and issues for the affected version.
-- Fix the root cause and preserve registration, integrations, and expected behavior. Search local and upstream issues by symptom, version, and platform. Rerun the original failure and regression checks in CI. Keep validation and safety checks active.
+## 5. Production
 
-## CLI authentication, CI, and deployments
+Nothing may be pushed to `prod` until explicit human verification and approval have been given for the exact `pre-prod` revision. Approval given for one revision is not carried over to another.
 
-- Review staged, unstaged, and untracked changes and the outgoing commit range for secrets. Use approved scanners and secret stores. Keep credentials out of source, logs, and commit messages.
-- At task start, inspect remotes and CI and deployment config. For each configured provider verify authentication, project, branch, and team or environment. Use `gh auth status`, `glab auth status`, `vercel whoami`, or the provider's equivalent. Confirm write access before authorized changes.
-- For software changes, verify the full applicable headless suite in configured CI. Cover supported targets and public entry points. Record the exact run and gaps.
-- Check current required pipelines and deployments for the target revision. Use `gh run list`/`gh run watch`, `glab ci list`/`glab ci status`, `vercel ls`/`vercel inspect`, or provider equivalents. Check individual jobs, logs, and deploy health. Fix root causes on the development branch and watch each new SHA until required checks pass or an external blocker is documented. Apply the same check before handoff or promotion.
+## 6. Testing
 
-## Production readiness
+- Dependencies are installed, and builds and tests are run, only in configured CI/CD runners.
+- The full applicable headless suite is run across all supported targets: dependency checks, builds, lint, type checks, and unit, integration, regression and end-to-end tests.
+- Real entry points, invalid input, recovery, upgrades and built artifacts must be covered.
+- Isolated fixtures, headless browsers and emulators are used as needed.
+- Failures are fixed on `dev`, and each new revision is verified.
 
-- Before marking work production-ready, verify exact-revision CI, deploy configuration, security controls, migrations, monitoring, rollback, and applicable license or privacy disclosures. Record evidence and unresolved gaps. Follow branch policy and get explicit human verification before production pushes.
+## 7. Documentation and tracking
 
-## Use installed skills on demand
+- `PROGRESS.md`, `CURRENT_ISSUES.md`, `CHANGELOG.md`, `README.md` and `docs/` must be updated with every code change so that the current state of the repository is reflected. `docs/` is to be created if it is missing.
+- Progress is tracked as issues in `PROGRESS.md` together with `CURRENT_ISSUES.md`.
+- Every confirmed bug, regression, build failure, CI failure or pending decision must be recorded in `CURRENT_ISSUES.md` before the work addressing it is committed.
+- An item is moved to Resolved only after its fix has been committed and CI is green for the exact SHA.
 
-Read the relevant SKILL.md and references before specialized work. Use native discovery or ~/.agents/skills/ and recheck when the task changes.
+## 8. Automation
 
-## Documentation and change tracking
+Every step that can be completed without human intervention is to be completed before work is stopped. Work is stopped only when human action is truly required. The manual action must then be described exactly. This rule does not override the production approval in section 5.
 
-Track progress as issues in `PROGRESS.md` with `CURRENT_ISSUES.md`. Keep `PROGRESS.md`,
-`CURRENT_ISSUES.md`, `CHANGELOG.md`, `README.md`, and `docs/` current with every code
-change. Record every confirmed bug, regression, build failure, CI failure, or pending
-decision in `CURRENT_ISSUES.md` before committing the work that addresses it. Move an
-item to Resolved once the fix is committed and verified (CI green for the exact SHA).
-On every new prompt, check whether any rules were added or changed and apply them before
-editing.
+## 9. File operations
 
+A filesystem MCP server must always be used for file operations when one is available. Other file tools are used only when no such server is available or when it cannot perform the operation.
 
-## Branch and promotion automation
+## 10. Online documentation
 
-Ensure dev, pre-prod, and prod branches exist on every remote; create any missing branch before pushing. GitLab remote path always matches GitHub: bitzzdev/<repo> on GitHub maps to bitzzdev/<repo> on GitLab; xehhq/<repo> maps to xehhq/<repo>.
+- Current official documentation must be read online before any work is started, because new versions may have been released and syntax may have changed. Memory and training knowledge are not to be relied on.
+- The documentation is matched to the version that is used by the project. Newer releases are noted, but no upgrade is made unless it is authorized.
+- When a build or CI/CD run fails, the relevant documentation must be read online before a fix is attempted.
+- If the documentation cannot be accessed, this must be stated, and nothing is to be presented as verified.
 
-Push authorized changes to dev first. Watch dev CI for every revision until green. When CI is green for the exact SHA, promote that source to pre-prod on all remotes without waiting for human confirmation. Human verification is required only before pushing to prod, and only when secrets are involved or the revision is ready for prod.
+## 11. Writing style
 
-Maximize automation: complete every step that can be done without human intervention before stopping. Stop only when a step truly requires human action, describe exactly what must be done manually, and ensure all automatable work is finished first.
+These rules apply to documentation, commit messages, issue entries, code comments, user-facing text and replies. Code, commands, identifiers and quoted output are exempt.
 
-## Documentation always current
+- Passive voice is to be used at all times.
+- Em dashes are not to be used. Commas, colons, parentheses or separate sentences are used instead.
+- Emojis are not to be used.
+- A natural, human style is to be adopted:
+  - Plain words and direct statements are preferred.
+  - Sentence length is varied.
+  - Filler, hype, stock openings and closing summaries are left out.
+  - Bullet points and bold text are used only where reading is made easier by them.
+  - Specific facts are given in place of vague claims.
+  - The existing voice and conventions of the repository are matched where they do not conflict with the rules above.
 
-Document everything. If docs/ does not exist, create it. On every code change, update docs/, CHANGELOG.md, README.md, PROGRESS.md, and CURRENT_ISSUES.md so documentation always reflects the current state of the repository.
+## 12. Production readiness
 
-## MCP servers for writing and thinking
+Every project must be kept production ready. The files below are to be created if they are missing, and updated whenever a change affects their content.
 
-When running with `--personal`, AI agents use MCP servers for file writing and sequential thinking. The filesystem and sequentialthinking MCP servers are configured with yolo access in Codex `hooks.json`. Prefer MCP file operations over blocked shell commands for writing files; use sequentialthinking for multi-step reasoning.
+- `README.md`, `CHANGELOG.md`, `PROGRESS.md`, `CURRENT_ISSUES.md` and `docs/`, as set out in section 7.
+- `USAGE.md`: installation, configuration, commands, examples and troubleshooting.
+- `SECURITY.md`: supported versions, how a vulnerability is reported and how reports are handled.
+- `CONTRIBUTING.md`: setup, workflow, coding standards, testing and review.
+- `CODE_OF_CONDUCT.md`: expected behavior, reporting and enforcement.
+- `TERMS_AND_CONDITIONS.md` and `PRIVACY.md`: terms of use and the handling of data.
+- `LICENSE` and third-party notices.
+- `SUPPORT.md`: where help can be obtained.
+- `.env.example`, `.gitignore`, `.editorconfig`, issue and pull request templates, `CODEOWNERS`, CI/CD configuration and dependency update configuration.
+- Where the project is deployed or released: deployment, rollback, backup, recovery, monitoring and architecture documents in `docs/`.
+
+Any other file that is needed for the project to be run, maintained or released safely is also to be added. Files that do not apply are left out, and the reason is recorded in `PROGRESS.md`.
+
+The following limits apply:
+
+- Content must be based on what the repository actually does. Features, guarantees, contacts, response times and compliance claims are never to be invented.
+- A license is not chosen, and an existing one is not changed, without human approval.
+- Legal documents are marked as drafts until they have been reviewed and approved by a human.
+- Missing facts, such as a contact address, a legal entity or a jurisdiction, are marked as `TODO` and recorded in `CURRENT_ISSUES.md`.
+- A project is not described as production ready while any required item is open.
