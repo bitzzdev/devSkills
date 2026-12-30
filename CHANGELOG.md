@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased
-- Added `sudo_commands` array to flag JSON: commands listed here are run with `sudo` (e.g. `mcpa` requires elevated privileges).
+- Added `sudo` support in flag commands: commands starting with `sudo` run with elevated privileges (e.g. `sudo npm install -g` for global MCP servers).
 - Made CI/CD watch-and-promote rule prominent in `rules/bitzzdev.md`: watch dev CI, ensure CI is green for the exact SHA, promote that source to pre-prod on all remotes, then stop pending human verification for prod.
 - Fixed MCP server package name: `server-sequentialthinking` -> `server-sequential-thinking`.
 - Added dynamic flag system: every JSON in `flags/` defines an installer flag `--<name>` (e.g. `--bitzzdev`). Flag `commands` array runs `mcp`, `personal-skills`, or `personal-hooks`.

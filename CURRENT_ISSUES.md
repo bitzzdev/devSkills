@@ -9,7 +9,7 @@ tracking stays in force mid-session. It mirrors the issues summary carried in PR
 None tracked yet.
 
 ## Resolved
-- Added `sudo_commands` array to flag JSON: commands listed here are run with `sudo` (e.g. `mcpa` requires elevated privileges). The installer runs each entry via `sudo <command>` and verifies sudo is available before executing.
+- Added `sudo` support in flag commands: commands starting with `sudo` run with elevated privileges. The installer runs each entry as-is and verifies sudo is available when needed.
 
 - `jq: error: syntax error, unexpected label` in `scripts/install-prompt-hooks.sh` because `label` is a jq reserved keyword. Renamed the parameter to `$hook_name` and verified personal-mode installation with jq 1.6. Fixed in `b8d5e06`.
 - Added documentation and change-tracking rules to `rules/AGENTS.md` and `rules/bitzzdev.md`: keep `PROGRESS.md`, `CURRENT_ISSUES.md`, `CHANGELOG.md`, `docs/`, and `README.md` current with every code change, record issues before committing, and check for new rules on every prompt. The installer already copies rule file content dynamically into dev instructions; no installer change was needed. Fixed in `cfddfd8`.

@@ -42,12 +42,12 @@ while [ "$#" -gt 0 ]; do
     esac
     shift
 done
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/devskills-install.XXXXXXXX")
 
 # Dynamic flag system: every JSON in flags/ defines a flag.
-# Commands in each flag file tell the installer what to do:
-#   mcp            - install MCP servers globally
-#   personal-skills - write personal skill markdown files
-#   personal-hooks - add post-write review hooks to agent hooks.json
+# Commands in each flag file are exact shell commands to run.
+# Special keywords: personal-skills, personal-hooks (set personal mode).
+# Commands starting with "sudo" are run with sudo.
 for flag in $extra_flags; do
     flag_file="$root/flags/$flag.json"
     [ -f "$flag_file" ] || continue
@@ -55,19 +55,10 @@ for flag in $extra_flags; do
     if [ -n "$req_agent" ]; then
         case "$selection " in *" $req_agent "*) ;; *) die "--$flag requires --agent $req_agent.";; esac
     fi
-    commands=$(command -v jq >/dev/null 2>&1 && jq -r '.commands[]' "$flag_file" || printf '')
-    for cmd in $commands; do
+    command -v jq >/dev/null 2>&1 && jq -r '.commands[]' "$flag_file" > "$tmp/flag-commands" || printf '' > "$tmp/flag-commands"
+    while IFS= read -r cmd; do
+        [ -z "$cmd" ] && continue
         case $cmd in
-            mcp)
-                if [ "$dry" -eq 1 ]; then printf "would-run: npm install -g @modelcontextprotocol/server-filesystem @modelcontextprotocol/server-sequential-thinking
-"; continue; fi
-                if command -v npm >/dev/null 2>&1; then
-                    printf 'Installing Codex MCP servers globally...
-'
-                    npm install -g @modelcontextprotocol/server-filesystem @modelcontextprotocol/server-sequential-thinking
-                else
-                    die 'Install npm before enabling MCP servers.'
-                fi;;
             personal-skills)
                 personal=1
                 personal_config=$(command -v jq >/dev/null 2>&1 && jq -r '.personal_config // "config/personal.json"' "$flag_file" || printf 'config/personal.json')
@@ -75,22 +66,22 @@ for flag in $extra_flags; do
             personal-hooks)
                 personal=1
                 ;;
+            *)
+                if [ "$dry" -eq 1 ]; then printf "would-run: %s\n" "$cmd"; continue; fi
+                case $cmd in
+                    sudo\ *)
+                        if command -v sudo >/dev/null 2>&1; then
+                            printf "Running with sudo: %s\n" "$cmd"
+                            $cmd || die "Command failed: $cmd"
+                        else
+                            die "sudo is required but not installed. Cannot run: $cmd"
+                        fi;;
+                    *)
+                        printf "Running: %s\n" "$cmd"
+                        $cmd || die "Command failed: $cmd";;
+                esac;;
         esac
-    done
-
-    # Run commands that require sudo
-    sudo_cmds=$(command -v jq >/dev/null 2>&1 && jq -r ".sudo_commands[]" "$flag_file" 2>/dev/null || printf "")
-    for sudo_cmd in $sudo_cmds; do
-        if [ "$dry" -eq 1 ]; then printf "would-run: sudo %s
-" "$sudo_cmd"; continue; fi
-        if command -v sudo >/dev/null 2>&1; then
-            printf "Running with sudo: %s
-" "$sudo_cmd"
-            sudo "$sudo_cmd" || die "sudo command failed: $sudo_cmd"
-        else
-            die "sudo is required but not installed. Cannot run: $sudo_cmd"
-        fi
-    done
+    done < "$tmp/flag-commands"
 done
 
 if [ "$personal" -eq 1 ]; then
@@ -98,7 +89,6 @@ if [ "$personal" -eq 1 ]; then
     command -v jq >/dev/null 2>&1 || die 'Install jq before enabling the Codex personal hooks.'
 fi
 
-tmp=$(mktemp -d "${TMPDIR:-/tmp}/devskills-install.XXXXXXXX")
 trap 'rm -rf -- "$tmp"' 0
 trap 'exit 1' 1 2 15
 begin='<!-- BEGIN SHARED SKILLS INSTRUCTIONS -->'

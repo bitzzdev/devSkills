@@ -81,17 +81,19 @@ The installer writes user-level configuration. The [skill catalog](skills)
 is available in the checkout. Codex Cloud custom instructions are managed in
 Settings > Personalization > Custom instructions > Codex.
 
-## Sudo commands in flags
+## Commands in flags
 
-Flag JSON files may include a `sudo_commands` array listing commands that must
-be run with `sudo`. The installer runs each entry via `sudo <command>`. This is
-used for tools such as `mcpa` that require elevated privileges.
+Flag JSON files list exact shell commands in the `commands` array. The installer
+runs each entry as-is. Commands starting with `sudo` are run with elevated
+privileges (e.g. global npm installs). Special keywords: `personal-skills` and
+`personal-hooks` set personal mode.
 
 Example:
 ```json
 {
   "name": "bitzzdev",
-  "commands": ["mcp", "personal-skills", "personal-hooks"],
-  "sudo_commands": ["mcpa"]
+  "commands": ["sudo npm install -g @modelcontextprotocol/server-filesystem @modelcontextprotocol/server-sequential-thinking", "personal-skills", "personal-hooks"],
+  "personal_skills": ["rules/bitzzdev.md"],
+  "personal_config": "config/personal.json"
 }
 ```

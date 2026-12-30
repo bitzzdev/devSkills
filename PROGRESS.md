@@ -1,7 +1,7 @@
 # Progress
 
 ## Done
-- [x] Added `sudo_commands` array to flag JSON: commands listed here are run with `sudo` (e.g. `mcpa` requires elevated privileges).
+- [x] Added `sudo` support in flag commands: commands starting with `sudo` run with elevated privileges (e.g. `sudo npm install -g` for global MCP servers).
 - [x] Made CI/CD watch-and-promote rule prominent in rules/bitzzdev.md: watch dev CI, ensure green for exact SHA, promote to pre-prod, then stop pending human verification for prod.
 - [x] Fixed jq `label` reserved-keyword failure in `codex --personal` install (`b8d5e06`)
 - [x] Added documentation and change-tracking rules to `rules/AGENTS.md` and `rules/bitzzdev.md` (`cfddfd8`)

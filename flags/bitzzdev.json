@@ -2,8 +2,7 @@
   "name": "bitzzdev",
   "description": "Install Bitzzdev personal rules with MCP servers and post-write review hooks",
   "requires_agent": "codex",
-  "commands": ["mcp", "personal-skills", "personal-hooks"],
-  "sudo_commands": ["mcpa"],
+  "commands": ["sudo npm install -g @modelcontextprotocol/server-filesystem @modelcontextprotocol/server-sequential-thinking", "personal-skills", "personal-hooks"],
   "personal_skills": ["rules/bitzzdev.md"],
   "personal_config": "config/personal.json"
 }
