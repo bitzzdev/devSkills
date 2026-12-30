@@ -6,7 +6,7 @@ tracking stays in force mid-session. It mirrors the issues summary carried in PR
 
 ## Open
 
-- Sync GitLab `dev` with GitHub `dev` (lineages diverged after `cfddfd8` was pushed to GitHub only).
+None tracked yet.
 
 ## Resolved
 
@@ -17,6 +17,8 @@ tracking stays in force mid-session. It mirrors the issues summary carried in PR
 - Added bitzzdev rule to fix branch diversions across remotes without force-pushing: fetch, integrate locally, verify source trees match, then push only a forward-moving revision. Never rewrite shared history.
 - Created universal devskills CLI (`scripts/devskills`): self-installs to `~/.local/bin/devskills`, persists last-used flags, auto-refreshes from GitHub on every run, runs installer with saved/default flags, no push or promote. Shell rc integration runs it on every terminal session.
 - Fixed `scripts/validate.sh` byte limit (5800 -> 9000) so CI passes with the documentation rules that exceed the original limit.
+- Merged GitLab dev lineage into local dev without force-pushing (`92faf49`): fetched GitLab dev, merged into local dev, resolved conflicts by taking our version, pushed to both remotes as fast-forwards.
+- Promoted dev commit `a6b3905` to pre-prod on both GitHub and GitLab (`9e7c6f0`) after CI was green.
 
 ## Rules
 
