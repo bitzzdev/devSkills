@@ -9,6 +9,7 @@ tracking stays in force mid-session. It mirrors the issues summary carried in PR
 None tracked.
 
 ## Resolved
+- Existing Codex configurations now receive template key updates. [CI](https://github.com/bitzzdev/devSkills/actions/runs/52796338472) verified preservation of local-only settings.
 - Replaced CI steps that referenced retired scripts. Fixed the Codex install paths and verified both hooks in [GitHub Actions](https://github.com/bitzzdev/devSkills/actions/runs/52788891184).
 - Removed post-write review hooks: MCP servers configured in `config.toml` instead of `hooks.json`; removed `config/personal.json`; personal skill markdown files defined in `flags/<name>.json` under `personal_skills`; added `config` array to flag JSON for writing content to specified files.
 

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Apply repository TOML settings to existing Codex configurations while preserving local-only keys.
+- Register Sequential Thinking and call it on prompt submission.
+
 - Point the Codex template at Kilo's Responses API gateway.
 - Test the Codex-only installer and both hooks in GitHub Actions. Preserve existing Codex configuration and back up replaced files.
 - Added `sudo` support in flag commands: commands starting with `sudo` run with elevated privileges (e.g. `sudo npm install -g` for global MCP servers).

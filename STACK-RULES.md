@@ -1,5 +1,11 @@
 # Supported tools
 
+The Codex installer uses the CLI's [App Server](https://developers.openai.com/codex/app-server)
+to read the raw user layer and batch-edit template key paths. CI pins
+Codex 0.180.0 and uses Node.js 24. Codex loads the Sequential Thinking server
+from `mcp_servers` before the [prompt MCP hook](https://developers.openai.com/codex/hooks)
+can call it. The server documents its [tool schema and Node.js requirement](https://github.com/modelcontextprotocol/servers/tree/main/src/sequentialthinking).
+
 The POSIX installer uses sh, awk, standard file utilities, and either sha256sum
 or shasum. The Windows installer starts in CMD and uses Windows PowerShell
 for preserving existing configuration and applying atomic file updates.
