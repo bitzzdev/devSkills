@@ -9,6 +9,7 @@ tracking stays in force mid-session. It mirrors the issues summary carried in PR
 - Sync GitLab `dev` with GitHub `dev` (lineages diverged after `cfddfd8` was pushed to GitHub only).
 
 ## Resolved
+- Clarified bitzzdev rules: progress is tracked as issues in `PROGRESS.md` with `CURRENT_ISSUES.md`; `CHANGELOG.md`, `README.md`, and `docs/` are always updated with every code change.
 
 - `jq: error: syntax error, unexpected label` in `scripts/install-prompt-hooks.sh` because `label` is a jq reserved keyword. Renamed the parameter to `$hook_name` and verified personal-mode installation with jq 1.6. Fixed in `b8d5e06`.
 - Added documentation and change-tracking rules to `rules/AGENTS.md` and `rules/bitzzdev.md`: keep `PROGRESS.md`, `CURRENT_ISSUES.md`, `CHANGELOG.md`, `docs/`, and `README.md` current with every code change, record issues before committing, and check for new rules on every prompt. The installer already copies rule file content dynamically into dev instructions; no installer change was needed. Fixed in `cfddfd8`.

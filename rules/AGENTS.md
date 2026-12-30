@@ -46,7 +46,11 @@ Read the relevant SKILL.md and references before specialized work. Use native di
 
 ## Documentation and change tracking
 
-- Keep `PROGRESS.md`, `CURRENT_ISSUES.md`, `CHANGELOG.md`, `docs/`, and `README.md` current with every code change.
-- Record every confirmed bug, regression, build failure, CI failure, or pending decision in `CURRENT_ISSUES.md` before committing the work that addresses it.
-- Move an item to Resolved once the fix is committed and verified.
-- On every new prompt, check whether any rules were added or changed and apply them before editing.
+Track progress as issues in `PROGRESS.md` with `CURRENT_ISSUES.md`. Keep `PROGRESS.md`,
+`CURRENT_ISSUES.md`, `CHANGELOG.md`, `README.md`, and `docs/` current with every code
+change. Record every confirmed bug, regression, build failure, CI failure, or pending
+decision in `CURRENT_ISSUES.md` before committing the work that addresses it. Move an
+item to Resolved once the fix is committed and verified (CI green for the exact SHA).
+On every new prompt, check whether any rules were added or changed and apply them before
+editing.
+
