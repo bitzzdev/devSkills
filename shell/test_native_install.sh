@@ -11,6 +11,13 @@ test ! -e "$HOME"
 test ! -e "$workspace"
 mkdir -p "$HOME/.codex" "$XDG_CONFIG_HOME/kilo" "$XDG_CONFIG_HOME/agent-skills" "$workspace"
 printf 'User rules\n' > "$HOME/.codex/AGENTS.override.md"
+codex_config=$HOME/.codex/config.toml
+cat > "$codex_config" <<'TOML'
+model = "my-model"
+developer_instructions = "Keep my \"quoted\" Codex instructions." # user comment
+[features]
+shell_tool = true
+TOML
 printf 'Project rules\n' > "$workspace/AGENTS.md"
 cp "$workspace/AGENTS.md" "$tmp/project-rules"
 printf '%s\n' "$workspace" > "$XDG_CONFIG_HOME/agent-skills/workspaces"
@@ -24,6 +31,11 @@ grep -Fxq '## Commits, progress, and issues' "$HOME/.codex/AGENTS.override.md"
 grep -Fxq '## Architecture and stack research' "$HOME/.codex/AGENTS.override.md"
 grep -Fxq '## Production readiness' "$HOME/.codex/AGENTS.override.md"
 grep -Fxq '## CLI authentication, CI, and deployments' "$HOME/.codex/AGENTS.override.md"
+grep -Fq '## Human writing' "$codex_config"
+grep -Fq 'Keep my \"quoted\" Codex instructions.' "$codex_config"
+grep -Fxq '[features]' "$codex_config"
+grep -Fxq 'shell_tool = true' "$codex_config"
+if grep -Fq '## Maximum CI/CD testing' "$codex_config"; then exit 1; fi
 if grep -Fq 'Bitzzdev repository workflow' "$HOME/.codex/AGENTS.override.md"; then exit 1; fi
 grep -Fxq '## Maximum CI/CD testing' "$XDG_CONFIG_HOME/agent-skills/bitzzdev.md"
 for profile in "$HOME/.codex/agents/dev.toml" "$HOME/.claude/agents/dev.md" \
@@ -96,19 +108,20 @@ codex_rules=$HOME/.codex/AGENTS.override.md
 codex_profile=$HOME/.codex/agents/dev.toml
 sh "$root/install.sh" --agent codex --main --dry-run > "$tmp/main-preview"
 test -f "$codex_profile"
-if grep -Fq '## Maximum CI/CD testing' "$codex_rules"; then exit 1; fi
+if grep -Fq '## Maximum CI/CD testing' "$codex_config"; then exit 1; fi
 sh "$root/install.sh" --agent codex --main > "$tmp/main-install"
 test ! -e "$codex_profile"
 grep -Fxq 'User rules' "$codex_rules"
-grep -Fxq '# Dev' "$codex_rules"
-grep -Fxq '## Architecture and stack research' "$codex_rules"
-grep -Fxq '## Maximum CI/CD testing' "$codex_rules"
+grep -Fq '# Dev' "$codex_config"
+grep -Fq '## Architecture and stack research' "$codex_config"
+grep -Fq '## Maximum CI/CD testing' "$codex_config"
+grep -Fq 'Keep my \"quoted\" Codex instructions.' "$codex_config"
 sh "$root/install.sh" --agent codex --main > "$tmp/main-reinstall"
 if grep -Eq '^(write|retire):' "$tmp/main-reinstall"; then cat "$tmp/main-reinstall"; exit 1; fi
 sh "$root/install.sh" --agent codex > "$tmp/subagent-install"
 test -f "$codex_profile"
 grep -Fxq 'User rules' "$codex_rules"
-if grep -Fq '## Maximum CI/CD testing' "$codex_rules"; then exit 1; fi
+if grep -Fq '## Maximum CI/CD testing' "$codex_config"; then exit 1; fi
 if sh "$root/install.sh" --agent claude --main > "$tmp/invalid-main" 2>&1; then exit 1; fi
 if sh "$root/install.sh" --agent codex --main --no-personal > "$tmp/invalid-main" 2>&1; then exit 1; fi
 printf '%s\n' 'Local SEO edit' > "$HOME/.agents/skills/seo/SKILL.md"

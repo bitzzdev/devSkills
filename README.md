@@ -53,10 +53,11 @@ To run Dev as the main agent in Codex, install with:
 ~~~
 
 On Windows, use `install.cmd --agent codex --main`. Restart Codex and launch
-it normally. This mode puts both rule sets in the managed block of Codex's
-global `AGENTS.md` or existing `AGENTS.override.md`. It preserves user text,
-project instructions, and other Codex settings. Rerun with `--agent codex`
-alone to switch back to the Dev subagent. `--main` requires the personal rules.
+it normally. The installer adds a managed block to top-level
+`developer_instructions` in Codex's `config.toml`. With `--main`, that block
+contains both rule sets. Rerun with `--agent codex` alone to put only the shared
+`AGENTS.md` rules in that block and restore the Dev subagent. User instructions
+and other TOML settings are preserved. `--main` requires the personal rules.
 
 The installer adds an opt-in **Dev** profile with both `AGENTS.md` and
 `bitzzdev.md` in its instructions. It inherits the client's model and

@@ -67,6 +67,23 @@ write_file() (
     printf '%s\n' "$end"
 } > "$tmp/section"
 
+. "$root/scripts/install-dev-agents.sh"
+case "$selection " in
+    " "|*" codex "*)
+        path=$codex/config.toml
+        [ ! -L "$path" ] || die "Refusing to modify symlink: $path"
+        source=/dev/null
+        if [ -e "$path" ]; then [ -f "$path" ] || die "Expected a file at $path"; source=$path; fi
+        rules=$root/rules/AGENTS.md
+        if [ "$main" -eq 1 ]; then
+            dev_agent_body > "$tmp/dev-main"
+            rules=$tmp/dev-main
+        fi
+        LC_ALL=C DEV_RULES_FILE="$rules" awk -f "$root/scripts/codex-developer-instructions.awk" "$source" > "$tmp/codex-config" ||
+            die "Cannot safely update developer_instructions in $path."
+        write_file "$path" "$tmp/codex-config";;
+esac
+
 personal_path=$config/agent-skills/bitzzdev.md
 if [ "$personal" -eq 1 ]; then
     write_file "$personal_path" "$root/rules/bitzzdev.md"
@@ -76,11 +93,11 @@ elif [ -e "$personal_path" ]; then
 fi
 
 install_rule() (
-    path=$1 format=${2:-} section=${3:-$tmp/section}
+    path=$1 format=${2:-}
     [ ! -L "$path" ] || die "Refusing to modify symlink: $path"
     old=/dev/null
     if [ -e "$path" ]; then [ -f "$path" ] || die "Expected a file at $path"; old=$path; fi
-    RULE_SECTION="$section" RULE_BEGIN="$begin" RULE_END="$end" RULE_FORMAT="$format" awk '
+    RULE_SECTION="$tmp/section" RULE_BEGIN="$begin" RULE_END="$end" RULE_FORMAT="$format" awk '
       function emit( line) {
         while ((getline line < ENVIRON["RULE_SECTION"]) > 0) print line
         close(ENVIRON["RULE_SECTION"])
@@ -261,14 +278,6 @@ if [ "$retire" -eq 1 ]; then
 fi
 
 . "$root/scripts/install-prompt-hooks.sh"
-. "$root/scripts/install-dev-agents.sh"
-if [ "$main" -eq 1 ]; then
-    {
-        printf '%s\n' "$begin"
-        dev_agent_body
-        printf '%s\n' "$end"
-    } > "$tmp/dev-main"
-fi
 printf '%s\n' "$HOME/.agents/skills" > "$tmp/skill-roots"
 while IFS='|' read -r agent base relative skills; do
     selected "$agent" || continue
@@ -276,11 +285,7 @@ while IFS='|' read -r agent base relative skills; do
     if [ "$agent" = codex ] && [ -e "$codex/AGENTS.override.md" ]; then path=$codex/AGENTS.override.md; fi
     header=
     if [ "$agent" = kiro ]; then header=kiro; fi
-    if [ "$agent" = codex ] && [ "$main" -eq 1 ]; then
-        install_rule "$path" "$header" "$tmp/dev-main"
-    else
-        install_rule "$path" "$header"
-    fi
+    install_rule "$path" "$header"
     skill_path "$skills" >> "$tmp/skill-roots"
     case $agent in
         cursor) printf 'Cursor User Rules: paste %s into Cursor Settings > Rules > User Rules.\n' "$path";;
