@@ -11,11 +11,12 @@
 - [x] CI green for `83679b4` and `38d5f9b` on GitHub dev
 - [x] Merged GitLab dev lineage into local dev without force-pushing (`92faf49`)
 - [x] Pushed merge to both GitHub and GitLab dev (both fast-forwards)
-- [x] CI green for merge commit `92faf49`
+- [x] CI green for merge commit `92faf49` and `a6b3905`
+- [x] Promoted `a6b3905` to pre-prod on both GitHub and GitLab (`9e7c6f0`)
 
 ## In progress
-- [ ] Promote `92faf49` to pre-prod (CI green, ready to promote)
+- [ ] None
 
 ## Future plans
-- [ ] Promote to prod only with explicit human verification of the exact `pre-prod` revision
+- [ ] Promote to prod only with explicit human verification of the exact `pre-prod` revision (`9e7c6f0`)
 - [ ] Keep PROGRESS.md, CURRENT_ISSUES.md, CHANGELOG.md, README.md, docs/ current with every code change
