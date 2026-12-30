@@ -22,7 +22,7 @@ None tracked yet.
 - Codex `--personal` UserPromptSubmit hook now prints both AGENTS.md and bitzdev.md personal rules. Fixed idempotency: running non-`--personal` after `--personal` removes the personal rules hook; re-running `--personal` deduplicates.
 - Added branch and promotion automation rules to `rules/AGENTS.md` and `rules/bitzzdev.md`: ensure dev, pre-prod, prod branches exist on every remote; GitLab remote path always matches GitHub; push dev first, watch CI until green, promote to pre-prod without human confirmation; human verification only before prod (secrets or ready for prod); maximize automation before stopping for manual action.
 - Added documentation-always-current rule to `rules/AGENTS.md` and `rules/bitzzdev.md`: document everything; create docs/ if missing; on every code change update docs/, CHANGELOG.md, README.md, PROGRESS.md, and CURRENT_ISSUES.md so documentation always reflects the current state of the repository.
-- Added MCP servers (filesystem, sequentialthinking) to Codex `hooks.json` `mcpServers` when `--personal` is used, so agents can use MCP file operations and sequential thinking instead of blocked shell commands like `python`.
+- Added MCP servers (filesystem, sequentialthinking) to Codex `hooks.json` `mcpServers` when `--personal` is used, with `permissions: { yolo: true }` for yolo-mode access. AI agents use MCP file operations for writing and sequentialthinking for multi-step reasoning instead of blocked shell commands like `python`.
 
 ## Rules
 

@@ -15,7 +15,8 @@
 - [x] Codex `--personal` UserPromptSubmit hook prints both AGENTS.md and bitzdev.md personal rules (`scripts/install-prompt-hooks.sh`)
 - [x] Added branch and promotion automation rules to `rules/AGENTS.md` and `rules/bitzzdev.md`
 - [x] Added documentation-always-current rule to `rules/AGENTS.md` and `rules/bitzzdev.md`
-- [x] Added MCP servers (filesystem, sequentialthinking) to Codex hooks.json when `--personal` (`scripts/install-prompt-hooks.sh`)
+- [x] Added MCP servers (filesystem, sequentialthinking) with yolo access to Codex hooks.json when `--personal` (`scripts/install-prompt-hooks.sh`)
+- [x] Added MCP servers for writing and thinking rule to `rules/AGENTS.md` and `rules/bitzzdev.md`
 - [x] All branches (dev, pre-prod) synced on GitHub and GitLab without force-pushing
 
 ## In progress
