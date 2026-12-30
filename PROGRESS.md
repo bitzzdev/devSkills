@@ -13,11 +13,14 @@
 - [x] Pushed merge to both GitHub and GitLab dev (both fast-forwards)
 - [x] CI green for merge commit `92faf49` and `a6b3905`
 - [x] Promoted `a6b3905` to pre-prod on both GitHub and GitLab (`9e7c6f0`)
-- [x] Codex `--personal` UserPromptSubmit hook now prints both AGENTS.md and bitzdev.md personal rules (`scripts/install-prompt-hooks.sh`)
+- [x] Codex `--personal` UserPromptSubmit hook prints both AGENTS.md and bitzdev.md personal rules (`scripts/install-prompt-hooks.sh`)
+- [x] Added branch and promotion automation rules to `rules/AGENTS.md` and `rules/bitzzdev.md` (ensure branches exist, GitLab path matches GitHub, watch dev CI until green then promote to pre-prod without human confirmation, prod only with human verification, maximize automation before stopping)
+- [x] Added documentation-always-current rule to `rules/AGENTS.md` and `rules/bitzzdev.md` (create docs/ if missing, update docs/, CHANGELOG.md, README.md, PROGRESS.md, CURRENT_ISSUES.md on every code change)
 
 ## In progress
 - [ ] None
 
 ## Future plans
-- [ ] Promote to prod only with explicit human verification of the exact `pre-prod` revision (`9e7c6f0`)
+- [ ] Push new rules to GitHub and GitLab dev, watch CI until green, promote to pre-prod
+- [ ] Promote to prod only with explicit human verification of the exact `pre-prod` revision
 - [ ] Keep PROGRESS.md, CURRENT_ISSUES.md, CHANGELOG.md, README.md, docs/ current with every code change
