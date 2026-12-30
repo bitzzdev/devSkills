@@ -6,7 +6,8 @@
 - [x] Renamed `.progress.md` to `PROGRESS.md` todo list, removed `cstate/` (`00afdcd`)
 - [x] Clarified bitzzdev docs rules: PROGRESS.md issues with CURRENT_ISSUES.md (`1aec005`)
 - [x] Added bitzzdev rule to fix branch diversions without force-pushing (`49293da`)
-- [x] Created universal devskills CLI (`scripts/devskills`): self-installs, persists flags, auto-refreshes from GitHub, runs installer with saved flags, no push/promote (`b3ebb5b` → current)
+- [x] Created universal devskills CLI (`scripts/devskills`): self-installs, persists flags, auto-refreshes from GitHub, runs installer with saved flags, no push/promote (`c07debf`)
+- [x] Fixed validate.sh byte limit so CI passes with documentation rules (current)
 
 ## In progress
 - [ ] Sync GitLab `dev` with GitHub `dev` (lineages diverged)

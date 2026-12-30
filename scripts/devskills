@@ -1,12 +1,15 @@
 #!/bin/sh
 # scripts/devskills - Universal devskills CLI
 #
-# Installs itself to ~/.local/bin/devskills (--install), persists last-used
-# flags in ~/.config/devskills/last-flags, pulls the devSkills checkout from
-# GitHub, and runs the installer with the persisted/default flags.
+# Persists last-used flags in ~/.config/devskills/last-flags.
+# Flags given on the command line update the saved flags.
+# With no flags, reuses the last saved flags.
+# Pulls rules from GitHub and runs install.sh with the resolved flags,
+# so dev instructions update per client (codex, claude, etc.) and skills
+# update per the client chosen by the flag combination.
 #
-# Added to shell rc files so every terminal session refreshes rules from
-# GitHub using the last-run flags -- no manual script run required.
+# Added to shell rc files so every terminal session refreshes rules
+# using the last-used flags -- no manual invocation required.
 #
 set -eu
 
@@ -18,13 +21,14 @@ INSTALL_TARGET="${HOME}/.local/bin/devskills"
 usage() {
     cat <<EOF
 Usage: devskills [--install] [--repo DIR] [--agent NAME] [--personal]
-       devskills [--dry-run] [--help]
+       devskills [--no-personal] [--dry-run] [--help]
 
 Options:
   --install        Install this script to ~/.local/bin/devskills and add shell rc integration
   --repo DIR       Path to devSkills checkout (saved for future runs)
   --agent NAME     Agent to install rules for (codex, claude, etc.)
   --personal       Enable Codex personal mode (requires --agent codex)
+  --no-personal    Disable Codex personal mode
   --dry-run        Preview changes without writing
   --help           Show this help
 
@@ -128,14 +132,15 @@ while [ $# -gt 0 ]; do
     shift
 done
 
+# CLI-provided flags update the saved flags; no flags reuses saved flags.
 saved=$(load_flags)
-if [ -z "$args" ] && [ -n "$saved" ]; then
-    args="$saved"
-fi
 if [ -n "$args" ]; then
     save_flags "$args"
+elif [ -n "$saved" ]; then
+    args="$saved"
 fi
 
+# Save repo path if provided
 if [ -n "$repo_arg" ]; then
     save_repo "$repo_arg"
 fi
@@ -147,6 +152,7 @@ if [ "$install" -eq 1 ]; then
     exit 0
 fi
 
+# Refresh rules from GitHub, then install with resolved flags
 update_repo "$repo"
 if [ -n "$args" ]; then
     run_install "$repo" $args

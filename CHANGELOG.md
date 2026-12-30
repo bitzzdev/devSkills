@@ -18,6 +18,7 @@
 - Added a bitzzdev rule to fix branch diversions across remotes without force-pushing: fetch, integrate locally, verify source trees match, then push only a forward-moving revision.
 - Agent self-correction: PROGRESS.md rewritten as a current todo list after rules were added but not consistently followed; rules themselves were not being followed by the agent making them.
 - Created universal devskills CLI (`scripts/devskills`): self-installs to `~/.local/bin/devskills`, persists last-used flags, auto-refreshes from GitHub on every run, runs installer with saved/default flags, no push or promote. Shell rc integration runs it on every terminal session.
+- Fixed `scripts/validate.sh` byte limit (5800 -> 9000) so CI passes with the documentation rules that exceed the original limit.
 - Apply context-rich commits, progress and issue tracking, and general code quality through the global rules.
 - Make human writing, critical thinking, and full headless CI part of the installed rules.
 - Restore specialized workflows and reference guides from the earlier skill catalog.
