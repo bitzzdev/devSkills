@@ -69,7 +69,7 @@ function Write-Text([string]$Path, [string]$Text) {
 $Rules = [IO.File]::ReadAllText((Join-Path $Root 'rules/AGENTS.md')).TrimEnd()
 $Section = "$BeginRules`n$Rules`n$EndRules"
 
-function Install-Rule([string]$Path, [string]$Format, [string]$ManagedSection) {
+function Install-Rule([string]$Path, [string]$Format) {
     $text = Read-Text $Path
     $starts = [Regex]::Matches($text, [Regex]::Escape($BeginRules)).Count
     $ends = [Regex]::Matches($text, [Regex]::Escape($EndRules)).Count
@@ -78,10 +78,10 @@ function Install-Rule([string]$Path, [string]$Format, [string]$ManagedSection) {
         $first = $text.IndexOf($BeginRules)
         $last = $text.IndexOf($EndRules)
         if ($last -lt $first) { throw "Invalid rule markers: $Path" }
-        $text = $text.Substring(0, $first) + $ManagedSection + $text.Substring($last + $EndRules.Length)
+        $text = $text.Substring(0, $first) + $Section + $text.Substring($last + $EndRules.Length)
     } else {
         if ($text) { $text = $text.TrimEnd("`r", "`n") + "`n`n" }
-        $text += $ManagedSection + "`n"
+        $text += $Section + "`n"
     }
     if ($text -notmatch '^---\r?\n') {
         if ($Format -eq 'kiro') { $text = "---`ninclusion: always`n---`n`n" + $text }
@@ -253,6 +253,13 @@ $Personal = $env:DEVS_PERSONAL -ne '0'
 if ($Main -and 'codex' -notin $Selected) { throw '--main requires --agent codex.' }
 if ($Main -and !$Personal) { throw '--main requires the Bitzzdev personal rules.' }
 
+. (Join-Path $PSScriptRoot 'install-dev-agents.ps1')
+if (!$Selected.Count -or 'codex' -in $Selected) {
+    . (Join-Path $PSScriptRoot 'codex-developer-instructions.ps1')
+    $codexRules = if ($Main) { Get-DevAgentBody } else { $Rules }
+    Set-CodexDeveloperInstructions (Join-Path $Roots.codex 'config.toml') $codexRules
+}
+
 $PersonalPath = Join-Path $Config 'agent-skills/bitzzdev.md'
 if ($Personal) {
     Write-NativeFile $PersonalPath ([IO.File]::ReadAllBytes((Join-Path $Root 'rules/bitzzdev.md')))
@@ -260,8 +267,6 @@ if ($Personal) {
     Write-Text $PersonalPath ''
 }
 . (Join-Path $PSScriptRoot 'install-prompt-hooks.ps1')
-. (Join-Path $PSScriptRoot 'install-dev-agents.ps1')
-if ($Main) { $MainSection = "$BeginRules`n$((Get-DevAgentBody).TrimEnd())`n$EndRules" }
 $DestinationRoots = @($SkillRoots.shared)
 foreach ($row in $Targets) {
     $agent, $base, $relative, $skill = $row
@@ -270,8 +275,7 @@ foreach ($row in $Targets) {
     if ($agent -eq 'codex' -and [IO.File]::Exists((Join-Path $Roots.codex 'AGENTS.override.md'))) {
         $path = Join-Path $Roots.codex 'AGENTS.override.md'
     }
-    $managedSection = if ($agent -eq 'codex' -and $Main) { $MainSection } else { $Section }
-    Install-Rule $path $(if ($agent -eq 'kiro') { 'kiro' } else { '' }) $managedSection
+    Install-Rule $path $(if ($agent -eq 'kiro') { 'kiro' } else { '' })
     $DestinationRoots += $SkillRoots[$skill]
     if ($agent -eq 'cursor') { Write-Host "Cursor User Rules: paste $path into Cursor Settings > Rules > User Rules." }
     if ($agent -eq 'kilo') { Add-KiloRule $path }
