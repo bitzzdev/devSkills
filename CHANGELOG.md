@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Adapt Sequential Thinking replies for Codex prompt-submit hooks while preserving normal tool replies.
+
 - Keep repository config keys in template order while preserving installed local-only settings.
 
 - Install an exact copy of the repository's Codex config and back up any differing local file.

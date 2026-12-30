@@ -13,7 +13,7 @@
             "server": "sequential-thinking",
             "tool": "sequentialthinking",
             "input": {
-              "thought": "Identify the requested outcome, check the project instructions, and verify the result before completion.",
+              "thought": "[devSkills prompt hook] Identify the requested outcome, check the project instructions, and verify the result before completion.",
               "thoughtNumber": 1,
               "totalThoughts": 1,
               "nextThoughtNeeded": false

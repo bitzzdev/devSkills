@@ -23,5 +23,7 @@ jobs:
           sh -n shell/test_codex_install.sh
           node --check scripts/gitPostHook.mjs
           node --check scripts/mergeCodexConfig.mjs
+          node --check scripts/sequentialThinking.mjs
+          node --check shell/test_sequential_thinking.mjs
       - name: Test Codex installation and hooks
         run: sh shell/test_codex_install.sh

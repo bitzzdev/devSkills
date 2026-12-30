@@ -41,8 +41,8 @@ grep -Fxq 'local_big_integer = 9223372036854775807' "$CODEX_HOME/config.toml"
 grep -Fxq 'request_max_retries = 2' "$CODEX_HOME/config.toml"
 grep -Fxq 'base_url = "https://ai-gateway.kilo.ai/api/v1"' "$CODEX_HOME/config.toml"
 cmp "$tmp/original-config" "$CODEX_HOME"/config.toml.devskills-backup.*
-(cd "$project" && codex mcp get sequential-thinking --json) |
-    jq -e '.transport | .command == "npx" and .args == ["-y", "@modelcontextprotocol/server-sequential-thinking"]' >/dev/null
+(cd "$project" && codex mcp get sequential-thinking --json) > "$tmp/sequential-thinking.json"
+node "$root/shell/test_sequential_thinking.mjs" "$tmp/sequential-thinking.json"
 (cd "$project" && codex mcp get local-service --json) |
     jq -e '.transport | .command == "node" and .args == ["local-service.js"]' >/dev/null
 grep -Fxq 'Project rules' "$project/AGENTS.md"
@@ -50,6 +50,7 @@ test "$(find "$project" -type f -print)" = "$project/AGENTS.md"
 cmp "$root/rules/AGENTS.md" "$CODEX_HOME/AGENTS.md"
 cmp "$root/hooks/hooks.json" "$CODEX_HOME/hooks.json"
 cmp "$root/scripts/gitPostHook.mjs" "$CODEX_HOME/scripts/gitPostHook.mjs"
+cmp "$root/scripts/sequentialThinking.mjs" "$CODEX_HOME/scripts/sequentialThinking.mjs"
 grep -Fxq 'Existing global rules' "$CODEX_HOME"/AGENTS.md.devskills-backup.*
 sh "$root/install.sh" > "$tmp/reinstall"
 test ! -s "$tmp/reinstall"

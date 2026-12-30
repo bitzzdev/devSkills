@@ -28,6 +28,7 @@
 - [x] All branches (dev, pre-prod) synced on GitHub and GitLab without force-pushing.
 
 ## In progress
+- [ ] Verify that the real Sequential Thinking server returns valid prompt-hook output through the installed adapter.
 - [ ] Verify exact Codex config replacement, backups, and the installed section 13 in GitHub Actions.
 - [ ] Sync and promote the tested Codex-only source on GitHub and GitLab.
 

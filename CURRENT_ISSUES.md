@@ -6,6 +6,8 @@ tracking stays in force mid-session. It mirrors the issues summary carried in PR
 
 ## Open
 
+- Sequential Thinking returns MCP result JSON as a text block. Codex parses that block as a `UserPromptSubmit` result and rejects the tool-specific fields.
+
 - Section 13 requires dispatch-only promotion and same-SHA GitLab sync. This repository currently has only the installer validation workflow.
 - The GitHub integration cannot list Actions secrets (HTTP 403), so `GITLAB_TOKEN` availability is unverified. A maintainer can check **Settings > Secrets and variables > Actions**. If it is missing, create an expiring repository access token in GitLab under **Settings > Access tokens** with the `write_repository` scope and a role permitted to push to the target branches. Save the value in GitHub under **New repository secret** with the name `GITLAB_TOKEN`.
 

@@ -8,6 +8,7 @@ no options and installs files in `CODEX_HOME` or `~/.codex`.
 | `AGENTS.md` | `rules/AGENTS.md` |
 | `hooks.json` | `hooks/hooks.json` |
 | `scripts/gitPostHook.mjs` | `scripts/gitPostHook.mjs` |
+| `scripts/sequentialThinking.mjs` | `scripts/sequentialThinking.mjs` |
 | `config.toml` | `config/config.toml` |
 
 Changed files are backed up beside the destination with a
@@ -27,8 +28,9 @@ The prompt hook reads the installed rules from `CODEX_HOME` when set.
 
 Start a new Codex session and trust the installed hooks in `/hooks`.
 The prompt hook prints the global rules and calls Sequential Thinking with
-a fixed checklist. Codex starts the server from the configured `npx`
-command, which can download the package on first use. The Git hook uses Node.js to
+a fixed checklist. The adapter launches the server with `npx` and changes
+the hook call's text reply to Codex's continuation response. Ordinary calls
+keep the server response. The package can download on first use. The Git hook uses Node.js to
 recognize Git in the tool input and return a reminder. The CI smoke test
 checks fresh installation, upgrade ordering, preserved settings, backups,
 hook configuration, and command hooks

@@ -13,7 +13,8 @@ Both instruction keys stay at the top. A differing original is backed up.
 The template's Kilo, approval, and sandbox settings apply on reinstall.
 
 Restart Codex and review the new hooks in `/hooks`. The prompt hook injects
-`AGENTS.md` and calls the configured Sequential Thinking MCP tool. After a
+`AGENTS.md` and calls Sequential Thinking through an adapter that returns
+valid Codex hook output. After a
 shell command runs Git, the Git hook reminds Codex to reread the rules. Use
 Codex 0.180.0 or newer and Node.js 24 or newer on `PATH`.
 

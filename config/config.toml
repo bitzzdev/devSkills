@@ -18,6 +18,6 @@ env_key = "KILO_KEY"
 wire_api = "responses"
 
 [mcp_servers.sequential-thinking]
-command = "npx"
-args = ["-y", "@modelcontextprotocol/server-sequential-thinking"]
+command = "sh"
+args = ["-c", 'exec node "${CODEX_HOME:-$HOME/.codex}/scripts/sequentialThinking.mjs"']
 
