@@ -16,18 +16,24 @@ On Windows, use `install.cmd` with the same options. Repeat `--agent NAME`
 to select multiple clients. Omit it to install shared rules for all supported
 clients. Use `--dry-run` to preview writes.
 
-## Dynamic flags\
-\
-Every JSON file in `flags/` defines an installer flag `--<name>`. The flag's\
-`commands` array lists exact shell commands to run. Commands starting with\
-`sudo` run with elevated privileges (e.g. global npm installs). Special\
-keywords: `personal-skills` and `personal-hooks` set personal mode.\
-\
-The `--bitzzdev` flag requires `--agent codex` and installs MCP servers\
-globally, writes `rules/bitzzdev.md` as the personal rules file.\
-\
-## Standard Codex install
+## Dynamic flags
 
+Every JSON file in `flags/` defines an installer flag `--<name>`. The flag's
+`commands` array lists exact shell commands to run. Commands starting with
+`sudo` run with elevated privileges (e.g. global npm installs). Special
+keywords: `personal-skills` and `personal-hooks` set personal mode.
+
+The `--bitzzdev` flag requires `--agent codex` and installs MCP servers
+globally, writes `rules/bitzzdev.md` as the personal rules file.
+
+## MCP server configuration
+
+MCP servers are configured in `$codex/config.toml` under `[mcp_servers.*]`
+with `command` pointing to the installed binary (e.g.
+`mcp-server-filesystem`, `mcp-server-sequential-thinking`). The installer
+finds the binary location automatically; command names may vary by device.
+
+## Standard Codex install
 
 A standard Codex install adds the shared [AGENTS.md](rules/AGENTS.md) to
 `developer_instructions` in `$CODEX_HOME/config.toml` and installs a
@@ -66,25 +72,3 @@ coverage.
 The installer writes user-level configuration. The [skill catalog](skills)
 is available in the checkout. Codex Cloud custom instructions are managed in
 Settings > Personalization > Custom instructions > Codex.
-
-## Commands in flags
-
-Flag JSON files list exact shell commands in the `commands` array. The installer
-runs each entry as-is. Commands starting with `sudo` are run with elevated
-privileges (e.g. global npm installs). Special keywords: `personal-skills` and
-`personal-hooks` set personal mode.
-
-Example:
-```json
-{
-  "name": "bitzzdev",
-  "commands": ["sudo npm install -g @modelcontextprotocol/server-filesystem @modelcontextprotocol/server-sequential-thinking", "personal-skills", "personal-hooks"],
-  "personal_skills": ["rules/bitzzdev.md"],
-  "config": [
-    {
-      "file": "$codex/config.toml",
-      "content": "[mcpServers.filesystem]\ncommand = \"@modelcontextprotocol/server-filesystem\"\nargs = [\"/home/dev\"]\npermissions = { yolo = true }\n\n[mcpServers.sequentialthinking]\ncommand = \"@modelcontextprotocol/server-sequential-thinking\"\nargs = []\npermissions = { yolo = true }\n"
-    }
-  ]
-}
-```

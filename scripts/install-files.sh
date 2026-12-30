@@ -84,6 +84,7 @@ for flag in $extra_flags; do
     done < "$tmp/flag-commands"
 
     # Write config content to specified files (e.g. MCP servers to config.toml)
+    # Idempotent: remove existing sections matching headers in new content, then append.
     command -v jq >/dev/null 2>&1 && jq -c '.config[]?' "$flag_file" > "$tmp/flag-config" 2>/dev/null || printf '' > "$tmp/flag-config"
     while IFS= read -r cfg_entry; do
         [ -z "$cfg_entry" ] && continue
@@ -97,6 +98,24 @@ for flag in $extra_flags; do
         fi
         directory=$(dirname -- "$cfg_file")
         mkdir -p "$directory"
+        # Remove existing sections from cfg_file that would be overwritten by new content
+        if [ -f "$cfg_file" ]; then
+            headers=$(printf '%s' "$cfg_content" | grep -o '^\[[^]]*\]' | sort -u)
+            for header in $headers; do
+                section_name=$(printf '%s' "$header" | sed 's/^\[//;s/\].*$//;s/\..*$//')
+                tmp_sec=$(mktemp)
+                awk -v sn="$section_name" '
+                    BEGIN { skip=0 }
+                    /^\[/ {
+                        h=$0; sub(/^\[/, "", h); sub(/\].*$/, "", h)
+                        top=h; sub(/\..*$/, "", top)
+                        if (top == sn) { skip=1; next }
+                        skip=0
+                    }
+                    !skip { print }
+                ' "$cfg_file" > "$tmp_sec" && mv "$tmp_sec" "$cfg_file"
+            done
+        fi
         printf '%s' "$cfg_content" >> "$cfg_file"
         printf 'write-config: %s\n' "$cfg_file"
     done < "$tmp/flag-config"

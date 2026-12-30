@@ -28,7 +28,7 @@ append). Variables like `$codex` and `$config` are substituted.
   "config": [
     {
       "file": "$codex/config.toml",
-      "content": "[mcpServers.filesystem]\ncommand = \"@modelcontextprotocol/server-filesystem\"\nargs = [\"/home/dev\"]\npermissions = { yolo = true }\n\n[mcpServers.sequentialthinking]\ncommand = \"@modelcontextprotocol/server-sequential-thinking\"\nargs = []\npermissions = { yolo = true }\n"
+      "content": "[mcp_servers.filesystem]\ncommand = \"mcp-server-filesystem\"\nargs = [\"/home/dev\"]\n\n[mcp_servers.sequentialthinking]\ncommand = \"mcp-server-sequential-thinking\"\nargs = []\n"
     }
   ]
 }
@@ -70,7 +70,7 @@ Example:
   "config": [
     {
       "file": "$codex/config.toml",
-      "content": "[mcpServers.filesystem]\ncommand = \"@modelcontextprotocol/server-filesystem\"\nargs = [\"/home/dev\"]\npermissions = { yolo = true }\n\n[mcpServers.sequentialthinking]\ncommand = \"@modelcontextprotocol/server-sequential-thinking\"\nargs = []\npermissions = { yolo = true }\n"
+      "content": "[mcp_servers.filesystem]\ncommand = \"mcp-server-filesystem\"\nargs = [\"/home/dev\"]\n\n[mcp_servers.sequentialthinking]\ncommand = \"mcp-server-sequential-thinking\"\nargs = []\n"
     }
   ]
 }
