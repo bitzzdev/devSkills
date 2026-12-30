@@ -17,11 +17,11 @@
 - [x] Added documentation-always-current rule to `rules/AGENTS.md` and `rules/bitzzdev.md`
 - [x] Added MCP servers (filesystem, sequentialthinking) with yolo access to Codex hooks.json when `--personal` (`scripts/install-prompt-hooks.sh`)
 - [x] Added MCP servers for writing and thinking rule to `rules/AGENTS.md` and `rules/bitzzdev.md`
-- [x] All branches (dev, pre-prod) synced on GitHub and GitLab without force-pushing
+- [x] All branches (dev, pre-prod) synced on GitHub and GitLab without force-pushing (`3722fe8` -> pre-prod `4272367`)
 
 ## In progress
 - [ ] None
 
 ## Future plans
-- [ ] Promote to prod only with explicit human verification of the exact `pre-prod` revision (`b1baf75`)
+- [ ] Promote to prod only with explicit human verification of the exact `pre-prod` revision (`4272367`)
 - [ ] Keep PROGRESS.md, CURRENT_ISSUES.md, CHANGELOG.md, README.md, docs/ current with every code change
