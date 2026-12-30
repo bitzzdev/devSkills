@@ -58,6 +58,13 @@ if not errorlevel 1 (
     type "%RUNNER_TEMP%\devskills-reinstall.log"
     exit /b 1
 )
+call "%~dp0..\install.cmd" --agent codex --main > "%RUNNER_TEMP%\devskills-main.log" || exit /b 1
+if exist "%USERPROFILE%\.codex\agents\dev.toml" exit /b 1
+call :assert_text "%USERPROFILE%\.codex\AGENTS.md" "Local Codex rules" || exit /b 1
+call :assert_text "%USERPROFILE%\.codex\AGENTS.md" "## Maximum CI/CD testing" || exit /b 1
+call "%~dp0..\install.cmd" --agent codex > "%RUNNER_TEMP%\devskills-subagent.log" || exit /b 1
+if not exist "%USERPROFILE%\.codex\agents\dev.toml" exit /b 1
+findstr /l /c:"Maximum CI/CD testing" "%USERPROFILE%\.codex\AGENTS.md" >nul && exit /b 1
 exit /b 0
 
 :assert_text
