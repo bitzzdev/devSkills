@@ -10,8 +10,10 @@
 - Reload global rules on every prompt and require current official stack documentation and full applicable headless CI.
 - Inject the Bitzzdev personal policy for matching active CLI accounts and move maximum CI testing and CI-only project dependency installation, builds, and tests into that policy.
 - Apply architecture decisions, stack research, documentation updates, and production readiness through the global rules.
-- Add documentation and change-tracking rules to `rules/AGENTS.md` and `rules/bitzzdev.md`: keep `.progress.md`, `CURRENT_ISSUES.md`, `CHANGELOG.md`, `docs/`, and `README.md` current with every code change, record issues before committing, and check for new rules on every prompt.
+- Add documentation and change-tracking rules to `rules/AGENTS.md` and `rules/bitzzdev.md`: keep `PROGRESS.md`, `CURRENT_ISSUES.md`, `CHANGELOG.md`, `docs/`, and `README.md` current with every code change, record issues before committing, and check for new rules on every prompt.
 - Check authenticated project providers, pipelines, and deployment health, then fix failures until required checks pass.
+- Removed `cstate/` directory and renamed `.progress.md` to `PROGRESS.md`, which tracks done, in-progress, and future work as a todo list.
+- Added a bitzzdev rule to monitor dev CI for every revision and promote to `pre-prod` when green; production only with explicit human verification.
 - Apply context-rich commits, progress and issue tracking, and general code quality through the global rules.
 - Make human writing, critical thinking, and full headless CI part of the installed rules.
 - Restore specialized workflows and reference guides from the earlier skill catalog.

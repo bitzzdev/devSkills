@@ -4,6 +4,7 @@ Check the owner or top-level group of the target repository. This workflow appli
 
 - Confirm the corresponding repositories on both hosts. Use authenticated `gh` and `glab` with verified write access. Push to each verified counterpart that exists and preserve its history.
 - Always push authorized changes to `dev` first. Verify the source trees match across the corresponding remotes.
+- Monitor dev CI for every revision pushed to `dev`. When CI is green for the exact SHA, promote that source to `pre-prod` on all remotes. Production is promoted only with explicit human verification of the exact `pre-prod` revision.
 - Watch the required `dev` CI for the exact revision. After it passes, promote that same source to `pre-prod` on the corresponding remotes. Fix failed CI on `dev` and verify the new revision before promotion.
 - Before any push to `prod`, obtain explicit human verification and approval for the exact `pre-prod` revision. Preserve existing branches and avoid force-pushing.
 
@@ -13,7 +14,7 @@ For all projects under this personal policy, install dependencies, build, and te
 
 ## Documentation and change tracking
 
-- Keep `.progress.md` or `PROGRESS.md`, `CURRENT_ISSUES.md`, `CHANGELOG.md`, `docs/`, and `README.md` current with every code change.
+- Keep `PROGRESS.md`, `CURRENT_ISSUES.md`, `CHANGELOG.md`, `docs/`, and `README.md` current with every code change.
 - Record every confirmed bug, regression, build failure, CI failure, or pending decision in `CURRENT_ISSUES.md` before committing the work that addresses it.
 - Move an item to Resolved once the fix is committed and verified.
 - On every new prompt, check whether any rules were added or changed and apply them before editing.
