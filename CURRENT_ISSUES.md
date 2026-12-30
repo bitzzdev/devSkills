@@ -6,7 +6,7 @@ tracking stays in force mid-session. It mirrors the issues summary carried in `.
 
 ## Open
 
-None tracked yet.
+- The POSIX Codex installer fails with jq 1.6 because the hook filter uses the reserved word `label` as a parameter. Rename the parameter and verify personal-mode installation in CI with jq 1.6.
 
 ## Resolved
 

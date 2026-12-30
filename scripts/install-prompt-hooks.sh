@@ -35,12 +35,12 @@ install_prompt_hook() (
     fi
     if ! jq -e --arg helper "$helper" --arg rules "$rules" --arg agent "$agent" \
         --arg guard "$guard" --arg personal_rules "$personal_path" --argjson personal "$personal" '
-        def replace($event; $label; $groups):
+        def replace($event; $hook_name; $groups):
             if (.hooks[$event] // [] | type) != "array" then error("invalid " + $event)
             else .hooks[$event] |= (
                 (. // []) | map(
-                    if (.hooks | type) == "array" and any(.hooks[]; .statusMessage == $label) then
-                        .hooks |= map(select(.statusMessage != $label)) | select(.hooks != [])
+                    if (.hooks | type) == "array" and any(.hooks[]; .statusMessage == $hook_name) then
+                        .hooks |= map(select(.statusMessage != $hook_name)) | select(.hooks != [])
                     else . end
                 ) + $groups
             ) end;
@@ -60,7 +60,7 @@ install_prompt_hook() (
                 if .hooks.PreToolUse == [] then del(.hooks.PreToolUse) else . end
             else . end
         end' "$source" > "$tmp/generated"; then
-        die "Invalid hook configuration: $destination"
+        die "Could not generate hooks for $destination with $(jq --version). See the jq error above."
     fi
     if [ -f "$destination" ] && [ "$(jq -cS . "$destination")" = "$(jq -cS . "$tmp/generated")" ]; then return; fi
     write_file "$destination" "$tmp/generated"

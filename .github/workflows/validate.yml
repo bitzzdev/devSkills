@@ -16,6 +16,14 @@ jobs:
         run: sh scripts/validate.sh
       - name: Test POSIX installation
         run: sh shell/test_native_install.sh
+      - name: Test POSIX installation with jq 1.6
+        run: |
+          jq_dir=$(mktemp -d)
+          curl -fsSL --retry 3 https://github.com/jqlang/jq/releases/download/jq-1.6/jq-linux64 -o "$jq_dir/jq"
+          printf '%s  %s\n' af986793a515d500ab2d35f8d2aecd656e764504b789b66d7e1a0b727a124c44 "$jq_dir/jq" | sha256sum --check
+          chmod +x "$jq_dir/jq"
+          PATH="$jq_dir:$PATH" jq --version
+          PATH="$jq_dir:$PATH" sh shell/test_native_install.sh
       - name: Test organization push scope
         run: bash shell/test_organization_push.sh
   windows:
