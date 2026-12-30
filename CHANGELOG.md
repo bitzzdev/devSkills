@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Install an exact copy of the repository's Codex config and back up any differing local file.
+- Add section 13 to the installed agent rules for manual promotion and exact-SHA GitLab sync.
+
 - Apply repository TOML settings to existing Codex configurations while preserving local-only keys.
 - Register Sequential Thinking and call it on prompt submission.
 

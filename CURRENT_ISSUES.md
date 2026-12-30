@@ -6,7 +6,9 @@ tracking stays in force mid-session. It mirrors the issues summary carried in PR
 
 ## Open
 
-None tracked.
+- After the instruction keys were added, the previous installer failed at App Server `config/read` in [CI](https://github.com/bitzzdev/devSkills/actions/runs/52798957395). Exact replacement removes that App Server call.
+- Section 13 requires dispatch-only promotion and same-SHA GitLab sync. This repository currently has only the installer validation workflow.
+- The GitHub integration cannot list Actions secrets (HTTP 403), so `GITLAB_TOKEN` availability is unverified. A maintainer can check **Settings > Secrets and variables > Actions**. If it is missing, create an expiring repository access token in GitLab under **Settings > Access tokens** with the `write_repository` scope and a role permitted to push to the target branches. Save the value in GitHub under **New repository secret** with the name `GITLAB_TOKEN`.
 
 ## Resolved
 - Existing Codex configurations now receive template key updates. [CI](https://github.com/bitzzdev/devSkills/actions/runs/52796338472) verified preservation of local-only settings.

@@ -1,5 +1,6 @@
-additional_developer_instructions="always read ~/.codex/AGENTS.md whenever user asks for something, follow ~/.codex/AGENTS.md letter by letter"
+additional_developer_instructions = "always read ~/.codex/AGENTS.md whenever user asks for something, follow ~/.codex/AGENTS.md letter by letter"
 model_instructions_file = "~/.codex/AGENTS.md"
+
 approval_policy = "never"
 sandbox_mode = "danger-full-access"
 

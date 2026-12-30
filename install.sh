@@ -30,29 +30,7 @@ install_file() (
     printf 'Installed %s\n' "$destination"
 )
 
-install_config() (
-    template="$repo_dir/config/config.toml"
-    destination="$codex_dir/config.toml"
-    if [ ! -f "$destination" ] || [ -L "$destination" ]; then
-        install_file "$template" "$destination"
-        exit
-    fi
-    if cmp -s "$template" "$destination"; then exit 0; fi
-    work=$(mktemp -d)
-    trap 'rm -rf -- "$work"' 0
-    mkdir "$work/template" "$work/local"
-    cp "$template" "$work/template/config.toml"
-    cp "$destination" "$work/original.toml"
-    cp "$work/original.toml" "$work/local/config.toml"
-    node "$repo_dir/scripts/mergeCodexConfig.mjs" "$work"
-    if ! cmp -s "$work/original.toml" "$destination"; then
-        printf 'Config changed during installation. Rerun the installer: %s\n' "$destination" >&2
-        exit 1
-    fi
-    install_file "$work/local/config.toml" "$destination"
-)
-
-install_config
+install_file "$repo_dir/config/config.toml" "$codex_dir/config.toml"
 install_file "$repo_dir/rules/AGENTS.md" "$codex_dir/AGENTS.md"
 install_file "$repo_dir/scripts/gitPostHook.mjs" "$codex_dir/scripts/gitPostHook.mjs"
 install_file "$repo_dir/hooks/hooks.json" "$codex_dir/hooks.json"

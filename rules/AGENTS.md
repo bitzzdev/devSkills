@@ -101,3 +101,21 @@ The following limits apply:
 - Legal documents are marked as drafts until they have been reviewed and approved by a human.
 - Missing facts, such as a contact address, a legal entity or a jurisdiction, are marked as `TODO` and recorded in `CURRENT_ISSUES.md`.
 - A project is not described as production ready while any required item is open.
+
+## 13. Promotion and GitLab sync workflows
+
+Every repository covered by section 1 must have GitHub Actions workflows for promotion to pre-prod and prod and for syncing to GitLab. They are to be created if they are missing.
+
+- Promotion is started only by workflow_dispatch. A push, merge or schedule must never start it.
+- The exact commit SHA is taken as a required input.
+- Promotion to pre-prod is refused unless the SHA is on dev and its CI is green. It may be triggered by an agent.
+- Promotion to prod is refused unless the SHA is the one on pre-prod and its CI is green. It is triggered by a human, or by an agent only after the approval in section 5.
+- A prod environment with required reviewers is used where the GitHub plan supports it.
+- Branches are moved only by fast-forward or merge. --force and --mirror are not used.
+- After each promotion, the same branch and SHA are synced to GitLab in the same workflow run. Pushes made with GITHUB_TOKEN cannot be relied on to start another workflow.
+- dev is also synced to GitLab after each push.
+- GitLab is accessed with the GITLAB_TOKEN secret. It is given only the permissions that are needed (write_repository), and it is never printed, committed or written into a stored remote URL.
+- The run is failed if the secret is missing, a push is rejected or the SHAs do not match afterwards.
+- Concurrent promotion runs for the same branch are prevented.
+
+The GITLAB_TOKEN secret is added by a human. If it is missing, this is recorded in CURRENT_ISSUES.md with the exact steps.
