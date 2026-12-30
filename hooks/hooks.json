@@ -1,0 +1,28 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cat ~/.codex/AGENTS.md",
+            "statusMessage": "AGENTS.md injected on user prompt.",
+            "additionalContext": "FOLLOW THESE RULES LETTER BY LETTER"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ~/.codex/devScripts/gitPostHook.mjs",
+            "statusMessage": "AGENTS.md sent on user prompt."
+          }
+        ]
+      }
+    ]
+  }
+}
