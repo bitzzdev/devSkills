@@ -67,11 +67,16 @@ separately under Settings > Personalization > Custom instructions > Codex.
 
 ## Rules and skills
 
-[Shared rules](rules/AGENTS.md) cover repository work, debugging, CI and
-releases. [Bitzzdev rules](rules/bitzzdev.md) cover branch promotion for the
+[Shared rules](rules/AGENTS.md) cover critical thinking, human writing,
+debugging, and full headless CI. [Bitzzdev rules](rules/bitzzdev.md) cover branch promotion for the
 `bitzzdev` and `xehhq` organizations.
-Specialized workflows live in [skills](skills), including [Google SEO](skills/seo/SKILL.md),
-Android, shaderpacks, incident response, and skill authoring.
+
+[On-demand skills](skills) include [Minecraft Fabric](skills/minecraft-fabric-mod/SKILL.md),
+[Google SEO](skills/seo/SKILL.md), [system design](skills/system-design/SKILL.md),
+[testing strategy](skills/testing-strategy/SKILL.md), and [code review](skills/code-review/SKILL.md).
+The restored catalog draws from the 49 top-level skill documents in
+`d4f25a8`, with independent-ideas guidance from `3034a0b` and critical-thinking
+guidance from `a7ed820`.
 
 Install from a repository checkout. GitHub CI validates the Markdown and tests
 both native installers before changes are promoted to `pre-prod`.
