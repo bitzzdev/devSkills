@@ -9,12 +9,13 @@ tracking stays in force mid-session. It mirrors the issues summary carried in PR
 - Sync GitLab `dev` with GitHub `dev` (lineages diverged after `cfddfd8` was pushed to GitHub only).
 
 ## Resolved
-- Added bitzzdev rule: fix branch diversions across remotes without force-pushing (fetch, integrate locally, verify source trees match, then push a forward-moving revision; never rewrite shared history).
-- Clarified bitzzdev rules: progress is tracked as issues in `PROGRESS.md` with `CURRENT_ISSUES.md`; `CHANGELOG.md`, `README.md`, and `docs/` are always updated with every code change.
 
 - `jq: error: syntax error, unexpected label` in `scripts/install-prompt-hooks.sh` because `label` is a jq reserved keyword. Renamed the parameter to `$hook_name` and verified personal-mode installation with jq 1.6. Fixed in `b8d5e06`.
 - Added documentation and change-tracking rules to `rules/AGENTS.md` and `rules/bitzzdev.md`: keep `PROGRESS.md`, `CURRENT_ISSUES.md`, `CHANGELOG.md`, `docs/`, and `README.md` current with every code change, record issues before committing, and check for new rules on every prompt. The installer already copies rule file content dynamically into dev instructions; no installer change was needed. Fixed in `cfddfd8`.
 - Removed `cstate/` directory and renamed `.progress.md` to `PROGRESS.md` as a todo list of done, in-progress, and future work.
+- Clarified bitzzdev rules: progress is tracked as issues in `PROGRESS.md` with `CURRENT_ISSUES.md`; `CHANGELOG.md`, `README.md`, and `docs/` are always updated with every code change.
+- Added bitzzdev rule to fix branch diversions across remotes without force-pushing: fetch, integrate locally, verify source trees match, then push only a forward-moving revision. Never rewrite shared history.
+- Created universal devskills CLI (`scripts/devskills`): self-installs to `~/.local/bin/devskills`, persists last-used flags in `~/.config/devskills/last-flags`, auto-refreshes from GitHub on every run, runs installer with saved/default flags, no push or promote. Shell rc integration runs it on every terminal session.
 
 ## Rules
 

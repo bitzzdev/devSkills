@@ -1,0 +1,156 @@
+#!/bin/sh
+# scripts/devskills - Universal devskills CLI
+#
+# Installs itself to ~/.local/bin/devskills (--install), persists last-used
+# flags in ~/.config/devskills/last-flags, pulls the devSkills checkout from
+# GitHub, and runs the installer with the persisted/default flags.
+#
+# Added to shell rc files so every terminal session refreshes rules from
+# GitHub using the last-run flags -- no manual script run required.
+#
+set -eu
+
+STATE_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/devskills"
+STATE_FILE="$STATE_DIR/last-flags"
+REPO_STATE="$STATE_DIR/repo"
+INSTALL_TARGET="${HOME}/.local/bin/devskills"
+
+usage() {
+    cat <<EOF
+Usage: devskills [--install] [--repo DIR] [--agent NAME] [--personal]
+       devskills [--dry-run] [--help]
+
+Options:
+  --install        Install this script to ~/.local/bin/devskills and add shell rc integration
+  --repo DIR       Path to devSkills checkout (saved for future runs)
+  --agent NAME     Agent to install rules for (codex, claude, etc.)
+  --personal       Enable Codex personal mode (requires --agent codex)
+  --dry-run        Preview changes without writing
+  --help           Show this help
+
+Flags are persisted; running without flags reuses the last-used flags.
+Every terminal session auto-runs: devskills --agent codex --personal
+EOF
+    exit 0
+}
+
+die() { printf '%s\n' "$*" >&2; exit 1; }
+
+load_flags() {
+    [ -f "$STATE_FILE" ] && cat "$STATE_FILE"
+}
+
+save_flags() {
+    mkdir -p "$STATE_DIR"
+    printf '%s\n' "$1" > "$STATE_FILE"
+}
+
+load_repo() {
+    [ -f "$REPO_STATE" ] && cat "$REPO_STATE"
+}
+
+save_repo() {
+    mkdir -p "$STATE_DIR"
+    printf '%s\n' "$1" > "$REPO_STATE"
+}
+
+resolve_repo() {
+    if [ -n "${DEVSKILLS_REPO:-}" ]; then
+        printf '%s' "$DEVSKILLS_REPO"
+        return
+    fi
+    if [ -n "${1:-}" ]; then
+        printf '%s' "$1"
+        return
+    fi
+    saved=$(load_repo)
+    if [ -n "$saved" ] && [ -d "$saved/.git" ]; then
+        printf '%s' "$saved"
+        return
+    fi
+    if [ -d ".git" ]; then
+        printf '%s' "$(pwd)"
+        return
+    fi
+    die "Cannot locate devSkills checkout. Use --repo DIR or run from the checkout."
+}
+
+do_install() {
+    target="$INSTALL_TARGET"
+    mkdir -p "$(dirname "$target")"
+    cp "$0" "$target"
+    chmod +x "$target"
+    save_repo "$(resolve_repo "${DEVSKILLS_REPO:-$(pwd)}")"
+    rc_added=0
+    for rc in "$HOME/.bashrc" "$HOME/.zshrc" "$HOME/.profile"; do
+        if [ -f "$rc" ] && ! grep -q 'devskills --agent codex --personal' "$rc"; then
+            printf '\n# devskills: refresh rules on every terminal session\nif command -v devskills >/dev/null 2>&1; then devskills --agent codex --personal >/dev/null 2>&1 || true; fi\n' >> "$rc"
+            rc_added=1
+        fi
+    done
+    if [ "$rc_added" -eq 1 ]; then
+        printf 'Installed to %s and added auto-run to shell rc files.\n' "$target"
+    else
+        printf 'Installed to %s (shell rc already configured).\n' "$target"
+    fi
+    printf 'Run: devskills --agent codex --personal\n'
+}
+
+update_repo() {
+    repo="$1"
+    cd "$repo"
+    if git remote get-url origin >/dev/null 2>&1; then
+        git pull --ff-only origin dev 2>/dev/null || true
+    fi
+}
+
+run_install() {
+    repo="$1"; shift
+    cd "$repo"
+    ./install.sh "$@"
+}
+
+install=0
+args=""
+repo_arg=""
+
+while [ $# -gt 0 ]; do
+    case $1 in
+        --install) install=1 ;;
+        --repo) repo_arg="$2"; shift ;;
+        --agent) args="$args --agent $2"; shift ;;
+        --personal) args="$args --personal" ;;
+        --no-personal) args="$args --no-personal" ;;
+        --dry-run) args="$args --dry-run" ;;
+        --help|-h) usage ;;
+        *) die "Unknown option: $1" ;;
+    esac
+    shift
+done
+
+saved=$(load_flags)
+if [ -z "$args" ] && [ -n "$saved" ]; then
+    args="$saved"
+fi
+if [ -n "$args" ]; then
+    save_flags "$args"
+fi
+
+if [ -n "$repo_arg" ]; then
+    save_repo "$repo_arg"
+fi
+
+repo=$(resolve_repo "$repo_arg")
+
+if [ "$install" -eq 1 ]; then
+    do_install
+    exit 0
+fi
+
+update_repo "$repo"
+if [ -n "$args" ]; then
+    run_install "$repo" $args
+else
+    printf 'No flags given and none saved. Run: devskills --agent codex --personal\n'
+    exit 0
+fi

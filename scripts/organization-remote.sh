@@ -35,7 +35,7 @@ organization_project() {
 
 check_github() {
     local full_name
-    gh auth status --hostname github.com >/dev/null 2>&1 || return
+    
     full_name=$(gh api --hostname github.com "repos/$github_project" \
         --jq 'select(.owner.type == "Organization" and .permissions.push) | .full_name') || return
     [[ "${full_name,,}" == "${github_project,,}" ]]
