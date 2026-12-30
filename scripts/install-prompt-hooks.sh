@@ -2,6 +2,8 @@
 install_prompt_hook() (
     agent=$1 rules=$2
     files=$root/scripts/prompt-hooks
+    helper=$config/agent-skills/devskills-prompt-rules.sh
+    write_file "$helper" "$files/devskills-prompt-rules.sh"
     if [ "$agent" = opencode ]; then
         write_file "$config/opencode/plugins/devskills-prompt-rules.js" "$files/devskills-prompt-rules.js"
         return
@@ -10,15 +12,13 @@ install_prompt_hook() (
         printf 'Install jq and rerun the installer to configure the %s prompt hook.\n' "$agent" >&2
         return
     fi
-    helper=$config/agent-skills/devskills-prompt-rules.sh
-    write_file "$helper" "$files/devskills-prompt-rules.sh"
     case $agent in
         codex) destination=$codex/hooks.json;;
         claude) destination=$claude/settings.json;;
         copilot)
             jq -n --arg helper "$helper" --arg rules "$rules" '
                 {version:1,hooks:{userPromptTransformed:[{type:"command",exec:"sh",
-                args:[$helper,"copilot",$rules],timeoutSec:5}]}}' > "$tmp/generated"
+                args:[$helper,"copilot",$rules],timeoutSec:12}]}}' > "$tmp/generated"
             write_file "$copilot/hooks/devskills-prompt-rules.json" "$tmp/generated"
             return;;
     esac
@@ -38,7 +38,7 @@ install_prompt_hook() (
                     else . end
                 ) +
                 [{hooks:[{type:"command",command:(["sh",$helper,"plain",$rules] | @sh),
-                    timeout:5,statusMessage:"DevSkills prompt rules"}]}])
+                    timeout:12,statusMessage:"DevSkills prompt rules"}]}])
         end' "$source" > "$tmp/generated"; then
         printf 'Skipped %s prompt hook. Check the JSON in %s.\n' "$agent" "$destination" >&2
         return

@@ -58,9 +58,16 @@ write_file() (
 {
     printf '%s\n' "$begin"
     cat "$root/rules/AGENTS.md"
-    if [ "$personal" -eq 1 ]; then printf '\n'; cat "$root/rules/bitzzdev.md"; fi
     printf '%s\n' "$end"
 } > "$tmp/section"
+
+personal_path=$config/agent-skills/bitzzdev.md
+if [ "$personal" -eq 1 ]; then
+    write_file "$personal_path" "$root/rules/bitzzdev.md"
+elif [ -e "$personal_path" ]; then
+    : > "$tmp/no-personal"
+    write_file "$personal_path" "$tmp/no-personal"
+fi
 
 install_rule() (
     path=$1 format=${2:-}

@@ -33,8 +33,7 @@
 
 - Review staged, unstaged, and untracked changes and the outgoing commit range for secrets. Use approved scanners and secret stores. Keep credentials out of source, logs, and commit messages.
 - At task start, inspect remotes and CI and deployment config. For each configured provider verify authentication, project, branch, and team or environment. Use `gh auth status`, `glab auth status`, `vercel whoami`, or the provider's equivalent. Confirm write access before authorized changes.
-- Check signed-in usernames with `gh api --hostname github.com user --jq .login` and `glab api --hostname gitlab.com user | jq -r .username` where available. If either is `bitzzdev`, `bitzzzdev`, or `devlovescs`, read the Bitzzdev repository rules below or in `rules/bitzzdev.md` before choosing remotes or branches.
-- Run the full applicable headless CI suite across supported targets. Include builds, lint, types, unit, integration, regression, and end-to-end checks. Exercise public entry points, invalid input, recovery, and upgrades. Use isolated fixtures and headless browsers or emulators for UI coverage. Smoke-test built artifacts.
+- Follow the project's build, dependency, and test workflow. Use its configured checks for changed behavior.
 - Check current required pipelines and deployments for the target revision. Use `gh run list`/`gh run watch`, `glab ci list`/`glab ci status`, `vercel ls`/`vercel inspect`, or provider equivalents. Check individual jobs, logs, and deploy health. Fix root causes on the development branch and watch each new SHA until required checks pass or an external blocker is documented. Apply the same check before handoff or promotion.
 
 ## Production readiness

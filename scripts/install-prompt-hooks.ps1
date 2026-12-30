@@ -1,14 +1,14 @@
 function Install-PromptHook([string]$Agent, [string]$RulePath) {
     $files = Join-Path $PSScriptRoot 'prompt-hooks'
+    $helper = Join-Path $Config 'agent-skills/devskills-prompt-rules.ps1'
+    Write-NativeFile $helper ([IO.File]::ReadAllBytes((Join-Path $files 'devskills-prompt-rules.ps1')))
     if ($Agent -eq 'opencode') {
         Write-NativeFile (Join-Path $Config 'opencode/plugins/devskills-prompt-rules.js') `
             ([IO.File]::ReadAllBytes((Join-Path $files 'devskills-prompt-rules.js')))
         return
     }
-    $helper = Join-Path $Config 'agent-skills/devskills-prompt-rules.ps1'
-    Write-NativeFile $helper ([IO.File]::ReadAllBytes((Join-Path $files 'devskills-prompt-rules.ps1')))
     if ($Agent -eq 'copilot') {
-        $step = @{ type = 'command'; exec = 'powershell.exe'; timeoutSec = 5
+        $step = @{ type = 'command'; exec = 'powershell.exe'; timeoutSec = 12
             args = @('-NoLogo', '-NoProfile', '-File', $helper, 'copilot', $RulePath) }
         $configFile = @{ version = 1; hooks = @{ userPromptTransformed = @($step) } }
         Write-Text (Join-Path $Roots.copilot 'hooks/devskills-prompt-rules.json') `
@@ -42,7 +42,7 @@ function Install-PromptHook([string]$Agent, [string]$RulePath) {
     $invocation = "& '" + $helper.Replace("'", "''") + "' plain '" + $RulePath.Replace("'", "''") + "'"
     $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($invocation))
     $step = @{ type = 'command'; command = "powershell.exe -NoLogo -NoProfile -EncodedCommand $encoded"
-        timeout = 5; statusMessage = 'DevSkills prompt rules' }
+        timeout = 12; statusMessage = 'DevSkills prompt rules' }
     if ($Agent -eq 'claude') { $step.shell = 'powershell' }
     $groups += [pscustomobject]@{ hooks = @($step) }
     $settings.hooks | Add-Member -Force -NotePropertyName UserPromptSubmit -NotePropertyValue $groups

@@ -16,7 +16,7 @@ Both installers write to your global agent configuration and skill directories.
 Project files from earlier installs stay on disk.
 
 - Repeat `--agent NAME` to select individual agents.
-- The Bitzzdev rules apply within its organization. Use --no-personal to omit them.
+- Use `--no-personal` to disable Bitzzdev rule injection.
 - Use `--dry-run` to preview changes.
 
 On Windows, run `install.cmd` from Command Prompt. The same `--agent`,
@@ -32,7 +32,10 @@ is retired only when it matches the known repository copy.
 The installer enables prompt hooks for Codex CLI, Claude Code, GitHub Copilot
 CLI, and OpenCode. Each hook reads the nearest project `AGENTS.md` and places
 `FOLLOW THESE RULES` above it. If no project file exists, it uses the agent's
-installed global rules. Hook output is refreshed on every prompt.
+installed global rules. On each prompt, the hook runs `gh auth status` and
+`glab auth status` for GitHub.com and GitLab.com. It reports the active usernames
+and adds the separate Bitzzdev rules when either is `bitzzdev`, `bitzzzdev`, or
+`devlovescs`. The hook keeps raw authentication output out of the prompt.
 
 On Linux and macOS, Codex, Claude Code, and Copilot hook installation requires
 `jq`. Windows uses the built-in Windows PowerShell. OpenCode uses a native
@@ -69,7 +72,9 @@ separately under Settings > Personalization > Custom instructions > Codex.
 
 [Shared rules](rules/AGENTS.md) cover architecture, stack research, context-rich commits,
 documentation updates, production readiness, and authenticated CI and deployment checks. [Bitzzdev rules](rules/bitzzdev.md) cover branch promotion for the
-`bitzzdev` and `xehhq` organizations.
+`bitzzdev` and `xehhq` organizations. The personal policy also requires full
+headless testing in CI and reserves project dependency installs, builds, and
+tests for CI runners.
 
 [On-demand skills](skills) include [Minecraft Fabric](skills/minecraft-fabric-mod/SKILL.md),
 [Google SEO](skills/seo/SKILL.md), [system design](skills/system-design/SKILL.md),

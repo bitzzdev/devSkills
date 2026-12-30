@@ -1,35 +1,33 @@
-import { readFile } from "node:fs/promises";
-import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 
-async function readRules(directory, worktree) {
-  let current = resolve(directory);
-  const root = resolve(worktree || directory);
-  while (true) {
-    try {
-      return await readFile(join(current, "AGENTS.md"), "utf8");
-    } catch (error) {
-      if (!["ENOENT", "ENOTDIR", "EACCES", "EISDIR"].includes(error.code)) throw error;
-    }
-    const fromRoot = relative(root, current);
-    if (!fromRoot || isAbsolute(fromRoot) || fromRoot.split(sep)[0] === "..") break;
-    current = dirname(current);
-  }
-  return readFile(new URL("../AGENTS.md", import.meta.url), "utf8").catch(() => "");
-}
+const run = promisify(execFile);
+const windows = process.platform === "win32";
+const extension = windows ? "ps1" : "sh";
+const helper = fileURLToPath(new URL(`../../agent-skills/devskills-prompt-rules.${extension}`, import.meta.url));
+const globalRules = fileURLToPath(new URL("../AGENTS.md", import.meta.url));
 
-export async function DevSkillsPromptRules({ directory, worktree }) {
+export async function DevSkillsPromptRules({ directory }) {
+  const command = windows ? "powershell.exe" : "sh";
+  const args = windows ? ["-NoLogo", "-NoProfile", "-File", helper] : [helper];
   return {
     "chat.message": async (_input, { message, parts }) => {
-      const rules = await readRules(directory, worktree);
-      if (!rules.trim()) return;
+      const result = await run(command, [...args, "plain", globalRules], {
+        cwd: directory,
+        encoding: "utf8",
+        timeout: 12000,
+        windowsHide: true,
+      }).catch(() => null);
+      if (!result?.stdout.trim()) return;
       parts.unshift({
         id: `prt_${randomUUID().replaceAll("-", "")}`,
         sessionID: message.sessionID,
         messageID: message.id,
         type: "text",
         synthetic: true,
-        text: `FOLLOW THESE RULES\n\n${rules}`,
+        text: result.stdout,
       });
     },
   };
