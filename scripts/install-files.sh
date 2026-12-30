@@ -1,7 +1,8 @@
 # Sourced by the POSIX installer.
 usage() {
     printf '%s\n' 'Usage: sh install.sh [--agent NAME] [--dry-run]' \
-      '       sh install.sh --agent codex --personal [--dry-run]'
+      '       sh install.sh --agent codex --personal [--dry-run]' \
+      '       sh install.sh --agent codex --bitzzdev [--dry-run]'
 }
 die() { printf '%s\n' "$*" >&2; exit 1; }
 absolute() {
@@ -14,6 +15,9 @@ pi=$(absolute "${PI_CODING_AGENT_DIR:-}" "$HOME/.pi/agent")
 gemini=$(absolute "${GEMINI_CLI_HOME:-}" "$HOME")/.gemini
 copilot=$(absolute "${COPILOT_HOME:-}" "$HOME/.copilot")
 dry=0 personal=0 selection=
+personal_config="config/personal.json"
+extra_flags=""
+
 while [ "$#" -gt 0 ]; do
     case $1 in
         --agent)
@@ -27,18 +31,59 @@ while [ "$#" -gt 0 ]; do
         --no-personal) personal=0;;
         --dry-run) dry=1;;
         --help|-h) usage; exit 0;;
+        --*)
+            flag_name=${1#--}
+            if [ -f "$root/flags/$flag_name.json" ]; then
+                extra_flags="$extra_flags $flag_name"
+            else
+                usage >&2; die "Unknown option: $1"
+            fi;;
         *) usage >&2; die "Unknown option: $1";;
     esac
     shift
 done
+
+# Dynamic flag system: every JSON in flags/ defines a flag.
+# Commands in each flag file tell the installer what to do:
+#   mcp            - install MCP servers globally
+#   personal-skills - write personal skill markdown files
+#   personal-hooks - add post-write review hooks to agent hooks.json
+for flag in $extra_flags; do
+    flag_file="$root/flags/$flag.json"
+    [ -f "$flag_file" ] || continue
+    req_agent=$(command -v jq >/dev/null 2>&1 && jq -r '.requires_agent // empty' "$flag_file" || printf '')
+    if [ -n "$req_agent" ]; then
+        case "$selection " in *" $req_agent "*) ;; *) die "--$flag requires --agent $req_agent.";; esac
+    fi
+    commands=$(command -v jq >/dev/null 2>&1 && jq -r '.commands[]' "$flag_file" || printf '')
+    for cmd in $commands; do
+        case $cmd in
+            mcp)
+                if [ "$dry" -eq 1 ]; then printf "would-run: npm install -g @modelcontextprotocol/server-filesystem @modelcontextprotocol/server-sequential-thinking
+"; continue; fi
+                if command -v npm >/dev/null 2>&1; then
+                    printf 'Installing Codex MCP servers globally...
+'
+                    npm install -g @modelcontextprotocol/server-filesystem @modelcontextprotocol/server-sequential-thinking
+                else
+                    die 'Install npm before enabling MCP servers.'
+                fi;;
+            personal-skills)
+                personal=1
+                personal_config=$(command -v jq >/dev/null 2>&1 && jq -r '.personal_config // "config/personal.json"' "$flag_file" || printf 'config/personal.json')
+                ;;
+            personal-hooks)
+                personal=1
+                ;;
+        esac
+    done
+done
+
 if [ "$personal" -eq 1 ]; then
     case "$selection " in *" codex "*) ;; *) die '--personal requires --agent codex.';; esac
     command -v jq >/dev/null 2>&1 || die 'Install jq before enabling the Codex personal hooks.'
-    command -v npm >/dev/null 2>&1 || die 'Install npm before enabling the Codex personal MCP servers.'
-    printf 'Installing Codex MCP servers globally...
-'
-    npm install -g @modelcontextprotocol/server-filesystem @modelcontextprotocol/server-sequentialthinking
 fi
+
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/devskills-install.XXXXXXXX")
 trap 'rm -rf -- "$tmp"' 0
 trap 'exit 1' 1 2 15
@@ -83,6 +128,18 @@ case "$selection " in
             die "Cannot safely update developer_instructions in $path."
         write_file "$path" "$tmp/codex-config"
         if [ "$personal" -eq 1 ]; then
+            # Write each personal skill markdown to the agent-skills dir.
+            personal_config_file="$root/$personal_config"
+            if [ -f "$personal_config_file" ] && command -v jq >/dev/null 2>&1; then
+                skills=$(jq -r '.skills // .default // [] | .[]' "$personal_config_file")
+            else
+                skills="rules/bitzzdev.md"
+            fi
+            for skill in $skills; do
+                skill_name=$(basename "$skill")
+                dest="$config/agent-skills/$skill_name"
+                write_file "$dest" "$root/$skill"
+            done
             write_file "$personal_path" "$root/rules/bitzzdev.md"
         fi;;
 esac

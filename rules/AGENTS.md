@@ -70,3 +70,27 @@ Document everything. If docs/ does not exist, create it. On every code change, u
 ## MCP servers for writing and thinking
 
 When running with `--personal`, AI agents use MCP servers for file writing and sequential thinking. The filesystem and sequentialthinking MCP servers are configured with yolo access in Codex `hooks.json`. Prefer MCP file operations over blocked shell commands for writing files; use sequentialthinking for multi-step reasoning.
+
+## Dynamic flags and personal skills
+
+Every JSON file in `flags/` defines an installer flag `--<name>`. The flag's
+`commands` array tells the installer what to do: `mcp` installs MCP servers
+globally, `personal-skills` writes personal skill markdown files, and
+`personal-hooks` adds post-write review hooks to the agent's hooks.json.
+
+`config/personal.json` lists the personal skill markdown files. Defaults to
+`rules/bitzzdev.md`. Add or remove paths here to change which MD files are
+installed as personal skills when `--personal` or a flag with
+`personal-skills` is used.
+
+The `--bitzzdev` flag requires `--agent codex` and installs MCP servers,
+writes `rules/bitzzdev.md` as the personal rules file, and adds post-write
+review hooks.
+
+## Post-write review hooks
+
+When running with `--personal` or `--bitzzdev`, a `PostToolUse` hook fires on
+`Write|Edit|apply_patch` and scans the written file for writing-rule
+violations: em dashes (—) and emojis. Violations are reported as additional
+context so the agent can fix them before continuing. Hyphens (-) and colons
+(:) are permitted; em dashes and emojis are not.

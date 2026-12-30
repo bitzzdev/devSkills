@@ -19,10 +19,15 @@
 - [x] Added MCP servers for writing and thinking rule to `rules/AGENTS.md` and `rules/bitzzdev.md`
 - [x] Added `npm install -g` of MCP servers to install.sh when `--personal` is passed (`scripts/install-files.sh`)
 - [x] All branches (dev, pre-prod) synced on GitHub and GitLab without force-pushing
+- [x] Fixed MCP server package name: `server-sequentialthinking` -> `server-sequential-thinking`
+- [x] Added dynamic flag system: every JSON in `flags/` defines an installer flag (e.g. `--bitzzdev`)
+- [x] Added `config/personal.json` for user-configurable personal skill markdown files
+- [x] Added `--bitzzdev` flag: requires `--agent codex`, installs MCP, writes bitzzdev.md, adds post-write review hooks
+- [x] Added post-write review hooks: `PostToolUse` on `Write|Edit|apply_patch` scans for em dashes and emojis
+- [x] Updated `rules/AGENTS.md` and `rules/bitzzdev.md` with dynamic flags and write review hook docs
 
 ## In progress
 - [ ] None
 
 ## Future plans
 - [ ] Promote to prod only with explicit human verification of the exact `pre-prod` revision (`4272367`)
-- [ ] Keep PROGRESS.md, CURRENT_ISSUES.md, CHANGELOG.md, README.md, docs/ current with every code change

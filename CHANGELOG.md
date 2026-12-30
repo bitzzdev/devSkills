@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- Fixed MCP server package name: `server-sequentialthinking` -> `server-sequential-thinking`.
+- Added dynamic flag system: every JSON in `flags/` defines an installer flag `--<name>` (e.g. `--bitzzdev`). Flag `commands` array runs `mcp`, `personal-skills`, or `personal-hooks`.
+- Added `config/personal.json` for user-configurable personal skill markdown files. Defaults to `rules/bitzzdev.md`.
+- Added `--bitzzdev` flag: requires `--agent codex`, installs MCP servers globally, writes `rules/bitzzdev.md` as personal rules, adds post-write review hooks.
+- Added post-write review hooks: `PostToolUse` on `Write|Edit|apply_patch` scans for em dashes and emojis, reports violations as additional context.
+- Updated `rules/AGENTS.md` and `rules/bitzzdev.md` with dynamic flags, `config/personal.json`, `--bitzzdev` flag, and post-write review hook documentation.
 
 - Simplify installation to global instructions and prompt hooks. Codex personal mode denies recognized local build and test commands and prints the Bitzzdev rules.
 
