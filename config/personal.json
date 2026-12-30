@@ -1,5 +1,0 @@
-{
-  "default": ["rules/bitzzdev.md"],
-  "skills": ["rules/bitzzdev.md"],
-  "description": "Personal skill markdown files. Add or remove paths here; the installer writes each listed MD to the agent's personal rules file when --personal is used."
-}
