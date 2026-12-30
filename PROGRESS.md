@@ -1,6 +1,7 @@
 # Progress
 
 ## Done
+- [x] Verified the simplified Codex-only installer and both hooks in [GitHub Actions](https://github.com/bitzzdev/devSkills/actions/runs/52788891184).
 - [x] Added `sudo` support in flag commands: commands starting with `sudo` run with elevated privileges (e.g. `sudo npm install -g` for global MCP servers).
 - [x] Made CI/CD watch-and-promote rule prominent in rules/bitzzdev.md: watch dev CI, ensure green for exact SHA, promote to pre-prod, then stop pending human verification for prod.
 - [x] Fixed jq `label` reserved-keyword failure in `codex --personal` install: renamed parameter to `$hook_name`.
@@ -25,7 +26,7 @@
 - [x] All branches (dev, pre-prod) synced on GitHub and GitLab without force-pushing.
 
 ## In progress
-- [ ] Verify the Codex-only installer and both hooks in CI, then sync and promote the tested source on GitHub and GitLab.
+- [ ] Sync and promote the tested Codex-only source on GitHub and GitLab.
 
 ## Future plans
 - [ ] Promote to prod only with explicit human verification of the exact `pre-prod` revision.
