@@ -6,7 +6,7 @@
   "config": [
     {
       "file": "$codex/config.toml",
-      "content": "[mcpServers.filesystem]\ncommand = \"@modelcontextprotocol/server-filesystem\"\nargs = [\"/home/dev\"]\npermissions = { yolo = true }\n\n[mcpServers.sequentialthinking]\ncommand = \"@modelcontextprotocol/server-sequential-thinking\"\nargs = []\npermissions = { yolo = true }\n"
+      "content": "[mcp_servers.filesystem]\ncommand = \"@modelcontextprotocol/server-filesystem\"\nargs = [\"/home/dev\"]\npermissions = { yolo = true }\n\n[mcp_servers.sequentialthinking]\ncommand = \"@modelcontextprotocol/server-sequential-thinking\"\nargs = []\npermissions = { yolo = true }\n"
     }
   ],
   "personal_skills": ["rules/bitzzdev.md"]

@@ -55,6 +55,11 @@ install_prompt_hook() (
                     [{hooks:[{type:"command",command:(["sh",$helper,"plain",$personal_rules] | @sh),
                         timeout:12,statusMessage:"DevSkills personal rules"}]}]
                  else [] end)) |
+            if $personal == 1 then
+                replace("UserPromptSubmit"; "DevSkills sequential thinking";
+                    [{hooks:[{type:"mcp_tool",server:"sequentialthinking",tool:"think",
+                        input:{},timeout:30,statusMessage:"DevSkills sequential thinking"}]}])
+            else . end |
             if $agent == "codex" and ($personal == 1 or .hooks.PreToolUse != null) then
                 replace("PreToolUse"; "DevSkills CI guard"; [
                     if $personal == 1 then
@@ -63,7 +68,12 @@ install_prompt_hook() (
                     else empty end
                 ]) |
                 if .hooks.PreToolUse == [] then del(.hooks.PreToolUse) else . end
-            else . end
+            else . end |
+            if $personal == 1 then
+                replace("PostCompact"; "DevSkills post-compact rules";
+                    [{hooks:[{type:"command",command:(["sh",$helper,"plain",$rules] | @sh),
+                        timeout:12,statusMessage:"DevSkills post-compact rules"}]}])
+            else . end | del(.mcpServers) | del(.hooks.PostToolUse)
         end' "$source" > "$tmp/generated"; then
         die "Could not generate hooks for $destination with $(jq --version). See the jq error above."
     fi
