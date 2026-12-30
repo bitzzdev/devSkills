@@ -1,6 +1,7 @@
 # Progress
 
 ## Done
+- [x] Verified existing-config updates, local-only settings, backup, idempotence, and Sequential Thinking registration in [GitHub Actions](https://github.com/bitzzdev/devSkills/actions/runs/52796338472).
 - [x] Verified the simplified Codex-only installer and both hooks in [GitHub Actions](https://github.com/bitzzdev/devSkills/actions/runs/52788891184).
 - [x] Added `sudo` support in flag commands: commands starting with `sudo` run with elevated privileges (e.g. `sudo npm install -g` for global MCP servers).
 - [x] Made CI/CD watch-and-promote rule prominent in rules/bitzzdev.md: watch dev CI, ensure green for exact SHA, promote to pre-prod, then stop pending human verification for prod.
@@ -26,7 +27,6 @@
 - [x] All branches (dev, pre-prod) synced on GitHub and GitLab without force-pushing.
 
 ## In progress
-- [ ] Verify template updates, local-only settings, backup, and Sequential Thinking hook registration in CI.
 - [ ] Sync and promote the tested Codex-only source on GitHub and GitLab.
 
 ## Future plans
