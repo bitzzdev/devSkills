@@ -26,6 +26,17 @@ grep -Fxq '## Production readiness' "$HOME/.codex/AGENTS.override.md"
 grep -Fxq '## CLI authentication, CI, and deployments' "$HOME/.codex/AGENTS.override.md"
 if grep -Fq 'Bitzzdev repository workflow' "$HOME/.codex/AGENTS.override.md"; then exit 1; fi
 grep -Fxq '## Maximum CI/CD testing' "$XDG_CONFIG_HOME/agent-skills/bitzzdev.md"
+for profile in "$HOME/.codex/agents/dev.toml" "$HOME/.claude/agents/dev.md" \
+    "$XDG_CONFIG_HOME/opencode/agents/dev.md" "$XDG_CONFIG_HOME/kilo/agent/dev.md" \
+    "$HOME/.pi/agent/prompts/dev.md" "$HOME/.gemini/agents/dev.md" \
+    "$HOME/.kiro/agents/dev.md" "$HOME/.copilot/agents/dev.agent.md" \
+    "$HOME/.cursor/agents/dev.md" "$HOME/.codeium/windsurf/global_workflows/dev.md" \
+    "$HOME/.gemini/config/agents/dev.md" "$XDG_CONFIG_HOME/agent-skills/dev.md"; do
+    grep -Fxq '## Architecture and stack research' "$profile"
+    grep -Fxq '## Maximum CI/CD testing' "$profile"
+done
+grep -Fxq 'name = "Dev"' "$HOME/.codex/agents/dev.toml"
+grep -Fxq "'''" "$HOME/.codex/agents/dev.toml"
 cmp "$tmp/project-rules" "$workspace/AGENTS.md"
 test "$(find "$workspace" -mindepth 1 -print)" = "$workspace/AGENTS.md"
 grep -Fxq "$workspace" "$XDG_CONFIG_HOME/agent-skills/workspaces"
@@ -86,7 +97,10 @@ sh "$root/install.sh" --agent codex --no-personal --global-only --no-prompt-hook
 grep -Fxq 'Local SEO edit' "$HOME/.agents/skills/seo/SKILL.md"
 if grep -q 'Bitzzdev repository workflow' "$HOME/.codex/AGENTS.override.md"; then exit 1; fi
 test ! -s "$XDG_CONFIG_HOME/agent-skills/bitzzdev.md"
+test ! -e "$HOME/.codex/agents/dev.toml"
+printf '%s\n' 'User-owned Dev' > "$HOME/.codex/agents/dev.toml"
 mkdir -p "$HOME/.local/bin"
 printf '%s\n' '#!/bin/sh' '# Managed by devsk' > "$HOME/.local/bin/devsk"
 sh "$root/install.sh" --agent codex --global-only --retire-legacy
 test ! -e "$HOME/.local/bin/devsk"
+grep -Fxq 'User-owned Dev' "$HOME/.codex/agents/dev.toml"

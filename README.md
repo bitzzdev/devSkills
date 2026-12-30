@@ -44,6 +44,34 @@ plugin. Restart the agent after installation and review the new hook in Codex
 configuration on an install. For an installed hook, disable it in the agent
 or remove the DevSkills entry from its hook configuration.
 
+## Dev agent
+
+The installer adds an opt-in **Dev** profile with both `AGENTS.md` and
+`bitzzdev.md` in its instructions. It inherits the client's model and
+permissions. The main agent keeps its global rules and prompt hooks.
+Reinstall to refresh the profile from the latest checkout. The installer
+preserves a user-owned profile at the same path. Use `--no-personal` to omit
+or remove the installer-managed Dev profile.
+
+| Client | Global profile | Use |
+|---|---|---|
+| Codex | `~/.codex/agents/dev.toml` | Restart and ask Codex to use the `Dev` subagent. |
+| Claude Code | `~/.claude/agents/dev.md` | Launch `claude --agent dev` or ask Claude to use the `dev` subagent. |
+| OpenCode | `~/.config/opencode/agents/dev.md` | Select `dev` as the active agent. |
+| Kilo | `~/.config/kilo/agent/dev.md` | Select `dev` in the agent picker. |
+| Gemini CLI | `~/.gemini/agents/dev.md` | Ask Gemini to delegate to the `dev` subagent. |
+| Kiro | `~/.kiro/agents/dev.md` | Select `dev` in the agent picker. |
+| GitHub Copilot CLI | `~/.copilot/agents/dev.agent.md` | Select **Dev** in `/agent`. |
+| Cursor editor | `~/.cursor/agents/dev.md` | Ask Agent to use the `dev` subagent. |
+| Antigravity | `~/.gemini/config/agents/dev.md` | Select `dev` or ask to invoke it as a subagent. |
+| Pi | `~/.pi/agent/prompts/dev.md` | Use the `/dev` prompt template followed by the task. |
+| Windsurf | `~/.codeium/windsurf/global_workflows/dev.md` | Run the `/dev` workflow in Cascade. |
+| Aider | `~/.config/agent-skills/dev.md` | Launch `aider --read ~/.config/agent-skills/dev.md`. |
+
+Client-supported configuration overrides apply. Local profiles rely on the
+client's discovery and approval settings. They do not impose an execution
+restriction on commands.
+
 ## Native locations
 
 | Agent | Global rules | Global skills |
