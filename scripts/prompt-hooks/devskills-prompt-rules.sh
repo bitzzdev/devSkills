@@ -30,6 +30,7 @@ wait "$timer" 2>/dev/null || :
 github=$(awk '
     /Logged in to github\.com account / { sub(/^.*Logged in to github\.com account /, ""); candidate=$1; next }
     /Active account: true/ && candidate { print candidate; exit }
+    /Active account: false|Failed to log in/ { candidate=""; next }
     /Logged in to github\.com as / { sub(/^.*Logged in to github\.com as /, ""); print $1; exit }
 ' "$auth/github")
 gitlab=$(awk '/Logged in to gitlab\.com as / { sub(/^.*Logged in to gitlab\.com as /, ""); print $1; exit }' "$auth/gitlab")

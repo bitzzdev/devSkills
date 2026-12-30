@@ -51,6 +51,7 @@ $candidate = $null
 foreach ($line in ((Get-AuthStatus 'gh' 'github.com') -split '\r?\n')) {
     if ($line -match 'Logged in to github\.com account ([A-Za-z0-9_-]+)(?:\s|$)') { $candidate = $Matches[1] }
     if ($line -match 'Active account: true' -and $candidate) { $github = $candidate; break }
+    if ($line -match 'Active account: false|Failed to log in') { $candidate = $null }
     if ($line -match 'Logged in to github\.com as ([A-Za-z0-9_-]+)(?:\s|$)') { $github = $Matches[1]; break }
 }
 $gitlab = $null
