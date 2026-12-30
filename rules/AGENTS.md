@@ -20,16 +20,33 @@ Mirroring rules (sections 2 to 4 and 13) apply to repositories owned by `bitzzde
 `PLAN.md` must be written before any change to the repository. Each task gets its own entry, and old entries are kept.
 
 1. **Draft** (`Status: Draft`): the goal, constraints, and at least two ways to implement it are recorded, with steps, risks and tests. If only one is viable, the reason is stated.
-2. **Discuss** (`Status: In discussion`): two subagents are started through subDev (see below): one attacks the plan and proposes a fix, the other designs a competing plan without reading it. Neither is told to agree.
+2. **Discuss** (`Status: In discussion`): two subagents are started (see below): one attacks the plan and proposes a fix, the other designs a competing plan without reading it. Neither is told to agree.
 3. **Criticize both sides:** the main agent's and the subagents' positions are tested for wrong assumptions, edge cases, security, complexity, maintenance and rollback. Claims are checked against code and documentation. Neither side wins by default.
-4. **Second round:** the first three ideas (the main agent's and both reviewers') and their critiques are written to `PLAN.md`. At least two new subagents are then started through subDev to improve them, combine them or propose new ones, each from a different angle (for example simplicity, and failure or security). Their ideas are recorded and criticized as in step 3. This round is mandatory, and it is run once.
+4. **Second round:** the first three ideas (the main agent's and both reviewers') and their critiques are written to `PLAN.md`. At least two new subagents are then started to improve them, combine them or propose new ones, each from a different angle (for example simplicity, and failure or security). Their ideas are recorded and criticized as in step 3. This round is mandatory, and it is run once.
 5. **Decide** (`Status: Decided`): the most logical implementation is chosen, which may combine ideas. Every implementation considered, all critiques, rejection reasons and the final choice are recorded.
 6. **Implement** the decision. A material deviation sends the plan back to step 2.
 7. **Self-review** before every push: the diff is attacked as if written by someone else. Bugs, weak assumptions, missing tests and simpler options are recorded and addressed (`Status: Reviewed`).
 
-### Subagents through subDev
+### Choosing the subagent tool
 
-All subagents are run with the `spawn_subagent` tool of the [subDev](https://github.com/bitzzdev/subDev) MCP server. Native subagent tools and `codex exec` are not used.
+1. **OpenCode:** if the main agent is running in OpenCode and its subagent tool is available, OpenCode subagents are used.
+2. **Otherwise:** the `spawn_subagent` tool of the [subDev](https://github.com/bitzzdev/subDev) MCP server is used. This also applies in OpenCode when its subagent tool is missing or denied. Other native subagent tools and `codex exec` are not used.
+
+For both tools:
+
+- `PLAN.md` and all new files are staged before reviewers are started, so later edits can be seen.
+- A review counts only if the call succeeds and the report is not empty. After an error or a timeout, the workspace is inspected for partial changes before the call is repeated.
+- The planning rounds and final review below are followed.
+
+### OpenCode subagents
+
+- The built-in `explore` agent is used for planning rounds and the final review, because it does not edit files.
+- The built-in `general` agent is used for the doc updater.
+- Every needed fact, constraint and file path is passed in the task prompt.
+- `git status` and `git diff` are still compared before and after each reviewer.
+- If `explore` is denied but `general` is allowed, `general` is used and told not to create, edit or move any file.
+
+### Subagents through subDev
 
 **Setup.** Node.js 24 or newer is required, and `npm ci` is run in the subDev checkout. `SUBDEV_MODEL` and the provider credentials are set in the environment of the MCP client (see subDev `USAGE.md`). API keys are never written into the repository. The server is registered for the project being worked on:
 
@@ -46,28 +63,28 @@ The client tool timeout must be longer than the server deadline (180 seconds by 
 - Nothing from the main agent's conversation is shared, so every needed fact is passed in the call.
 - Independent reviewers are run in parallel where the client allows it. No more than four calls can be active.
 - subDev has no read-only mode. Every reviewer task must state that no file may be created, edited or moved. `git status` and `git diff` are compared before and after, and unwanted changes are reverted without losing earlier work.
-- `PLAN.md` and all new files are staged before reviewers are started, so later edits can be seen.
-- A review counts only if the call succeeds and the report is not empty. After an error or a timeout, the workspace is inspected for partial changes before the call is repeated.
 
-**Planning rounds.** The tasks in steps 2 and 4 are:
+### Planning rounds
+
+The tasks in steps 2 and 4 are:
 
 | Round | Task | Instruction |
 | --- | --- | --- |
 | 1 | Attack | `PLAN.md` and the related code are read, flaws are found and a better approach is proposed. |
-| 1 | Compete | The related code is read, but not `PLAN.md`. The goal and constraints are passed in `context`. |
+| 1 | Compete | The related code is read, but not `PLAN.md`. The goal and constraints are passed in the call. |
 | 2 | Simplicity | The three recorded ideas are improved or combined, or a simpler one is proposed. |
 | 2 | Failure and security | The same is done with a focus on failures, security and rollback. |
 
 Both outputs of each round are criticized and recorded as in step 3.
 
-If subDev cannot be used, the reason is recorded in `PLAN.md`, a separate adversarial pass is done, and it is labeled as self-review, never as a discussion.
+If neither OpenCode subagents nor subDev can be used, the reason is recorded in `PLAN.md`, a separate adversarial pass is done, and it is labeled as self-review, never as a discussion.
 
 ### Final review and documentation agents
 
-After all changes are done, and before anything is committed, two subDev agents are run one after the other:
+After all changes are done, and before anything is committed, two subagents are run one after the other:
 
-1. **Reviewer** (no edits allowed): the full diff is checked against `PLAN.md` and these rules. Because shell access is off by default, the changes are staged and the diff is saved first with `git diff --cached --output=.subdev-review.diff`. The absolute path of that file is passed in `context`, and the file is deleted after the review. Valid findings are fixed, rejected ones are recorded with a reason, and a new reviewer is run after any fix.
-2. **Doc updater** (only one, documentation edits only): started after the review has passed, with the reviewed work already staged. Every item in section 6 is checked and updated. Targeted edits are preferred over full file rewrites, because subagent output is limited.
+1. **Reviewer** (no edits allowed): the full diff is checked against `PLAN.md` and these rules. Because a reviewer may have no shell access, the changes are staged and the diff is saved first with `git diff --cached --output=.subdev-review.diff`. The absolute path of that file is passed to the reviewer, and the file is deleted after the review. Valid findings are fixed, rejected ones are recorded with a reason, and a new reviewer is run after any fix.
+2. **Doc updater** (only one, documentation edits only): started after the review has passed, with the reviewed work already staged. Every item in section 6 is checked and updated. Targeted edits are preferred over full file rewrites, because subagent output may be limited.
 
 The main agent then reads the doc updater's changes with `git status` and `git diff`. Any code or configuration edit by it is reverted, wrong claims are corrected, and the documentation checklist is verified. Commit and push are not done by either agent.
 
