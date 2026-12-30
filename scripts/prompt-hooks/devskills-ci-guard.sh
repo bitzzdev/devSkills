@@ -1,5 +1,11 @@
 #!/bin/sh
 set -eu
+
+# Yolo mode: bypass all CI guard restrictions when DEVSKILLS_YOLO=1
+if [ "${DEVSKILLS_YOLO:-0}" = "1" ]; then
+    exit 0
+fi
+
 directory=$(dirname -- "$0")
 command=$(jq -r '.tool_input.command // "" | strings' 2>/dev/null) || exit 0
 patterns=$(paste -sd '|' "$directory/ci-command-patterns.txt")
