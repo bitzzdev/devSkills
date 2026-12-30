@@ -20,13 +20,68 @@ Mirroring rules (sections 2 to 4 and 13) apply to repositories owned by `bitzzde
 `PLAN.md` must be written before any change to the repository. Each task gets its own entry, and old entries are kept.
 
 1. **Draft** (`Status: Draft`): the goal, constraints, and at least two ways to implement it are recorded, with steps, risks and tests. If only one is viable, the reason is stated.
-2. **Discuss** (`Status: In discussion`): a subagent is started to challenge the plan. It is told to find flaws and propose alternatives, not to agree.
-3. **Criticize both sides:** the main agent's and the subagent's positions are tested for wrong assumptions, edge cases, security, complexity, maintenance and rollback. Claims are checked against code and documentation. Neither side wins by default.
-4. **Decide** (`Status: Decided`): the most logical implementation is chosen, which may combine ideas. Every implementation considered, both critiques, rejection reasons and the final choice are recorded.
-5. **Implement** the decision. A material deviation sends the plan back to step 2.
-6. **Self-review** before every push: the diff is attacked as if written by someone else. Bugs, weak assumptions, missing tests and simpler options are recorded and addressed (`Status: Reviewed`).
+2. **Discuss** (`Status: In discussion`): two subagents are started: one attacks the plan and proposes a fix, the other designs a competing plan without reading it. Neither is told to agree.
+3. **Criticize both sides:** the main agent's and the subagents' positions are tested for wrong assumptions, edge cases, security, complexity, maintenance and rollback. Claims are checked against code and documentation. Neither side wins by default.
+4. **Second round:** the first three ideas (the main agent's and both reviewers') and their critiques are written to `PLAN.md`. At least two new subagents are then started to improve them, combine them or propose new ones, each from a different angle (for example simplicity, and failure or security). Their ideas are recorded and criticized as in step 3. This round is mandatory, and it is run once.
+5. **Decide** (`Status: Decided`): the most logical implementation is chosen, which may combine ideas. Every implementation considered, all critiques, rejection reasons and the final choice are recorded.
+6. **Implement** the decision. A material deviation sends the plan back to step 2.
+7. **Self-review** before every push: the diff is attacked as if written by someone else. Bugs, weak assumptions, missing tests and simpler options are recorded and addressed (`Status: Reviewed`).
 
-If no subagent can be started, this is recorded in `PLAN.md`, a separate adversarial pass is done, and it is labeled as self-review, never as a discussion.
+### Fallback when no subagent tool is available
+
+`codex exec` is used to run two independent reviewers in parallel, one to attack the plan and propose a fix, and one to design a competing plan:
+
+```bash
+d=$(mktemp -d)
+codex exec --sandbox read-only "Task 1: read PLAN.md and the related code. Find flaws, wrong assumptions and risks in the plan for <task>, then propose a better approach." </dev/null >"$d/sub1.txt" 2>"$d/sub1.log" & p1=$!
+codex exec --sandbox read-only "Task 2: read the related code, but not PLAN.md. Propose the best implementation of <task>. Goal and constraints: <text>." </dev/null >"$d/sub2.txt" 2>"$d/sub2.log" & p2=$!
+wait "$p1"; s1=$?
+wait "$p2"; s2=$?
+cat "$d/sub1.txt" "$d/sub2.txt"
+echo "exit codes: $s1 $s2"
+```
+
+- `<task>` and `<text>` are replaced with real details, because the reviewers do not share the agent's context.
+- The read-only sandbox is never widened for reviewers. Write access is given only to the doc updater (below).
+- A review counts only if its exit code is 0 and its output is not empty. A failed one is diagnosed from its log and run again.
+- Both outputs are criticized and recorded as in step 3.
+
+The second round (step 4) is run the same way, after the first three ideas are in `PLAN.md`:
+
+```bash
+d=$(mktemp -d)
+codex exec --sandbox read-only "Task 3: read PLAN.md and the related code. Improve or combine the three ideas for <task>, or propose a new one. Favor simplicity." </dev/null >"$d/sub3.txt" 2>"$d/sub3.log" & p3=$!
+codex exec --sandbox read-only "Task 4: read PLAN.md and the related code. Improve or combine the three ideas for <task>, or propose a new one. Focus on failures, security and rollback." </dev/null >"$d/sub4.txt" 2>"$d/sub4.log" & p4=$!
+wait "$p3"; s3=$?
+wait "$p4"; s4=$?
+cat "$d/sub3.txt" "$d/sub4.txt"
+echo "exit codes: $s3 $s4"
+```
+
+If neither a subagent tool nor `codex exec` works, the reason is recorded in `PLAN.md`, a separate adversarial pass is done, and it is labeled as self-review, never as a discussion.
+
+### Final review and documentation agents
+
+After all changes are done, and before anything is committed, two agents are run one after the other:
+
+1. **Reviewer** (read-only): the full diff is checked against `PLAN.md` and these rules. Valid findings are fixed, rejected ones are recorded with a reason, and a new reviewer is run after any fix.
+2. **Doc updater** (write access, only one): started after the review has passed. Every item in section 6 is checked and updated. Only documentation files may be edited.
+
+The main agent then reads the doc updater's changes. Any code or configuration edit by it is reverted, wrong claims are corrected, and the documentation checklist is verified. Commit and push are not done by either agent.
+
+If no subagent tool is available, `codex exec` is used:
+
+```bash
+codex exec --sandbox read-only "Review all uncommitted changes, including new files, against PLAN.md and AGENTS.md. Report bugs, risks and missing tests." </dev/null
+
+# Run only after the review has passed.
+git add -A
+codex exec --sandbox workspace-write "Update the documentation for the staged changes as required by AGENTS.md sections 6 and 12. Edit documentation files only. Do not stage, commit or push." </dev/null
+git status --short
+git diff
+```
+
+The reviewed work is staged first, so the doc updater's edits are shown separately by `git diff` and as untracked files by `git status`.
 
 ## 4. Promotion
 
