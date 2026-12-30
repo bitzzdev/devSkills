@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Replace the shared agent policy with the updated planning, critical review, and documentation rules.
+- Reuse both prompt-submit handlers before the primary Codex session continues after compaction.
+
 - Adapt Sequential Thinking replies for Codex prompt-submit hooks while preserving normal tool replies.
 
 - Keep repository config keys in template order while preserving installed local-only settings.

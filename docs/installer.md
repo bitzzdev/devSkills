@@ -35,3 +35,9 @@ recognize Git in the tool input and return a reminder. The CI smoke test
 checks fresh installation, upgrade ordering, preserved settings, backups,
 hook configuration, and command hooks
 from a temporary Codex home. It requires no model credentials.
+
+The same two handlers run through `SessionStart` with the `compact` matcher
+before the primary session continues after compaction. Both manual and
+automatic compaction can queue this event. Codex 0.180.0 skips this event
+for native subagents. The installer test compares the configured handlers
+and runs the shared rules command with a synthetic compaction event.

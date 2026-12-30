@@ -35,6 +35,31 @@
           }
         ]
       }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "printf '%s\\n\\n' 'FOLLOW THESE RULES LETTER BY LETTER' && cat \"${CODEX_HOME:-$HOME/.codex}/AGENTS.md\"",
+            "statusMessage": "Injecting AGENTS.md"
+          },
+          {
+            "type": "mcp_tool",
+            "server": "sequential-thinking",
+            "tool": "sequentialthinking",
+            "input": {
+              "thought": "[devSkills prompt hook] Identify the requested outcome, check the project instructions, and verify the result before completion.",
+              "thoughtNumber": 1,
+              "totalThoughts": 1,
+              "nextThoughtNeeded": false
+            },
+            "timeout": 10,
+            "statusMessage": "Calling Sequential Thinking"
+          }
+        ],
+        "matcher": "compact"
+      }
     ]
   }
 }

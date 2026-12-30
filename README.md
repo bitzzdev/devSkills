@@ -14,11 +14,13 @@ The template's Kilo, approval, and sandbox settings apply on reinstall.
 
 Restart Codex and review the new hooks in `/hooks`. The prompt hook injects
 `AGENTS.md` and calls Sequential Thinking through an adapter that returns
-valid Codex hook output. After a
-shell command runs Git, the Git hook reminds Codex to reread the rules. Use
+valid Codex hook output. The same handlers run before the main session
+continues after compaction. After a shell command runs Git, the Git hook
+reminds Codex to reread the rules. Use
 Codex 0.180.0 or newer and Node.js 24 or newer on `PATH`.
 
 The [installer reference](docs/installer.md) describes backups and CI.
 The installed [agent rules](rules/AGENTS.md#13-promotion-and-gitlab-sync-workflows)
-include the requirements for promotion and GitLab sync.
+include requirements for planning, independent review, documentation,
+promotion, and GitLab sync.
 The [skill catalog](skills) is available for manual installation.

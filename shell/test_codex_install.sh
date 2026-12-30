@@ -56,6 +56,8 @@ sh "$root/install.sh" > "$tmp/reinstall"
 test ! -s "$tmp/reinstall"
 
 prompt_hook=$(jq -er '.hooks.UserPromptSubmit[0].hooks[0] | select(.type=="command") | .command' "$CODEX_HOME/hooks.json")
+jq -e '.hooks | .SessionStart == [(.UserPromptSubmit[0] + {matcher: "compact"})]' "$CODEX_HOME/hooks.json" >/dev/null
+compact_hook=$(jq -er '.hooks.SessionStart[0].hooks[0].command' "$CODEX_HOME/hooks.json")
 jq -e '.hooks.UserPromptSubmit[0].hooks[1] |
     .type == "mcp_tool" and .server == "sequential-thinking" and .tool == "sequentialthinking" and
     .input.thoughtNumber == 1 and .input.totalThoughts == 1 and .input.nextThoughtNeeded == false' "$CODEX_HOME/hooks.json" >/dev/null
@@ -63,6 +65,8 @@ git_hook=$(jq -er '.hooks.PostToolUse[0] | select(.matcher=="Bash") | .hooks[0].
 (cd "$project" && sh -c "$prompt_hook") > "$tmp/prompt"
 grep -Fxq 'FOLLOW THESE RULES LETTER BY LETTER' "$tmp/prompt"
 tail -n +3 "$tmp/prompt" | cmp "$CODEX_HOME/AGENTS.md" -
+(cd "$project" && printf '%s\n' '{"hook_event_name":"SessionStart","source":"compact"}' | sh -c "$compact_hook") > "$tmp/compact"
+cmp "$tmp/prompt" "$tmp/compact"
 for command in 'git status' 'cd repo && git commit' '  git diff'; do
     jq -cn --arg command "$command" '{tool_input:{command:$command}}' |
         sh -c "$git_hook" |

@@ -16,6 +16,11 @@ can call it. Codex parses the MCP text block against the
 The adapter supplies a continuation response for the automatic call. The server
 documents its [tool schema and Node.js requirement](https://github.com/modelcontextprotocol/servers/tree/main/src/sequentialthinking).
 
+In Codex 0.180.0, [replacing compacted history](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/core/src/session/mod.rs)
+queues `SessionStart` with source `compact`. This event accepts rules as model
+context. The separate [PostCompact schema](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/hooks/schema/generated/post-compact.command.output.schema.json)
+supports only common hook controls and status messages.
+
 The POSIX installer uses sh, awk, standard file utilities, and either sha256sum
 or shasum. The Windows installer starts in CMD and uses Windows PowerShell
 for preserving existing configuration and applying atomic file updates.
