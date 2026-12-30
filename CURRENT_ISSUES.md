@@ -6,6 +6,7 @@ tracking stays in force mid-session. It mirrors the issues summary carried in PR
 
 ## Open
 
+- Exact-copy upgrades discard local-only settings. Verify template-first merging and key order in CI.
 - After the instruction keys were added, the previous installer failed at App Server `config/read` in [CI](https://github.com/bitzzdev/devSkills/actions/runs/52798957395). Exact replacement removes that App Server call.
 - The absolute home shortcut for `model_instructions_file` failed with a custom `CODEX_HOME` in [CI](https://github.com/bitzzdev/devSkills/actions/runs/52800574932). The template now uses a config-relative path.
 - Section 13 requires dispatch-only promotion and same-SHA GitLab sync. This repository currently has only the installer validation workflow.

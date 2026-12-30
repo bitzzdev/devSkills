@@ -7,10 +7,10 @@ Global Codex instructions and command hooks.
 ```
 
 The installer uses `CODEX_HOME` when set and defaults to `~/.codex`. It
-copies the repository's [config.toml](config/config.toml) byte for byte and
-backs up any existing config that differs. The new file uses only the
-settings in the template, including `KILO_KEY`, disabled approval prompts,
-and full local access.
+uses the repository's [config.toml](config/config.toml) as the template for
+key order and values, then adds settings found only in the installed config.
+Both instruction keys stay at the top. A differing original is backed up.
+The template's Kilo, approval, and sandbox settings apply on reinstall.
 
 Restart Codex and review the new hooks in `/hooks`. The prompt hook injects
 `AGENTS.md` and calls the configured Sequential Thinking MCP tool. After a

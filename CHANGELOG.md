@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Keep repository config keys in template order while preserving installed local-only settings.
+
 - Install an exact copy of the repository's Codex config and back up any differing local file.
 - Add section 13 to the installed agent rules for manual promotion and exact-SHA GitLab sync.
 

@@ -11,9 +11,15 @@ no options and installs files in `CODEX_HOME` or `~/.codex`.
 | `config.toml` | `config/config.toml` |
 
 Changed files are backed up beside the destination with a
-`.devskills-backup.*` suffix. Fresh and existing installations both receive
-an exact copy of `config/config.toml`. Any local-only settings stay in the
-backup. If the installed file already matches, the installer skips it.
+`.devskills-backup.*` suffix. A fresh installation receives the original
+`config/config.toml`. For an upgrade, the installer starts from the
+repository template and adds local-only keys, including keys within
+shared tables. Matching keys take their values and order from the template.
+For example, the repository controls `model_providers.kilo.base_url` and
+a locally configured `model_providers.kilo.request_max_retries` is preserved.
+Whole values such as arrays follow the template when both files define
+them. The original layout and comments of the local file are available in
+the backup. An unreadable or invalid existing config is left in place.
 The template places `additional_developer_instructions` and
 `model_instructions_file` first and points them to `AGENTS.md` beside the
 installed config. Codex resolves the file relative to the config directory.
@@ -24,6 +30,6 @@ The prompt hook prints the global rules and calls Sequential Thinking with
 a fixed checklist. Codex starts the server from the configured `npx`
 command, which can download the package on first use. The Git hook uses Node.js to
 recognize Git in the tool input and return a reminder. The CI smoke test
-checks exact copies on fresh installations and upgrades, backup recovery,
+checks fresh installation, upgrade ordering, preserved settings, backups,
 hook configuration, and command hooks
 from a temporary Codex home. It requires no model credentials.

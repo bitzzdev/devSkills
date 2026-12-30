@@ -22,5 +22,6 @@ jobs:
           sh -n install.sh
           sh -n shell/test_codex_install.sh
           node --check scripts/gitPostHook.mjs
+          node --check scripts/mergeCodexConfig.mjs
       - name: Test Codex installation and hooks
         run: sh shell/test_codex_install.sh

@@ -10,9 +10,13 @@ mkdir -p "$project" "$CODEX_HOME"
 printf 'Project rules\n' > "$project/AGENTS.md"
 cat > "$CODEX_HOME/config.toml" <<'EOF'
 # Existing settings are recoverable from the backup.
-model = "user-model"
+
 approval_policy = "on-request"
 personality = "friendly"
+
+model = "user-model"
+additional_developer_instructions = "old local instructions"
+model_instructions_file = "old.md"
 
 [model_providers.kilo]
 name = "Old Kilo"
@@ -27,12 +31,16 @@ cp "$CODEX_HOME/config.toml" "$tmp/original-config"
 printf 'Existing global rules\n' > "$CODEX_HOME/AGENTS.md"
 
 (cd "$project" && sh "$root/install.sh")
-cmp "$root/config/config.toml" "$CODEX_HOME/config.toml"
-sed -n '1p' "$CODEX_HOME/config.toml" | grep -q '^additional_developer_instructions = '
-sed -n '2p' "$CODEX_HOME/config.toml" | grep -q '^model_instructions_file = '
+head -n 12 "$root/config/config.toml" > "$tmp/template-root"
+head -n 12 "$CODEX_HOME/config.toml" | cmp "$tmp/template-root" -
+grep -Fxq 'personality = "friendly"' "$CODEX_HOME/config.toml"
+grep -Fxq 'request_max_retries = 2' "$CODEX_HOME/config.toml"
+grep -Fxq 'base_url = "https://ai-gateway.kilo.ai/api/v1"' "$CODEX_HOME/config.toml"
 cmp "$tmp/original-config" "$CODEX_HOME"/config.toml.devskills-backup.*
 (cd "$project" && codex mcp get sequential-thinking --json) |
     jq -e '.transport | .command == "npx" and .args == ["-y", "@modelcontextprotocol/server-sequential-thinking"]' >/dev/null
+(cd "$project" && codex mcp get local-service --json) |
+    jq -e '.transport | .command == "node" and .args == ["local-service.js"]' >/dev/null
 grep -Fxq 'Project rules' "$project/AGENTS.md"
 test "$(find "$project" -type f -print)" = "$project/AGENTS.md"
 cmp "$root/rules/AGENTS.md" "$CODEX_HOME/AGENTS.md"
@@ -69,6 +77,8 @@ tail -n +3 "$tmp/default-prompt" | cmp "$HOME/.codex/AGENTS.md" -
 
 printf 'broken = [\n' > "$HOME/.codex/config.toml"
 cp "$HOME/.codex/config.toml" "$tmp/invalid"
-sh "$root/install.sh"
-cmp "$root/config/config.toml" "$HOME/.codex/config.toml"
-cmp "$tmp/invalid" "$HOME/.codex"/config.toml.devskills-backup.*
+if sh "$root/install.sh" > "$tmp/invalid-log" 2>&1; then
+    printf '%s\n' 'Expected invalid TOML to be rejected' >&2
+    exit 1
+fi
+cmp "$tmp/invalid" "$HOME/.codex/config.toml"
