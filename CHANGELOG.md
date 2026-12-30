@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Reload global rules on every prompt and require current official stack documentation and full applicable headless CI.
 - Inject the Bitzzdev personal policy for matching active CLI accounts and move maximum CI testing and CI-only project dependency installation, builds, and tests into that policy.
 - Apply architecture decisions, stack research, documentation updates, and production readiness through the global rules.
 - Check authenticated project providers, pipelines, and deployment health, then fix failures until required checks pass.
