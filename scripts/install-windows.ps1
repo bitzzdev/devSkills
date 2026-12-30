@@ -279,8 +279,17 @@ foreach ($destination in $DestinationRoots | Sort-Object -Unique) {
         $folder = Join-Path $destination $name
         $old = Join-Path $folder 'SKILL.md'
         if ($name -notin $Skills.Name -and !(Test-Link $folder) -and [IO.File]::Exists($old) -and
-            !(Test-Link $old) -and @(Get-ChildItem -LiteralPath $folder -Force).Count -eq 1 -and
+            !(Test-Link $old) -and
             (Get-Digest $old) -in $Known[$name].Markdown) {
+            $count = @(Get-ChildItem -LiteralPath $folder -Force).Count
+            $marker = Join-Path $folder '.devskills-files'
+            $manifest = (Get-Digest $old) + '|./SKILL.md' + "`n"
+            if ($count -eq 2 -and [IO.File]::Exists($marker) -and !(Test-Link $marker) -and
+                [IO.File]::ReadAllText($marker) -eq $manifest) {
+                Remove-OwnedFile $marker
+            } elseif ($count -ne 1) {
+                continue
+            }
             Remove-OwnedFile $old
             if (!$DryRun) { [IO.Directory]::Delete($folder) }
         }

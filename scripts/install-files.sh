@@ -156,8 +156,15 @@ retire_old_skills() (
         skill=$directory/$name
         old=$skill/SKILL.md
         if [ ! -d "$root/skills/$name" ] && [ ! -L "$skill" ] &&
-           [ -f "$old" ] && [ ! -L "$old" ] && [ "$(hash_file "$old")" = "$markdown" ] &&
-           [ "$(find "$skill" -mindepth 1 -maxdepth 1 | awk 'END{print NR}')" -eq 1 ]; then
+           [ -f "$old" ] && [ ! -L "$old" ] && [ "$(hash_file "$old")" = "$markdown" ]; then
+            count=$(find "$skill" -mindepth 1 -maxdepth 1 | awk 'END{print NR}')
+            marker=$skill/.devskills-files
+            if [ "$count" -eq 2 ] && [ -f "$marker" ] && [ ! -L "$marker" ] &&
+               printf '%s|./SKILL.md\n' "$markdown" | cmp -s "$marker" -; then
+                retire_file "$marker"
+            elif [ "$count" -ne 1 ]; then
+                continue
+            fi
             retire_file "$old"
             if [ "$dry" -eq 0 ]; then rmdir "$skill"; fi
         fi
