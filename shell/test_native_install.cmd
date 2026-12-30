@@ -13,6 +13,9 @@ mkdir "%XDG_CONFIG_HOME%\kilo"
 mkdir "%XDG_CONFIG_HOME%\agent-skills"
 mkdir "%WORKSPACE%"
 > "%USERPROFILE%\.codex\AGENTS.md" echo Local Codex rules
+> "%USERPROFILE%\.codex\config.toml" echo developer_instructions = 'Keep my Codex instructions.'
+>> "%USERPROFILE%\.codex\config.toml" echo [features]
+>> "%USERPROFILE%\.codex\config.toml" echo shell_tool = true
 > "%USERPROFILE%\.codex\hooks.json" echo {"other":true,"hooks":{"UserPromptSubmit":[{"hooks":[{"type":"command","command":"echo existing"}]}]}}
 > "%WORKSPACE%\AGENTS.md" echo Local project rules
 copy /y "%WORKSPACE%\AGENTS.md" "%RUNNER_TEMP%\devskills-project-rules.md" >nul
@@ -28,6 +31,9 @@ call :assert_text "%USERPROFILE%\.codex\AGENTS.md" "## Commits, progress, and is
 call :assert_text "%USERPROFILE%\.codex\AGENTS.md" "## Architecture and stack research" || exit /b 1
 call :assert_text "%USERPROFILE%\.codex\AGENTS.md" "## Production readiness" || exit /b 1
 call :assert_text "%USERPROFILE%\.codex\AGENTS.md" "## CLI authentication, CI, and deployments" || exit /b 1
+call :assert_text "%USERPROFILE%\.codex\config.toml" "## Human writing" || exit /b 1
+call :assert_text "%USERPROFILE%\.codex\config.toml" "Keep my Codex instructions." || exit /b 1
+call :assert_text "%USERPROFILE%\.codex\config.toml" "shell_tool = true" || exit /b 1
 call :assert_text "%XDG_CONFIG_HOME%\agent-skills\bitzzdev.md" "## Maximum CI/CD testing" || exit /b 1
 call :assert_text "%USERPROFILE%\.codex\agents\dev.toml" "## Architecture and stack research" || exit /b 1
 call :assert_text "%USERPROFILE%\.codex\agents\dev.toml" "## Maximum CI/CD testing" || exit /b 1
@@ -61,10 +67,10 @@ if not errorlevel 1 (
 call "%~dp0..\install.cmd" --agent codex --main > "%RUNNER_TEMP%\devskills-main.log" || exit /b 1
 if exist "%USERPROFILE%\.codex\agents\dev.toml" exit /b 1
 call :assert_text "%USERPROFILE%\.codex\AGENTS.md" "Local Codex rules" || exit /b 1
-call :assert_text "%USERPROFILE%\.codex\AGENTS.md" "## Maximum CI/CD testing" || exit /b 1
+call :assert_text "%USERPROFILE%\.codex\config.toml" "## Maximum CI/CD testing" || exit /b 1
 call "%~dp0..\install.cmd" --agent codex > "%RUNNER_TEMP%\devskills-subagent.log" || exit /b 1
 if not exist "%USERPROFILE%\.codex\agents\dev.toml" exit /b 1
-findstr /l /c:"Maximum CI/CD testing" "%USERPROFILE%\.codex\AGENTS.md" >nul && exit /b 1
+findstr /l /c:"Maximum CI/CD testing" "%USERPROFILE%\.codex\config.toml" >nul && exit /b 1
 exit /b 0
 
 :assert_text
