@@ -76,3 +76,28 @@ These rules apply to documentation, commit messages, issue entries, code comment
   - Bullet points and bold text are used only where reading is made easier by them.
   - Specific facts are given in place of vague claims.
   - The existing voice and conventions of the repository are matched where they do not conflict with the rules above.
+
+## 12. Production readiness
+
+Every project must be kept production ready. The files below are to be created if they are missing, and updated whenever a change affects their content.
+
+- `README.md`, `CHANGELOG.md`, `PROGRESS.md`, `CURRENT_ISSUES.md` and `docs/`, as set out in section 7.
+- `USAGE.md`: installation, configuration, commands, examples and troubleshooting.
+- `SECURITY.md`: supported versions, how a vulnerability is reported and how reports are handled.
+- `CONTRIBUTING.md`: setup, workflow, coding standards, testing and review.
+- `CODE_OF_CONDUCT.md`: expected behavior, reporting and enforcement.
+- `TERMS_AND_CONDITIONS.md` and `PRIVACY.md`: terms of use and the handling of data.
+- `LICENSE` and third-party notices.
+- `SUPPORT.md`: where help can be obtained.
+- `.env.example`, `.gitignore`, `.editorconfig`, issue and pull request templates, `CODEOWNERS`, CI/CD configuration and dependency update configuration.
+- Where the project is deployed or released: deployment, rollback, backup, recovery, monitoring and architecture documents in `docs/`.
+
+Any other file that is needed for the project to be run, maintained or released safely is also to be added. Files that do not apply are left out, and the reason is recorded in `PROGRESS.md`.
+
+The following limits apply:
+
+- Content must be based on what the repository actually does. Features, guarantees, contacts, response times and compliance claims are never to be invented.
+- A license is not chosen, and an existing one is not changed, without human approval.
+- Legal documents are marked as drafts until they have been reviewed and approved by a human.
+- Missing facts, such as a contact address, a legal entity or a jurisdiction, are marked as `TODO` and recorded in `CURRENT_ISSUES.md`.
+- A project is not described as production ready while any required item is open.
