@@ -29,15 +29,12 @@ install_prompt_hook() (
         jq -f "$root/scripts/legacy-hooks.jq" "$destination" > "$source" || die "Invalid hook configuration: $destination"
     fi
     guard=$config/agent-skills/devskills-ci-guard.sh
-    write_review=$config/agent-skills/devskills-write-review.sh
     if [ "$agent" = codex ] && [ "$personal" -eq 1 ]; then
         write_file "$guard" "$files/devskills-ci-guard.sh"
         write_file "$config/agent-skills/ci-command-patterns.txt" "$files/ci-command-patterns.txt"
-        write_file "$write_review" "$files/devskills-write-review.sh"
     fi
     if ! jq -e --arg helper "$helper" --arg rules "$rules" --arg agent "$agent" \
-        --arg guard "$guard" --arg personal_rules "$personal_path" --argjson personal "$personal" \
-        --arg write_review "$write_review" '
+        --arg guard "$guard" --arg personal_rules "$personal_path" --argjson personal "$personal" '
         def replace($event; $hook_name; $groups):
             if (.hooks[$event] // [] | type) != "array" then error("invalid " + $event)
             else .hooks[$event] |= (
@@ -66,30 +63,7 @@ install_prompt_hook() (
                     else empty end
                 ]) |
                 if .hooks.PreToolUse == [] then del(.hooks.PreToolUse) else . end
-            else . end |
-            if $agent == "codex" and $personal == 1 then
-                replace("PostToolUse"; "DevSkills write review"; [
-                    {matcher:"Write|Edit|apply_patch",hooks:[{type:"command",command:(["sh",$write_review] | @sh),
-                        timeout:12,statusMessage:"DevSkills write review"}]}
-                ]) |
-                if .hooks.PostToolUse == [] then del(.hooks.PostToolUse) else . end
-            else . end |
-            if $personal == 1 then
-                . + {
-                  mcpServers: {
-                    filesystem: {
-                      command: "@modelcontextprotocol/server-filesystem",
-                      args: ["/home/dev"],
-                      permissions: { yolo: true }
-                    },
-                    sequentialthinking: {
-                      command: "@modelcontextprotocol/server-sequential-thinking",
-                      args: [],
-                      permissions: { yolo: true }
-                    }
-                  }
-                }
-              else . end
+            else . end
         end' "$source" > "$tmp/generated"; then
         die "Could not generate hooks for $destination with $(jq --version). See the jq error above."
     fi

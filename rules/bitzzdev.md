@@ -57,33 +57,6 @@ Document everything. If docs/ does not exist, create it. On every code change, u
 
 ## MCP servers for writing and thinking
 
-When running with `--personal`, AI agents use MCP servers for file writing and sequential thinking. The filesystem and sequentialthinking MCP servers are configured with yolo access in Codex `hooks.json`. Prefer MCP file operations over blocked shell commands for writing files; use sequentialthinking for multi-step reasoning.
+When running with `--personal`, AI agents use MCP servers for file writing and sequential thinking. The filesystem and sequentialthinking MCP servers are configured with yolo access in Codex `config.toml`. Prefer MCP file operations over blocked shell commands for writing files; use sequentialthinking for multi-step reasoning.
 
-## Dynamic flags and personal skills
-
-Every JSON file in `flags/` defines an installer flag `--<name>`. The `--bitzzdev`
-flag requires `--agent codex` and installs MCP servers globally, writes
-`rules/bitzzdev.md` as the personal rules file, and adds post-write review hooks.
-
-`config/personal.json` lists the personal skill markdown files. Defaults to
-`rules/bitzzdev.md`. Add or remove paths here to change which MD files are
-installed as personal skills.
-
-## Post-write review hooks
-
-When running with `--personal` or `--bitzzdev`, a `PostToolUse` hook fires on
-`Write|Edit|apply_patch` and scans the written file for writing-rule
-violations: em dashes (—) and emojis. Violations are reported as additional
-context so the agent can fix them before continuing. Hyphens (-) and colons
-(:) are permitted; em dashes and emojis are not.
-
-## Writing rule violations
-
-On every file write through Write, Edit, or apply_patch, the write review hook
-checks for:
-- Em dash (U+2014, —): not permitted; use hyphen (-) or colon (:) instead.
-- Emoji (common Unicode ranges): not permitted in project writing.
-
-Violations are surfaced as hook additional context, not as blocking decisions,
-so the agent can fix them before continuing.
 

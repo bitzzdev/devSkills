@@ -9,6 +9,9 @@ tracking stays in force mid-session. It mirrors the issues summary carried in PR
 None tracked yet.
 
 ## Resolved
+- Removed post-write review hooks: MCP servers configured in `config.toml` instead of `hooks.json`; removed `config/personal.json`; personal skill markdown files defined in `flags/<name>.json` under `personal_skills`;
+  added `config` array to flag JSON for writing content to specified files.
+- Removed `scripts/prompt-hooks/devskills-write-review.sh` and post-write review hook documentation from `rules/AGENTS.md` and `rules/bitzzdev.md`.
 - Added `sudo` support in flag commands: commands starting with `sudo` run with elevated privileges. The installer runs each entry as-is and verifies sudo is available when needed.
 
 - `jq: error: syntax error, unexpected label` in `scripts/install-prompt-hooks.sh` because `label` is a jq reserved keyword. Renamed the parameter to `$hook_name` and verified personal-mode installation with jq 1.6. Fixed in `b8d5e06`.

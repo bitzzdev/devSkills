@@ -17,8 +17,10 @@
 - [x] Codex `--personal` UserPromptSubmit hook prints both AGENTS.md and bitzdev.md personal rules (`scripts/install-prompt-hooks.sh`)
 - [x] Added branch and promotion automation rules to `rules/AGENTS.md` and `rules/bitzzdev.md`
 - [x] Added documentation-always-current rule to `rules/AGENTS.md` and `rules/bitzzdev.md`
-- [x] Added MCP servers (filesystem, sequentialthinking) with yolo access to Codex hooks.json when `--personal` (`scripts/install-prompt-hooks.sh`)
+- [x] Removed post-write review hooks: MCP servers configured in `config.toml` instead of `hooks.json`; removed `config/personal.json`; personal skills in `flags/<name>.json` under `personal_skills`.
 - [x] Added MCP servers for writing and thinking rule to `rules/AGENTS.md` and `rules/bitzzdev.md`
+- [x] Added `config` array to flag JSON: writes content to specified files (e.g. MCP servers to `config.toml`).
+- [x] Removed `scripts/prompt-hooks/devskills-write-review.sh` and post-write review hook documentation from rules files.
 - [x] Added `npm install -g` of MCP servers to install.sh when `--personal` is passed (`scripts/install-files.sh`)
 - [x] All branches (dev, pre-prod) synced on GitHub and GitLab without force-pushing
 - [x] Fixed MCP server package name: `server-sequentialthinking` -> `server-sequential-thinking`

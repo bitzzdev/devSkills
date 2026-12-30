@@ -43,11 +43,11 @@ while [ "$#" -gt 0 ]; do
     shift
 done
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/devskills-install.XXXXXXXX")
-
 # Dynamic flag system: every JSON in flags/ defines a flag.
 # Commands in each flag file are exact shell commands to run.
 # Special keywords: personal-skills, personal-hooks (set personal mode).
 # Commands starting with "sudo" are run with sudo.
+# config array writes content to specified files (e.g. MCP servers to config.toml).
 for flag in $extra_flags; do
     flag_file="$root/flags/$flag.json"
     [ -f "$flag_file" ] || continue
@@ -55,13 +55,13 @@ for flag in $extra_flags; do
     if [ -n "$req_agent" ]; then
         case "$selection " in *" $req_agent "*) ;; *) die "--$flag requires --agent $req_agent.";; esac
     fi
+    flag_personal_skills=$(command -v jq >/dev/null 2>&1 && jq -r .personal_skills[] "$flag_file" 2>/dev/null || printf "rules/bitzzdev.md")
     command -v jq >/dev/null 2>&1 && jq -r '.commands[]' "$flag_file" > "$tmp/flag-commands" || printf '' > "$tmp/flag-commands"
     while IFS= read -r cmd; do
         [ -z "$cmd" ] && continue
         case $cmd in
             personal-skills)
                 personal=1
-                personal_config=$(command -v jq >/dev/null 2>&1 && jq -r '.personal_config // "config/personal.json"' "$flag_file" || printf 'config/personal.json')
                 ;;
             personal-hooks)
                 personal=1
@@ -82,6 +82,24 @@ for flag in $extra_flags; do
                 esac;;
         esac
     done < "$tmp/flag-commands"
+
+    # Write config content to specified files (e.g. MCP servers to config.toml)
+    command -v jq >/dev/null 2>&1 && jq -c '.config[]?' "$flag_file" > "$tmp/flag-config" 2>/dev/null || printf '' > "$tmp/flag-config"
+    while IFS= read -r cfg_entry; do
+        [ -z "$cfg_entry" ] && continue
+        cfg_file=$(printf '%s' "$cfg_entry" | jq -r '.file')
+        cfg_content=$(printf '%s' "$cfg_entry" | jq -r '.content')
+        # Substitute variables in file path
+        cfg_file=$(printf '%s' "$cfg_file" | sed "s|\$codex|$codex|g")
+        if [ "$dry" -eq 1 ]; then
+            printf "would-write-config: %s\n" "$cfg_file"
+            continue
+        fi
+        directory=$(dirname -- "$cfg_file")
+        mkdir -p "$directory"
+        printf '%s' "$cfg_content" >> "$cfg_file"
+        printf 'write-config: %s\n' "$cfg_file"
+    done < "$tmp/flag-config"
 done
 
 if [ "$personal" -eq 1 ]; then
@@ -133,14 +151,8 @@ case "$selection " in
         write_file "$path" "$tmp/codex-config"
         if [ "$personal" -eq 1 ]; then
             # Write each personal skill markdown to the agent-skills dir.
-            personal_config_file="$root/$personal_config"
-            if [ -f "$personal_config_file" ] && command -v jq >/dev/null 2>&1; then
-                skills=$(jq -r '.skills // .default // [] | .[]' "$personal_config_file")
-            else
-                skills="rules/bitzzdev.md"
-            fi
-            for skill in $skills; do
-                skill_name=$(basename "$skill")
+            for skill in $flag_personal_skills; do
+                skill_name=$(basename -- "$skill")
                 dest="$config/agent-skills/$skill_name"
                 write_file "$dest" "$root/$skill"
             done

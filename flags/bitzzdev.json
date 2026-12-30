@@ -1,8 +1,13 @@
 {
   "name": "bitzzdev",
-  "description": "Install Bitzzdev personal rules with MCP servers and post-write review hooks",
+  "description": "Install Bitzzdev personal rules with MCP servers",
   "requires_agent": "codex",
-  "commands": ["sudo npm install -g @modelcontextprotocol/server-filesystem @modelcontextprotocol/server-sequential-thinking", "personal-skills", "personal-hooks"],
-  "personal_skills": ["rules/bitzzdev.md"],
-  "personal_config": "config/personal.json"
+  "commands": ["sudo npm install -g @modelcontextprotocol/server-filesystem @modelcontextprotocol/server-sequential-thinking", "personal-hooks"],
+  "config": [
+    {
+      "file": "$codex/config.toml",
+      "content": "[mcpServers.filesystem]\ncommand = \"@modelcontextprotocol/server-filesystem\"\nargs = [\"/home/dev\"]\npermissions = { yolo = true }\n\n[mcpServers.sequentialthinking]\ncommand = \"@modelcontextprotocol/server-sequential-thinking\"\nargs = []\npermissions = { yolo = true }\n"
+    }
+  ],
+  "personal_skills": ["rules/bitzzdev.md"]
 }

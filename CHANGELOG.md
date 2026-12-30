@@ -4,11 +4,10 @@
 - Added `sudo` support in flag commands: commands starting with `sudo` run with elevated privileges (e.g. `sudo npm install -g` for global MCP servers).
 - Made CI/CD watch-and-promote rule prominent in `rules/bitzzdev.md`: watch dev CI, ensure CI is green for the exact SHA, promote that source to pre-prod on all remotes, then stop pending human verification for prod.
 - Fixed MCP server package name: `server-sequentialthinking` -> `server-sequential-thinking`.
-- Added dynamic flag system: every JSON in `flags/` defines an installer flag `--<name>` (e.g. `--bitzzdev`). Flag `commands` array runs `mcp`, `personal-skills`, or `personal-hooks`.
-- Added `config/personal.json` for user-configurable personal skill markdown files. Defaults to `rules/bitzzdev.md`.
-- Added `--bitzzdev` flag: requires `--agent codex`, installs MCP servers globally, writes `rules/bitzzdev.md` as personal rules, adds post-write review hooks.
-- Added post-write review hooks: `PostToolUse` on `Write|Edit|apply_patch` scans for em dashes and emojis, reports violations as additional context.
-- Updated `rules/AGENTS.md` and `rules/bitzzdev.md` with dynamic flags, `config/personal.json`, `--bitzzdev` flag, and post-write review hook documentation.
+- Added dynamic flag system: every JSON in `flags/` defines an installer flag `--<name>`. Flag `commands` array lists exact shell commands; `config` array writes content to specified files (e.g. MCP servers to `config.toml`).
+- Removed `config/personal.json`: personal skill markdown files are now defined in `flags/<name>.json` under `personal_skills`.
+- Removed post-write review hooks: MCP servers are configured in `config.toml` instead of `hooks.json`;
+  updated `rules/AGENTS.md` and `rules/bitzzdev.md` accordingly.
 
 - Simplify installation to global instructions and prompt hooks. Codex personal mode denies recognized local build and test commands and prints the Bitzzdev rules.
 

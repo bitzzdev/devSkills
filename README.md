@@ -16,32 +16,18 @@ On Windows, use `install.cmd` with the same options. Repeat `--agent NAME`
 to select multiple clients. Omit it to install shared rules for all supported
 clients. Use `--dry-run` to preview writes.
 
-## Dynamic flags
-
-Every JSON file in `flags/` defines an installer flag `--<name>`. The flag's
-`commands` array tells the installer what to do:
-- `mcp` — install MCP servers globally
-- `personal-skills` — write personal skill markdown files
-- `personal-hooks` — add post-write review hooks to the agent's hooks.json
-
-`config/personal.json` lists the personal skill markdown files. Defaults to
-`rules/bitzzdev.md`. Add or remove paths here to change which MD files are
-installed as personal skills when `--personal` or a flag with `personal-skills`
-is used.
-
-The `--bitzzdev` flag requires `--agent codex` and installs MCP servers,
-writes `rules/bitzzdev.md` as the personal rules file, and adds post-write
-review hooks.
-
-## Post-write review hooks
-
-When running with `--personal` or `--bitzzdev`, a `PostToolUse` hook fires on
-`Write|Edit|apply_patch` and scans the written file for writing-rule
-violations: em dashes (—) and emojis. Violations are reported as additional
-context so the agent can fix them before continuing. Hyphens (-) and colons
-(:) are permitted; em dashes and emojis are not.
-
+## Dynamic flags\
+\
+Every JSON file in `flags/` defines an installer flag `--<name>`. The flag's\
+`commands` array lists exact shell commands to run. Commands starting with\
+`sudo` run with elevated privileges (e.g. global npm installs). Special\
+keywords: `personal-skills` and `personal-hooks` set personal mode.\
+\
+The `--bitzzdev` flag requires `--agent codex` and installs MCP servers\
+globally, writes `rules/bitzzdev.md` as the personal rules file.\
+\
 ## Standard Codex install
+
 
 A standard Codex install adds the shared [AGENTS.md](rules/AGENTS.md) to
 `developer_instructions` in `$CODEX_HOME/config.toml` and installs a
@@ -94,6 +80,11 @@ Example:
   "name": "bitzzdev",
   "commands": ["sudo npm install -g @modelcontextprotocol/server-filesystem @modelcontextprotocol/server-sequential-thinking", "personal-skills", "personal-hooks"],
   "personal_skills": ["rules/bitzzdev.md"],
-  "personal_config": "config/personal.json"
+  "config": [
+    {
+      "file": "$codex/config.toml",
+      "content": "[mcpServers.filesystem]\ncommand = \"@modelcontextprotocol/server-filesystem\"\nargs = [\"/home/dev\"]\npermissions = { yolo = true }\n\n[mcpServers.sequentialthinking]\ncommand = \"@modelcontextprotocol/server-sequential-thinking\"\nargs = []\npermissions = { yolo = true }\n"
+    }
+  ]
 }
 ```
