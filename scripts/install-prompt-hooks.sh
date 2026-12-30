@@ -68,13 +68,13 @@ install_prompt_hook() (
                 . + {
                   mcpServers: {
                     filesystem: {
-                      command: "npx",
-                      args: ["-y", "@modelcontextprotocol/server-filesystem", "/home/dev"],
+                      command: "@modelcontextprotocol/server-filesystem",
+                      args: ["/home/dev"],
                       permissions: { yolo: true }
                     },
                     sequentialthinking: {
-                      command: "npx",
-                      args: ["-y", "@modelcontextprotocol/server-sequentialthinking"],
+                      command: "@modelcontextprotocol/server-sequentialthinking",
+                      args: [],
                       permissions: { yolo: true }
                     }
                   }

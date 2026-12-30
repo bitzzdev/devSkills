@@ -34,6 +34,10 @@ done
 if [ "$personal" -eq 1 ]; then
     case "$selection " in *" codex "*) ;; *) die '--personal requires --agent codex.';; esac
     command -v jq >/dev/null 2>&1 || die 'Install jq before enabling the Codex personal hooks.'
+    command -v npm >/dev/null 2>&1 || die 'Install npm before enabling the Codex personal MCP servers.'
+    printf 'Installing Codex MCP servers globally...
+'
+    npm install -g @modelcontextprotocol/server-filesystem @modelcontextprotocol/server-sequentialthinking
 fi
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/devskills-install.XXXXXXXX")
 trap 'rm -rf -- "$tmp"' 0

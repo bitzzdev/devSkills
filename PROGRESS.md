@@ -17,7 +17,8 @@
 - [x] Added documentation-always-current rule to `rules/AGENTS.md` and `rules/bitzzdev.md`
 - [x] Added MCP servers (filesystem, sequentialthinking) with yolo access to Codex hooks.json when `--personal` (`scripts/install-prompt-hooks.sh`)
 - [x] Added MCP servers for writing and thinking rule to `rules/AGENTS.md` and `rules/bitzzdev.md`
-- [x] All branches (dev, pre-prod) synced on GitHub and GitLab without force-pushing (`3722fe8` -> pre-prod `4272367`)
+- [x] Added `npm install -g` of MCP servers to install.sh when `--personal` is passed (`scripts/install-files.sh`)
+- [x] All branches (dev, pre-prod) synced on GitHub and GitLab without force-pushing
 
 ## In progress
 - [ ] None

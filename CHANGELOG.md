@@ -23,6 +23,7 @@
 - Added documentation-always-current rule to `rules/AGENTS.md` and `rules/bitzzdev.md`: document everything; create docs/ if missing; on every code change update docs/, CHANGELOG.md, README.md, PROGRESS.md, and CURRENT_ISSUES.md so documentation always reflects the current state of the repository.
 - Added MCP servers (filesystem, sequentialthinking) to Codex `hooks.json` `mcpServers` when `--personal` is used, so agents can use MCP file operations and sequential thinking instead of blocked shell commands like `python`.
 - Added MCP servers (filesystem, sequentialthinking) with `permissions: { yolo: true }` to Codex `hooks.json` when `--personal` is used. Added rule that AI agents use MCP file operations for writing and sequentialthinking for multi-step reasoning.
+- Added `npm install -g @modelcontextprotocol/server-filesystem @modelcontextprotocol/server-sequentialthinking` to install.sh when `--personal` is passed, so MCP servers are installed globally and always available. Updated hooks.json to reference global binaries directly instead of `npx -y`.
 - Apply context-rich commits, progress and issue tracking, and general code quality through the global rules.
 - Make human writing, critical thinking, and full headless CI part of the installed rules.
 - Restore specialized workflows and reference guides from the earlier skill catalog.
