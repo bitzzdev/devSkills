@@ -3,6 +3,9 @@
 The installer copies the [Codex config](https://developers.openai.com/codex/config-reference)
 byte for byte. CI pins Codex 0.180.0 and uses Node.js 24. The
 `additional_developer_instructions` setting requires orchestrator support.
+In Codex 0.180.0, relative paths in the
+[user config layer](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/config/src/loader/mod.rs)
+resolve against the config directory.
 Codex loads the Sequential Thinking server
 from `mcp_servers` before the [prompt MCP hook](https://developers.openai.com/codex/hooks)
 can call it. The server documents its [tool schema and Node.js requirement](https://github.com/modelcontextprotocol/servers/tree/main/src/sequentialthinking).

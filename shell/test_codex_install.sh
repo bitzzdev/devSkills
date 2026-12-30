@@ -31,7 +31,7 @@ cmp "$root/config/config.toml" "$CODEX_HOME/config.toml"
 sed -n '1p' "$CODEX_HOME/config.toml" | grep -q '^additional_developer_instructions = '
 sed -n '2p' "$CODEX_HOME/config.toml" | grep -q '^model_instructions_file = '
 cmp "$tmp/original-config" "$CODEX_HOME"/config.toml.devskills-backup.*
-codex mcp get sequential-thinking --json |
+(cd "$project" && codex mcp get sequential-thinking --json) |
     jq -e '.transport | .command == "npx" and .args == ["-y", "@modelcontextprotocol/server-sequential-thinking"]' >/dev/null
 grep -Fxq 'Project rules' "$project/AGENTS.md"
 test "$(find "$project" -type f -print)" = "$project/AGENTS.md"

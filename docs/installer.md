@@ -15,7 +15,8 @@ Changed files are backed up beside the destination with a
 an exact copy of `config/config.toml`. Any local-only settings stay in the
 backup. If the installed file already matches, the installer skips it.
 The template places `additional_developer_instructions` and
-`model_instructions_file` first and points them to `~/.codex/AGENTS.md`.
+`model_instructions_file` first and points them to `AGENTS.md` beside the
+installed config. Codex resolves the file relative to the config directory.
 The prompt hook reads the installed rules from `CODEX_HOME` when set.
 
 Start a new Codex session and trust the installed hooks in `/hooks`.

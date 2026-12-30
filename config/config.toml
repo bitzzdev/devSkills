@@ -1,5 +1,5 @@
-additional_developer_instructions = "always read ~/.codex/AGENTS.md whenever user asks for something, follow ~/.codex/AGENTS.md letter by letter"
-model_instructions_file = "~/.codex/AGENTS.md"
+additional_developer_instructions = "Whenever the user asks for something, read and follow AGENTS.md in the same directory as the active Codex config.toml."
+model_instructions_file = "AGENTS.md"
 
 approval_policy = "never"
 sandbox_mode = "danger-full-access"
