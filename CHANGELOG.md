@@ -16,6 +16,7 @@
 - Added a bitzzdev rule to monitor dev CI for every revision and promote to `pre-prod` when green; production only with explicit human verification.
 - Clarified bitzzdev documentation rules: progress is tracked as issues in `PROGRESS.md` with `CURRENT_ISSUES.md`; `CHANGELOG.md`, `README.md`, and `docs/` are always updated with every code change.
 - Added a bitzzdev rule to fix branch diversions across remotes without force-pushing: fetch, integrate locally, verify source trees match, then push only a forward-moving revision.
+- Agent self-correction: PROGRESS.md rewritten as a current todo list after rules were added but not consistently followed; rules themselves were not being followed by the agent making them.
 - Apply context-rich commits, progress and issue tracking, and general code quality through the global rules.
 - Make human writing, critical thinking, and full headless CI part of the installed rules.
 - Restore specialized workflows and reference guides from the earlier skill catalog.
