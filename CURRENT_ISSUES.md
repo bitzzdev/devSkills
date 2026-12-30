@@ -6,12 +6,12 @@ tracking stays in force mid-session. It mirrors the issues summary carried in PR
 
 ## Open
 
-- Sequential Thinking returns MCP result JSON as a text block. Codex parses that block as a `UserPromptSubmit` result and rejects the tool-specific fields.
 
 - Section 13 requires dispatch-only promotion and same-SHA GitLab sync. This repository currently has only the installer validation workflow.
 - The GitHub integration cannot list Actions secrets (HTTP 403), so `GITLAB_TOKEN` availability is unverified. A maintainer can check **Settings > Secrets and variables > Actions**. If it is missing, create an expiring repository access token in GitLab under **Settings > Access tokens** with the `write_repository` scope and a role permitted to push to the target branches. Save the value in GitHub under **New repository secret** with the name `GITLAB_TOKEN`.
 
 ## Resolved
+- The Sequential Thinking prompt hook now returns Codex continuation JSON through the stdio adapter. [CI](https://github.com/bitzzdev/devSkills/actions/runs/52803465432) verified replies from the real MCP server for both hook and ordinary calls.
 - Template-first upgrades retain local-only settings and the repository key order. [CI](https://github.com/bitzzdev/devSkills/actions/runs/52802375558) verified key positions, TOML types, backups, and reinstall behavior after the [initial round-trip failure](https://github.com/bitzzdev/devSkills/actions/runs/52802141312).
 - The installer no longer uses the App Server config read that [failed after the instruction keys were added](https://github.com/bitzzdev/devSkills/actions/runs/52798957395). A config-relative `model_instructions_file` passed on a custom `CODEX_HOME` in [CI](https://github.com/bitzzdev/devSkills/actions/runs/52800788351).
 - Existing Codex configurations now receive template key updates. [CI](https://github.com/bitzzdev/devSkills/actions/runs/52796338472) verified preservation of local-only settings.
