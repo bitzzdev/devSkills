@@ -1,8 +1,0 @@
-(cargo([.]exe)?([ ]+[+][^ ]+)?([ ]+--[a-z-]+)*[ ]+(build|b|check|c|test|t|bench|run|r|clippy|fetch|install|nextest|rustc|doc))
-(rustc|rustup[ ]+(install|update|toolchain[ ]+install|component[ ]+add))
-(make|gmake|ninja|cmake[ ]+--build|ctest|meson[ ]+(compile|test)|gcc|g[+][+]|clang([+][+])?)
-((npm|pnpm|yarn|bun)([.]cmd)?[ ]+(install|i|ci|add|test|t|build|run[ ]+(build|test|lint|check|typecheck)(:[a-z0-9_-]+)?))
-((pip[0-9]*|pipx|uv[ ]+pip)[ ]+install|(python[0-9]*|py)[ ]+-m[ ]+pip[ ]+install|uv[ ]+(sync|build)|pytest|tox)
-(go[ ]+(build|test|run|install|mod[ ]+download)|dotnet[ ]+(build|test|publish|restore))
-((mvnw?|gradlew?)([.]bat)?[ ]+(build|assemble|package|test|verify|install|check))
-(docker[ ]+(build|buildx[ ]+build))

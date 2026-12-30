@@ -1,5 +1,0 @@
-# GitLab is a synchronized repository mirror.
-# Build and test validation runs only in GitHub Actions on dev.
-workflow:
-  rules:
-    - when: never
