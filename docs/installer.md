@@ -14,7 +14,8 @@ Changed files are backed up beside the destination with a
 `.devskills-backup.*` suffix. Identical files are skipped. Existing
 `config.toml` files stay in place, including their provider and sandbox
 settings. For a fresh installation, review the repository template before
-launching Codex. It uses Kilo and grants full local access.
+launching Codex. It uses Kilo's [OpenAI-compatible gateway](https://kilo.ai/docs/gateway/api-reference)
+at `https://ai-gateway.kilo.ai/api/v1` and grants full local access.
 
 Start a new Codex session and trust the installed hooks in `/hooks`.
 The prompt hook prints the global rules. The Git hook uses Node.js to

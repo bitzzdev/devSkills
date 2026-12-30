@@ -10,6 +10,6 @@ model_verbosity = "high"
 
 [model_providers.kilo]
 name = "Kilo Gateway"
-base_url = "https://kilo.ai"
+base_url = "https://ai-gateway.kilo.ai/api/v1"
 env_key = "KILO_KEY"
 wire_api = "responses"
