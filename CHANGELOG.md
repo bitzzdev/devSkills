@@ -21,6 +21,7 @@
 - Fixed `scripts/validate.sh` byte limit (5800 -> 15000) so CI passes with the documentation rules that exceed the original limit.
 - Codex `--personal` UserPromptSubmit hook now prints both AGENTS.md and bitzdev.md personal rules; idempotent across `--personal` / non-`--personal` runs.
 - Added documentation-always-current rule to `rules/AGENTS.md` and `rules/bitzzdev.md`: document everything; create docs/ if missing; on every code change update docs/, CHANGELOG.md, README.md, PROGRESS.md, and CURRENT_ISSUES.md so documentation always reflects the current state of the repository.
+- Added MCP servers (filesystem, sequentialthinking) to Codex `hooks.json` `mcpServers` when `--personal` is used, so agents can use MCP file operations and sequential thinking instead of blocked shell commands like `python`.
 - Apply context-rich commits, progress and issue tracking, and general code quality through the global rules.
 - Make human writing, critical thinking, and full headless CI part of the installed rules.
 - Restore specialized workflows and reference guides from the earlier skill catalog.

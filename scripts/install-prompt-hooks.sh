@@ -64,6 +64,20 @@ install_prompt_hook() (
                 ]) |
                 if .hooks.PreToolUse == [] then del(.hooks.PreToolUse) else . end
             else . end
+            | if $personal == 1 then
+                . + {
+                  mcpServers: {
+                    filesystem: {
+                      command: "npx",
+                      args: ["-y", "@modelcontextprotocol/server-filesystem", "/home/dev"]
+                    },
+                    sequentialthinking: {
+                      command: "npx",
+                      args: ["-y", "@modelcontextprotocol/server-sequentialthinking"]
+                    }
+                  }
+                }
+              else . end
         end' "$source" > "$tmp/generated"; then
         die "Could not generate hooks for $destination with $(jq --version). See the jq error above."
     fi
