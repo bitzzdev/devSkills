@@ -13,6 +13,7 @@
 - [x] Pushed merge to both GitHub and GitLab dev (both fast-forwards)
 - [x] CI green for merge commit `92faf49` and `a6b3905`
 - [x] Promoted `a6b3905` to pre-prod on both GitHub and GitLab (`9e7c6f0`)
+- [x] Codex `--personal` UserPromptSubmit hook now prints both AGENTS.md and bitzdev.md personal rules (`scripts/install-prompt-hooks.sh`)
 
 ## In progress
 - [ ] None

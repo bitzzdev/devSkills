@@ -19,6 +19,7 @@ None tracked yet.
 - Fixed `scripts/validate.sh` byte limit (5800 -> 9000) so CI passes with the documentation rules that exceed the original limit.
 - Merged GitLab dev lineage into local dev without force-pushing (`92faf49`): fetched GitLab dev, merged into local dev, resolved conflicts by taking our version, pushed to both remotes as fast-forwards.
 - Promoted dev commit `a6b3905` to pre-prod on both GitHub and GitLab (`9e7c6f0`) after CI was green.
+- Codex `--personal` UserPromptSubmit hook now prints both AGENTS.md and bitzdev.md personal rules. Fixed idempotency: running non-`--personal` after `--personal` removes the personal rules hook; re-running `--personal` deduplicates.
 
 ## Rules
 
