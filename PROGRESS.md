@@ -16,11 +16,12 @@
 - [x] Codex `--personal` UserPromptSubmit hook prints both AGENTS.md and bitzdev.md personal rules (`scripts/install-prompt-hooks.sh`)
 - [x] Added branch and promotion automation rules to `rules/AGENTS.md` and `rules/bitzzdev.md` (ensure branches exist, GitLab path matches GitHub, watch dev CI until green then promote to pre-prod without human confirmation, prod only with human verification, maximize automation before stopping)
 - [x] Added documentation-always-current rule to `rules/AGENTS.md` and `rules/bitzzdev.md` (create docs/ if missing, update docs/, CHANGELOG.md, README.md, PROGRESS.md, CURRENT_ISSUES.md on every code change)
+- [x] Pushed `6ef7144` to GitHub dev, CI green, pushed to GitLab dev
+- [x] Promoted dev `6ef7144` to pre-prod on both GitHub and GitLab (`356b5fb`)
 
 ## In progress
 - [ ] None
 
 ## Future plans
-- [ ] Push new rules to GitHub and GitLab dev, watch CI until green, promote to pre-prod
-- [ ] Promote to prod only with explicit human verification of the exact `pre-prod` revision
+- [ ] Promote to prod only with explicit human verification of the exact `pre-prod` revision (`356b5fb`)
 - [ ] Keep PROGRESS.md, CURRENT_ISSUES.md, CHANGELOG.md, README.md, docs/ current with every code change
