@@ -42,9 +42,17 @@ if command -v jq >/dev/null 2>&1; then
     jq -e '.hooks.userPromptTransformed[0].exec == "sh"' "$HOME/.copilot/hooks/devskills-prompt-rules.json" > /dev/null
 fi
 test -s "$XDG_CONFIG_HOME/opencode/plugins/devskills-prompt-rules.js"
-for folder in .agents .claude .cursor .gemini .kiro; do
-    test -f "$HOME/$folder/skills/seo/SKILL.md"
-    test ! -e "$HOME/$folder/skills/errorDocs"
+for folder in "$HOME/.agents/skills" "$HOME/.claude/skills" "$HOME/.cursor/skills" \
+    "$HOME/.gemini/skills" "$HOME/.kiro/skills" "$HOME/.copilot/skills" \
+    "$HOME/.pi/agent/skills" "$HOME/.codeium/windsurf/skills" "$XDG_CONFIG_HOME/opencode/skills"; do
+    for spec in "$root"/skills/*/SKILL.md; do
+        relative=${spec#"$root/skills/"}
+        cmp "$spec" "$folder/$relative"
+    done
+    cmp "$root/skills/minecraft-fabric-mod/references/fabric-mod-json.md" \
+        "$folder/minecraft-fabric-mod/references/fabric-mod-json.md"
+    test ! -e "$folder/errorDocs"
+    test ! -e "$folder/human-writing"
 done
 (cd "$workspace" && sh "$root/install.sh") > "$tmp/reinstall"
 if grep -q '^write:' "$tmp/reinstall"; then cat "$tmp/reinstall"; exit 1; fi

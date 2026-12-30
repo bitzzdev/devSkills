@@ -1,6 +1,6 @@
 ---
 name: architecture
-description: Design systems, services, and APIs; record design decisions as ADRs before building new components.
+description: Create or evaluate architecture decision records when choosing technologies, documenting trade-offs, or revisiting a system decision.
 trigger: designing a new system, service, API, or component
 personal: false
 ---

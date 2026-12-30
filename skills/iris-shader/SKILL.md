@@ -17,3 +17,5 @@ Do not fix from memory; open versioned docs for errors.
 
 ## Don't
 - Do not fix from memory; open versioned docs for errors
+
+See the shaderpack reference for [shader programs](references/shader-programs.md), [uniforms](references/common-uniforms.md), [example effects](references/common-effects.md), and [shaders.properties](references/shaders-properties.md).

@@ -1,27 +1,8 @@
 ---
 name: web-app-layout-check
-description: Verify coded website layout across screen sizes using global Playwright MCP and WebKit on Linux/macOS (Chromium only where required) before considering UI work complete.
-trigger: web app, website, or UI layout implemented or changed
-personal: false
+description: Verify web layout, responsive behavior, and visual regressions in a headless browser. Use when UI changes affect rendering, interaction, or screen-size behavior.
 ---
 
 # Web App Layout Check
 
-Check for a global Playwright MCP server; if unavailable, install it globally first. Check for a global browser engine; use WebKit on Linux and macOS, and Chromium only where required.
-
-Render the coded website/layout at multiple screen sizes (mobile, tablet, desktop). Compare rendered output to the intended layout; report any misalignment or breakage.
-
-Block completion until layout is verified across all target screen sizes.
-
-If Playwright or the required browser engine is unavailable, install globally first.
-
-## Do
-- Check for a global Playwright MCP server; if unavailable, install it globally first
-- Check for a global browser engine; use WebKit on Linux and macOS, Chromium only where required
-- Render the coded website/layout at multiple screen sizes (mobile, tablet, desktop)
-- Compare rendered output to the intended layout; report any misalignment or breakage
-- Block completion until layout is verified across all target screen sizes
-
-## Don't
-- Do not mark UI work complete without cross-screen-size verification
-- Do not skip Playwright/browser engine installation when unavailable
+Use the project's configured CI and browser test tools. Start the real built application with isolated fixtures. Exercise mobile, tablet, and desktop viewports and supported browser engines. Check horizontal overflow, responsive grids, readable text, image scaling, keyboard focus, and essential interactions such as forms and menus. Compare screenshots against approved references where available and record any intentional differences. Save screenshots or traces for failing runs and confirm the corrected behavior in CI.

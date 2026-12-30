@@ -1,6 +1,6 @@
 ---
 name: docs
-description: Write and maintain technical documentation for features, APIs, and projects.
+description: Write or update a README, setup guide, API reference, changelog, or technical documentation for a feature or project.
 trigger: write docs for a feature, API, or project
 personal: false
 ---
