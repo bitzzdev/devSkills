@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Simplify installation to global instructions and prompt hooks. Codex personal mode denies recognized local build and test commands and prints the Bitzzdev rules.
+
 - Install shared Codex rules in top-level `developer_instructions` and include the Bitzzdev rules there in main mode.
 - Add `--agent codex --main` to use Dev's instructions in the main Codex session. Install without `--main` to use Dev as a subagent.
 - Install a global Dev profile with both rule sets for supported clients and a named workflow or prompt for the remaining clients.

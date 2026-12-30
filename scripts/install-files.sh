@@ -1,8 +1,7 @@
 # Sourced by the POSIX installer.
 usage() {
     printf '%s\n' 'Usage: sh install.sh [--agent NAME] [--dry-run]' \
-      '       [--no-personal] [--no-prompt-hooks] [--retire-legacy]' \
-      '       sh install.sh --agent codex --main [--dry-run]'
+      '       sh install.sh --agent codex --personal [--dry-run]'
 }
 die() { printf '%s\n' "$*" >&2; exit 1; }
 absolute() {
@@ -14,7 +13,7 @@ claude=$(absolute "${CLAUDE_CONFIG_DIR:-}" "$HOME/.claude")
 pi=$(absolute "${PI_CODING_AGENT_DIR:-}" "$HOME/.pi/agent")
 gemini=$(absolute "${GEMINI_CLI_HOME:-}" "$HOME")/.gemini
 copilot=$(absolute "${COPILOT_HOME:-}" "$HOME/.copilot")
-dry=0 personal=1 retire=0 prompt_hooks=1 main=0 selection=
+dry=0 personal=0 selection=
 while [ "$#" -gt 0 ]; do
     case $1 in
         --agent)
@@ -26,18 +25,15 @@ while [ "$#" -gt 0 ]; do
         --global-only) ;;
         --personal) personal=1;;
         --no-personal) personal=0;;
-        --no-prompt-hooks) prompt_hooks=0;;
-        --main) main=1;;
-        --retire-legacy) retire=1;;
         --dry-run) dry=1;;
         --help|-h) usage; exit 0;;
         *) usage >&2; die "Unknown option: $1";;
     esac
     shift
 done
-if [ "$main" -eq 1 ]; then
-    case "$selection " in *" codex "*) ;; *) die '--main requires --agent codex.';; esac
-    [ "$personal" -eq 1 ] || die '--main requires the Bitzzdev personal rules.'
+if [ "$personal" -eq 1 ]; then
+    case "$selection " in *" codex "*) ;; *) die '--personal requires --agent codex.';; esac
+    command -v jq >/dev/null 2>&1 || die 'Install jq before enabling the Codex personal hooks.'
 fi
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/devskills-install.XXXXXXXX")
 trap 'rm -rf -- "$tmp"' 0
@@ -67,7 +63,7 @@ write_file() (
     printf '%s\n' "$end"
 } > "$tmp/section"
 
-. "$root/scripts/install-dev-agents.sh"
+personal_path=$config/agent-skills/bitzzdev.md
 case "$selection " in
     " "|*" codex "*)
         path=$codex/config.toml
@@ -75,22 +71,17 @@ case "$selection " in
         source=/dev/null
         if [ -e "$path" ]; then [ -f "$path" ] || die "Expected a file at $path"; source=$path; fi
         rules=$root/rules/AGENTS.md
-        if [ "$main" -eq 1 ]; then
-            dev_agent_body > "$tmp/dev-main"
-            rules=$tmp/dev-main
+        if [ "$personal" -eq 1 ]; then
+            { cat "$rules"; printf '\n'; cat "$root/rules/bitzzdev.md"; } > "$tmp/codex-personal"
+            rules=$tmp/codex-personal
         fi
         LC_ALL=C DEV_RULES_FILE="$rules" awk -f "$root/scripts/codex-developer-instructions.awk" "$source" > "$tmp/codex-config" ||
             die "Cannot safely update developer_instructions in $path."
-        write_file "$path" "$tmp/codex-config";;
+        write_file "$path" "$tmp/codex-config"
+        if [ "$personal" -eq 1 ]; then
+            write_file "$personal_path" "$root/rules/bitzzdev.md"
+        fi;;
 esac
-
-personal_path=$config/agent-skills/bitzzdev.md
-if [ "$personal" -eq 1 ]; then
-    write_file "$personal_path" "$root/rules/bitzzdev.md"
-elif [ -e "$personal_path" ]; then
-    : > "$tmp/no-personal"
-    write_file "$personal_path" "$tmp/no-personal"
-fi
 
 install_rule() (
     path=$1 format=${2:-}
@@ -131,16 +122,6 @@ agent_path() {
         copilot) printf '%s' "$copilot";;
     esac
 }
-skill_path() {
-    case $1 in
-        shared) printf '%s\n' "$HOME/.agents/skills";;
-        opencode) printf '%s\n' "$config/opencode/skills";;
-        cursor) printf '%s\n' "$HOME/.cursor/skills";;
-        kiro) printf '%s\n' "$HOME/.kiro/skills";;
-        windsurf) printf '%s\n' "$HOME/.codeium/windsurf/skills";;
-        *) printf '%s/skills\n' "$(agent_path "$1")";;
-    esac
-}
 selected() {
     if [ -z "$selection" ]; then return 0; fi
     case "$selection " in *" $1 "*) return 0;; *) return 1;; esac
@@ -168,160 +149,31 @@ configure_kilo() (
     write_file "$file" "$tmp/generated"
 )
 
-hash_file() {
-    if command -v sha256sum >/dev/null 2>&1; then sha256sum < "$1"
-    else shasum -a 256 < "$1"; fi | awk '{print $1}'
-}
 retire_file() {
     if [ "$dry" -eq 1 ]; then printf 'would-retire: %s\n' "$1"; return; fi
     rm -- "$1"
     printf 'retire: %s\n' "$1"
 }
-retire_old_skills() (
-    directory=$1
-    [ -d "$directory" ] && [ ! -L "$directory" ] && [ ! -e "$directory/.git" ] || exit 0
-    while IFS='|' read -r name markdown json; do
-        old=$directory/$name.json
-        if [ -f "$old" ] && [ ! -L "$old" ] && [ "$(hash_file "$old")" = "$json" ]; then retire_file "$old"; fi
-        skill=$directory/$name
-        old=$skill/SKILL.md
-        if [ ! -d "$root/skills/$name" ] && [ ! -L "$skill" ] &&
-           [ -f "$old" ] && [ ! -L "$old" ] && [ "$(hash_file "$old")" = "$markdown" ]; then
-            count=$(find "$skill" -mindepth 1 -maxdepth 1 | awk 'END{print NR}')
-            marker=$skill/.devskills-files
-            if [ "$count" -eq 2 ] && [ -f "$marker" ] && [ ! -L "$marker" ] &&
-               printf '%s|./SKILL.md\n' "$markdown" | cmp -s "$marker" -; then
-                retire_file "$marker"
-            elif [ "$count" -ne 1 ]; then
-                continue
-            fi
-            retire_file "$old"
-            if [ "$dry" -eq 0 ]; then rmdir "$skill"; fi
-        fi
-    done < "$root/scripts/retired-skills.tsv"
-)
-
-install_skill() (
-    source=$1 destination=$2
-    marker=$destination/.devskills-files
-    if [ -L "$destination" ] || [ -e "$destination/.git" ] || [ -L "$marker" ]; then
-        printf 'keep existing skill: %s\n' "$destination"; exit 0
-    fi
-    (cd "$source" && find . -type f | LC_ALL=C sort) > "$tmp/files"
-    : > "$tmp/manifest"
-    previous=/dev/null
-    if [ -f "$marker" ]; then previous=$marker; fi
-    while IFS='|' read -r checksum relative; do
-        case $relative in ./*) ;; *) die "Invalid skill path in $marker";; esac
-        case /$relative/ in */../*) die "Invalid skill path in $marker";; esac
-        path=$destination/$relative
-        if [ ! -f "$path" ] || [ -L "$path" ] || [ "$(hash_file "$path")" != "$checksum" ]; then
-            printf 'keep locally changed skill: %s\n' "$destination"; exit 0
-        fi
-    done < "$previous"
-    if [ "$previous" = /dev/null ] && [ -d "$destination" ]; then
-        if [ "$(find "$destination" -mindepth 1 -maxdepth 1 | awk 'END{print NR}')" -ne 1 ] ||
-           [ ! -f "$destination/SKILL.md" ] || [ -L "$destination/SKILL.md" ]; then
-            printf 'keep existing skill: %s\n' "$destination"; exit 0
-        fi
-        checksum=$(hash_file "$destination/SKILL.md")
-        if ! cmp -s "$source/SKILL.md" "$destination/SKILL.md" &&
-           ! awk -F '|' -v name="$(basename "$source")" -v checksum="$checksum" \
-               '$1 == name && $2 == checksum { found=1 } END { exit !found }' "$root/scripts/retired-skills.tsv"; then
-            printf 'keep existing skill: %s\n' "$destination"; exit 0
-        fi
-        printf '%s|./SKILL.md\n' "$checksum" > "$tmp/previous"
-        previous=$tmp/previous
-    fi
-    while IFS= read -r relative; do
-        relative=${relative#./}
-        path=$destination/$relative
-        parent=$(dirname -- "$path")
-        while [ "$parent" != "$destination" ]; do
-            [ ! -L "$parent" ] || die "Refusing to modify symlink: $parent"
-            parent=$(dirname -- "$parent")
-        done
-        checksum=$(hash_file "$source/$relative")
-        if [ -L "$path" ] || { [ -e "$path" ] && ! grep -Fq "|./$relative" "$previous" &&
-            ! cmp -s "$source/$relative" "$path"; }; then
-            printf 'keep locally changed skill: %s\n' "$destination"; exit 0
-        fi
-        printf '%s|./%s\n' "$checksum" "$relative" >> "$tmp/manifest"
-    done < "$tmp/files"
-    while IFS= read -r relative; do
-        relative=${relative#./}
-        write_file "$destination/$relative" "$source/$relative"
-    done < "$tmp/files"
-    while IFS='|' read -r checksum relative; do
-        if ! grep -Fxq "$relative" "$tmp/files"; then retire_file "$destination/$relative"; fi
-    done < "$previous"
-    write_file "$marker" "$tmp/manifest"
-)
-
-if [ "$retire" -eq 1 ]; then
-    launcher=$(absolute "${DEVSK_BIN_DIR:-}" "$HOME/.local/bin")/devsk
-    if [ -f "$launcher" ] && [ ! -L "$launcher" ] && grep -Fxq '# Managed by devsk' "$launcher"; then
-        retire_file "$launcher"
-    fi
-    if command -v jq >/dev/null 2>&1; then
-        for file in "$codex/hooks.json" "$claude/settings.json"; do
-            if [ -f "$file" ] && [ ! -L "$file" ]; then
-                jq -f "$root/scripts/legacy-hooks.jq" "$file" > "$tmp/generated"
-                if [ "$(jq -cS . "$file")" != "$(jq -cS . "$tmp/generated")" ]; then
-                    write_file "$file" "$tmp/generated"
-                fi
-            fi
-        done
-    else
-        printf '%s\n' 'Install jq to retire old watcher entries from native JSON settings.' >&2
-    fi
-fi
-
 . "$root/scripts/install-prompt-hooks.sh"
-printf '%s\n' "$HOME/.agents/skills" > "$tmp/skill-roots"
-while IFS='|' read -r agent base relative skills; do
+while IFS='|' read -r agent base relative; do
     selected "$agent" || continue
     path=$(agent_path "$base")/$relative
     if [ "$agent" = codex ] && [ -e "$codex/AGENTS.override.md" ]; then path=$codex/AGENTS.override.md; fi
     header=
     if [ "$agent" = kiro ]; then header=kiro; fi
     install_rule "$path" "$header"
-    skill_path "$skills" >> "$tmp/skill-roots"
     case $agent in
         cursor) printf 'Cursor User Rules: paste %s into Cursor Settings > Rules > User Rules.\n' "$path";;
         aider) configure_aider "$path";;
         kilo) configure_kilo "$path";;
-        codex|claude|copilot|opencode)
-            if [ "$prompt_hooks" -eq 1 ]; then install_prompt_hook "$agent" "$path"; fi;;
+        codex|claude|copilot|opencode) install_prompt_hook "$agent" "$path";;
     esac
 done < "$root/rules/targets.tsv"
 
 while IFS='|' read -r agent base relative kind; do
     selected "$agent" || continue
     path=$(agent_path "$base")/$relative
-    if [ "$agent" = kiro ] && [ "$personal" -eq 1 ] && [ -e "${path%.md}.json" ]; then
-        printf 'keep existing Dev profile: %s\n' "${path%.md}.json"
-        continue
+    if [ -f "$path" ] && [ ! -L "$path" ] && grep -Fxq '<!-- Managed by devSkills: Dev profile -->' "$path"; then
+        retire_file "$path"
     fi
-    enabled=$personal
-    if [ "$agent" = codex ] && [ "$main" -eq 1 ]; then enabled=0; fi
-    install_dev_agent "$path" "$kind" "$enabled"
 done < "$root/rules/dev-agents.tsv"
-
-if [ -z "$selection" ]; then
-    for old in "$HOME/.github/skills" "$HOME/.windsurf/skills" "$HOME/.gemini/config/skills" "$gemini/antigravity-cli/skills"; do
-        retire_old_skills "$old"
-    done
-fi
-LC_ALL=C sort -u "$tmp/skill-roots" > "$tmp/unique"
-while IFS= read -r directory; do
-    if [ -L "$directory" ] || [ -e "$directory/.git" ]; then
-        printf 'leave existing skill root: %s\n' "$directory"; continue
-    fi
-    retire_old_skills "$directory"
-    for spec in "$root"/skills/*/SKILL.md; do
-        [ -f "$spec" ] || die 'No native skills found.'
-        source=$(dirname -- "$spec")
-        install_skill "$source" "$directory/$(basename "$source")"
-    done
-done < "$tmp/unique"

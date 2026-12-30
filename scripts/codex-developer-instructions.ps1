@@ -15,6 +15,15 @@ function Set-CodexDeveloperInstructions([string]$Path, [string]$Rules) {
 \G(?:"""(?:\\.|(?!""")[^\\])*"{3,5}|'''(?:(?!''').)*'{3,5}|"(?!["]{2})(?:\\.|[^"\\\r\n])*"|'(?!'')[^'\r\n]*')
 '@
     $string = New-Object Text.RegularExpressions.Regex($stringPattern, [Text.RegularExpressions.RegexOptions]::Singleline)
+    $legacy = @'
+(?<legacy>^[ \t]*\[mcp_servers\.devsk\][ \t\r]*\n[ \t]*command[ \t]*=[ \t]*"python3"[ \t\r]*\n[ \t]*args[ \t]*=[ \t]*\["[^"\r\n]*mcp-server[/\\]+server\.py"\][ \t\r]*\n(?:[ \t]*startup_timeout_sec[ \t]*=[ \t]*60[ \t\r]*\n)?)(?=(?:[ \t\r]*(?:\#[^\n]*)?\n)*(?:[ \t]*\[|\z))
+'@
+    $cleanup = '(?ms)' + $legacy + '|' + $stringPattern.Substring(2) + '|#[^\r\n]*'
+    $config = [regex]::Replace($config, $cleanup, [Text.RegularExpressions.MatchEvaluator] {
+        param($match)
+        if ($match.Groups['legacy'].Success) { return '' }
+        return $match.Value
+    })
     $assignment = '^[ \t]*' + $key + '[ \t]*=[ \t]*'
     $rootLine = $true
     $depth = 0
