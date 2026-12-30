@@ -15,3 +15,5 @@ For AI search features, use the same technical and content requirements. Consult
 - [Google Search Essentials](https://developers.google.com/search/docs/essentials)
 - [SEO Starter Guide](https://developers.google.com/search/docs/fundamentals/seo-starter-guide)
 - [AI features and your website](https://developers.google.com/search/docs/appearance/ai-features)
+
+Use the local reference notes for [Search Essentials](references/essentials.md), [robots.txt](references/robots-intro.md), [sitemaps](references/sitemaps-overview.md), [canonical URLs](references/consolidate-duplicate-urls.md), [JavaScript SEO](references/javascript-seo-basics.md), [structured data](references/structured-data-search-gallery.md), and [traffic drops](references/debugging-search-traffic-drops.md). Check the linked current Search Central guidance before making version-sensitive recommendations.

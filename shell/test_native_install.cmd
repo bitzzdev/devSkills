@@ -36,7 +36,11 @@ call :assert_text "%USERPROFILE%\.codex\hooks.json" "DevSkills prompt rules" || 
 call :assert_text "%USERPROFILE%\.copilot\hooks\devskills-prompt-rules.json" "userPromptTransformed" || exit /b 1
 if not exist "%XDG_CONFIG_HOME%\opencode\plugins\devskills-prompt-rules.js" exit /b 1
 powershell.exe -NoLogo -NoProfile -Command "$ErrorActionPreference='Stop'; Set-Location -LiteralPath $env:WORKSPACE; $settings=Get-Content -Raw -LiteralPath (Join-Path $env:USERPROFILE '.codex/hooks.json') | ConvertFrom-Json; $command=$settings.hooks.UserPromptSubmit[1].hooks[0].command; $output=Invoke-Expression $command; if (($output -join [char]10) -notlike '*FOLLOW THESE RULES*Local project rules*') { exit 1 }" || exit /b 1
-if not exist "%USERPROFILE%\.agents\skills\seo\SKILL.md" exit /b 1
+for /d %%S in ("%~dp0..\skills\*") do (
+    fc /b "%%~fS\SKILL.md" "%USERPROFILE%\.agents\skills\%%~nxS\SKILL.md" >nul || exit /b 1
+)
+if not exist "%USERPROFILE%\.agents\skills\minecraft-fabric-mod\references\fabric-mod-json.md" exit /b 1
+if exist "%USERPROFILE%\.agents\skills\human-writing\SKILL.md" exit /b 1
 if exist "%USERPROFILE%\.agents\skills\errorDocs\SKILL.md" exit /b 1
 call "%~dp0..\install.cmd" > "%RUNNER_TEMP%\devskills-reinstall.log" || exit /b 1
 popd

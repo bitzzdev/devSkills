@@ -19,3 +19,5 @@ Do not guess version compatibility; verify against official docs. Do not mix inc
 ## Don't
 - Do not guess version compatibility; verify against official docs
 - Do not mix incompatible AGP/Kotlin/Compose versions
+
+Reference guides for [Gradle setup](references/gradle-setup.md), [Compose](references/compose-patterns.md), [architecture](references/architecture-guide.md), [common pitfalls](references/common-pitfalls.md), and [CI](references/github-actions-workflow.md) are available. Verify example versions against the project and current official sources.

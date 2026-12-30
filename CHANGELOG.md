@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Make human writing, critical thinking, and full headless CI part of the installed rules.
+- Restore specialized workflows and reference guides from the earlier skill catalog.
+
 ## 0.5.0
 
 - Install project and global Markdown instructions through native agent configuration.

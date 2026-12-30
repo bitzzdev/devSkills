@@ -17,3 +17,5 @@ Do not fix from memory or guess; open versioned docs.
 
 ## Don't
 - Do not fix from memory or guess; open versioned docs
+
+See [scene setup](references/threejs-scene-setup.md), [asset loading](references/asset-pipeline.md), [scroll choreography](references/scroll-choreography.md), [motion](references/motion-patterns.md), and [performance and fallbacks](references/performance-and-fallbacks.md) for implementation examples.
