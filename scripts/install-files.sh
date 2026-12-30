@@ -48,6 +48,7 @@ tmp=$(mktemp -d "${TMPDIR:-/tmp}/devskills-install.XXXXXXXX")
 # Special keywords: personal-skills, personal-hooks (set personal mode).
 # Commands starting with "sudo" are run with sudo.
 # config array writes content to specified files (e.g. MCP servers to config.toml).
+flag_personal_skills="rules/bitzzdev.md"
 for flag in $extra_flags; do
     flag_file="$root/flags/$flag.json"
     [ -f "$flag_file" ] || continue
@@ -90,6 +91,10 @@ for flag in $extra_flags; do
         [ -z "$cfg_entry" ] && continue
         cfg_file=$(printf '%s' "$cfg_entry" | jq -r '.file')
         cfg_content=$(printf '%s' "$cfg_entry" | jq -r '.content')
+        # Resolve MCP binary names to absolute paths (may differ across devices).
+        cfg_content=$(printf '%s' "$cfg_content" \
+            | sed "s#mcp-server-filesystem#$(command -v mcp-server-filesystem 2>/dev/null || printf mcp-server-filesystem)#g" \
+            | sed "s#mcp-server-sequential-thinking#$(command -v mcp-server-sequential-thinking 2>/dev/null || printf mcp-server-sequential-thinking)#g")
         # Substitute variables in file path
         cfg_file=$(printf '%s' "$cfg_file" | sed "s|\$codex|$codex|g")
         if [ "$dry" -eq 1 ]; then
@@ -147,12 +152,22 @@ write_file() (
     printf 'write: %s\n' "$destination"
 )
 
-{
-    printf '%s\n' "$begin"
-    cat "$root/rules/AGENTS.md"
-    printf '%s\n' "$end"
-} > "$tmp/section"
-
+if [ "$personal" -eq 1 ]; then
+    : > "$tmp/section"
+    for skill in $flag_personal_skills; do
+        {
+            printf '%s\n' "$begin"
+            cat "$root/$skill"
+            printf '%s\n' "$end"
+        } >> "$tmp/section"
+    done
+else
+        {
+            printf '%s\n' "$begin"
+            cat "$root/rules/AGENTS.md"
+            printf '%s\n' "$end"
+        } > "$tmp/section"
+fi
 personal_path=$config/agent-skills/bitzzdev.md
 case "$selection " in
     " "|*" codex "*)
@@ -160,10 +175,15 @@ case "$selection " in
         [ ! -L "$path" ] || die "Refusing to modify symlink: $path"
         source=/dev/null
         if [ -e "$path" ]; then [ -f "$path" ] || die "Expected a file at $path"; source=$path; fi
-        rules=$root/rules/AGENTS.md
         if [ "$personal" -eq 1 ]; then
-            { cat "$rules"; printf '\n'; cat "$root/rules/bitzzdev.md"; } > "$tmp/codex-personal"
+            : > "$tmp/codex-personal"
+            for skill in $flag_personal_skills; do
+                cat "$root/$skill" >> "$tmp/codex-personal"
+                printf '\n' >> "$tmp/codex-personal"
+            done
             rules=$tmp/codex-personal
+        else
+            rules=$root/rules/AGENTS.md
         fi
         LC_ALL=C DEV_RULES_FILE="$rules" awk -f "$root/scripts/codex-developer-instructions.awk" "$source" > "$tmp/codex-config" ||
             die "Cannot safely update developer_instructions in $path."

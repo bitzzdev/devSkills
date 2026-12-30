@@ -33,6 +33,11 @@ with `command` pointing to the installed binary (e.g.
 `mcp-server-filesystem`, `mcp-server-sequential-thinking`). The installer
 finds the binary location automatically; command names may vary by device.
 
+With `--bitzzdev`, the Codex `UserPromptSubmit` hook also runs the
+`sequentialthinking` MCP tool (`tool: "sequentialthinking"`) so agents use
+sequential thinking for multi-step reasoning, and the filesystem MCP server
+is used for file operations where available.
+
 ## Standard Codex install
 
 A standard Codex install adds the shared [AGENTS.md](rules/AGENTS.md) to

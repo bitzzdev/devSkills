@@ -1,58 +1,78 @@
-## CI/CD watch and promotion (mandatory)
+# AGENTS.md
 
-Always watch dev CI/CD for every revision pushed to dev. Make sure CI is
-green for the exact SHA before doing anything else. When CI is green for the
-exact SHA, promote that source to pre-prod on all remotes without waiting for
-human confirmation. Then stop — no further automation runs until human
-verification authorizes a push to prod.
+These rules are mandatory and are to be followed by every agent. On every new prompt, this file must be checked for added or changed rules, and they must be applied before anything is edited.
 
-1. Push authorized changes to `dev` first. Verify source trees match across
-   all remotes.
-2. Watch dev CI for every revision until green for the exact SHA.
-3. When CI is green for the exact SHA, promote that same source to `pre-prod`
-   on all remotes (fast-forward or merge only, never force-push).
-4. Stop. Human verification is required before any push to `prod`, and only
-   when secrets are involved or the revision is ready for prod.
-5. If dev CI is red, fix failures on `dev`, re-push, and re-watch CI until
-   green. Do not promote while CI is red.
+## 1. Scope
 
-## Bitzzdev repository workflow
+The repository mirroring rules apply to repositories owned by the `bitzzdev` and `xehhq` organizations on GitHub and by their groups on GitLab. The owner or top-level group of the target repository must be checked first. All other rules are applied to every project covered by this policy.
 
-Check the owner or top-level group of the target repository. This workflow applies to the `bitzzdev` and `xehhq` organizations on GitHub and their groups on GitLab.
+## 2. Repositories and access
 
-- Confirm the corresponding repositories on both hosts. Use authenticated `gh` and `glab` with verified write access. Push to each verified counterpart that exists and preserve its history.
-- Always push authorized changes to `dev` first. Verify the source trees match across the corresponding remotes.
-- Monitor dev CI for every revision pushed to `dev`. When CI is green for the exact SHA, promote that source to `pre-prod` on all remotes. Production is promoted only with explicit human verification of the exact `pre-prod` revision.
-- Watch the required `dev` CI for the exact revision. After it passes, promote that same source to `pre-prod` on the corresponding remotes. Fix failed CI on `dev` and verify the new revision before promotion.
-- Before any push to `prod`, obtain explicit human verification and approval for the exact `pre-prod` revision. Preserve existing branches and avoid force-pushing.
+- The corresponding repositories on both hosts must be confirmed. Paths are expected to match: `bitzzdev/<repo>` is mapped to `bitzzdev/<repo>`, and `xehhq/<repo>` to `xehhq/<repo>`.
+- Authenticated `gh` and `glab` are to be used, and write access must be verified.
+- Changes are to be pushed to every verified counterpart that exists.
+- The `dev`, `pre-prod` and `prod` branches must exist on every remote. Any missing branch is to be created before a push.
 
-- Fix branch diversions across remotes without force-pushing: fetch the remote branch, integrate it locally (fast-forward or merge), verify the source trees match across remotes, then push only a forward-moving revision. Never rewrite shared history.
+## 3. Git safety
 
-## Maximum CI/CD testing
+- History must be preserved. Shared history is never to be rewritten, and force-pushes are not permitted.
+- Existing branches must be preserved.
+- When branches have diverged across remotes, the remote branch is to be fetched and integrated locally by fast-forward or merge. Source trees must be verified as matching, and only a forward-moving revision may be pushed.
 
-For all projects under this personal policy, install dependencies, build, and test only in configured CI/CD runners. Run the full applicable headless suite across supported targets: dependency checks, builds, lint, types, unit, integration, regression, and end-to-end. Cover real entry points, invalid input, recovery, upgrades, and built artifacts. Use isolated fixtures and headless browsers or emulators as needed. Fix failures on dev and verify each new revision.
+## 4. Promotion workflow
 
-## Documentation and change tracking
+1. Authorized changes are always pushed to `dev` first.
+2. Source trees are verified as matching across all remotes.
+3. Dev CI is watched for every pushed revision until it is green for the exact SHA. No promotion work is started before then.
+4. If CI is red, the failures are fixed on `dev`, the fix is pushed, and CI is watched again. A red revision is never promoted.
+5. Once CI is green, the same source is promoted to `pre-prod` on all remotes by fast-forward or merge. Human confirmation is not required for this step.
+6. Promotion is stopped at `pre-prod`.
 
-Track progress as issues in `PROGRESS.md` with `CURRENT_ISSUES.md`. Keep `PROGRESS.md`,
-`CURRENT_ISSUES.md`, `CHANGELOG.md`, `README.md`, and `docs/` current with every code
-change. Record every confirmed bug, regression, build failure, CI failure, or pending
-decision in `CURRENT_ISSUES.md` before committing the work that addresses it. Move an
-item to Resolved once the fix is committed and verified (CI green for the exact SHA).
-On every new prompt, check whether any rules were added or changed and apply them before
-editing.
+## 5. Production
 
+Nothing may be pushed to `prod` until explicit human verification and approval have been given for the exact `pre-prod` revision. Approval given for one revision is not carried over to another.
 
-## Branch and promotion automation
+## 6. Testing
 
-Ensure dev, pre-prod, and prod branches exist on every remote; create any missing branch before pushing. GitLab remote path always matches GitHub: bitzzdev/<repo> on GitHub maps to bitzzdev/<repo> on GitLab; xehhq/<repo> maps to xehhq/<repo>.
+- Dependencies are installed, and builds and tests are run, only in configured CI/CD runners.
+- The full applicable headless suite is run across all supported targets: dependency checks, builds, lint, type checks, and unit, integration, regression and end-to-end tests.
+- Real entry points, invalid input, recovery, upgrades and built artifacts must be covered.
+- Isolated fixtures, headless browsers and emulators are used as needed.
+- Failures are fixed on `dev`, and each new revision is verified.
 
-Push authorized changes to dev first. Watch dev CI for every revision until green. When CI is green for the exact SHA, promote that source to pre-prod on all remotes without waiting for human confirmation. Human verification is required only before pushing to prod, and only when secrets are involved or the revision is ready for prod.
+## 7. Documentation and tracking
 
-Maximize automation: complete every step that can be done without human intervention before stopping. Stop only when a step truly requires human action, describe exactly what must be done manually, and ensure all automatable work is finished first.
+- `PROGRESS.md`, `CURRENT_ISSUES.md`, `CHANGELOG.md`, `README.md` and `docs/` must be updated with every code change so that the current state of the repository is reflected. `docs/` is to be created if it is missing.
+- Progress is tracked as issues in `PROGRESS.md` together with `CURRENT_ISSUES.md`.
+- Every confirmed bug, regression, build failure, CI failure or pending decision must be recorded in `CURRENT_ISSUES.md` before the work addressing it is committed.
+- An item is moved to Resolved only after its fix has been committed and CI is green for the exact SHA.
 
-## Documentation always current
+## 8. Automation
 
-Document everything. If docs/ does not exist, create it. On every code change, update docs/, CHANGELOG.md, README.md, PROGRESS.md, and CURRENT_ISSUES.md so documentation always reflects the current state of the repository.
+Every step that can be completed without human intervention is to be completed before work is stopped. Work is stopped only when human action is truly required. The manual action must then be described exactly. This rule does not override the production approval in section 5.
 
+## 9. File operations
 
+A filesystem MCP server must always be used for file operations when one is available. Other file tools are used only when no such server is available or when it cannot perform the operation.
+
+## 10. Online documentation
+
+- Current official documentation must be read online before any work is started, because new versions may have been released and syntax may have changed. Memory and training knowledge are not to be relied on.
+- The documentation is matched to the version that is used by the project. Newer releases are noted, but no upgrade is made unless it is authorized.
+- When a build or CI/CD run fails, the relevant documentation must be read online before a fix is attempted.
+- If the documentation cannot be accessed, this must be stated, and nothing is to be presented as verified.
+
+## 11. Writing style
+
+These rules apply to documentation, commit messages, issue entries, code comments, user-facing text and replies. Code, commands, identifiers and quoted output are exempt.
+
+- Passive voice is to be used at all times.
+- Em dashes are not to be used. Commas, colons, parentheses or separate sentences are used instead.
+- Emojis are not to be used.
+- A natural, human style is to be adopted:
+  - Plain words and direct statements are preferred.
+  - Sentence length is varied.
+  - Filler, hype, stock openings and closing summaries are left out.
+  - Bullet points and bold text are used only where reading is made easier by them.
+  - Specific facts are given in place of vague claims.
+  - The existing voice and conventions of the repository are matched where they do not conflict with the rules above.

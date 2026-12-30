@@ -50,6 +50,12 @@ install_prompt_hook() (
             replace("UserPromptSubmit"; "DevSkills prompt rules";
                 [{hooks:[{type:"command",command:(["sh",$helper,"plain",$rules] | @sh),
                     timeout:12,statusMessage:"DevSkills prompt rules"}]}]) |
+            replace("UserPromptSubmit"; "DevSkills sequential thinking";
+                (if $personal == 1 then
+                    [{hooks:[{type:"mcp_tool",server:"sequentialthinking",tool:"sequentialthinking",
+                    input:{"thought":"${prompt}"},timeout:30,
+                    statusMessage:"DevSkills sequential thinking"}]}]
+                 else [] end)) |
             replace("UserPromptSubmit"; "DevSkills personal rules";
                 (if $personal == 1 then
                     [{hooks:[{type:"command",command:(["sh",$helper,"plain",$personal_rules] | @sh),

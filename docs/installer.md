@@ -16,6 +16,9 @@ The `config` array writes content to specified files (e.g. MCP servers to
 `config.toml`). Each entry has `file` (target path) and `content` (text to
 append). Variables like `$codex` and `$config` are substituted.
 
+MCP binary names in config content are resolved to absolute paths at install
+time with `command -v`, so the binary location may differ across devices.
+
 ### Example: `flags/bitzzdev.json`
 
 ```json
@@ -36,12 +39,24 @@ append). Variables like `$codex` and `$config` are substituted.
 
 `requires_agent` is optional. If set, the flag requires `--agent <name>`.
 
+`personal_skills` lists markdown files whose content is written to
+`$config/agent-skills/` and combined into the Codex
+`developer_instructions` when `--personal` is active. Add a path to extend
+the personal skill set in future.
+
 ## `--bitzzdev` flag
 
 Requires `--agent codex`. Installs:
 1. MCP servers globally (`sudo npm install -g`)
-2. `rules/bitzzdev.md` as the personal rules file in `$config/agent-skills/`
+2. `rules/bitzzdev.md` (and any custom md paths in `personal_skills`) as the
+   personal rules file in `$config/agent-skills/`, combined into the Codex
+   `developer_instructions`
 3. MCP server configuration in `$codex/config.toml`
+
+When run, the Codex `UserPromptSubmit` hook prints the combined rules and
+runs the `sequentialthinking` MCP tool (`tool: "sequentialthinking"`) so
+agents use sequential thinking for multi-step reasoning. The filesystem MCP
+server is used for file operations where available.
 
 ## Installer options
 
