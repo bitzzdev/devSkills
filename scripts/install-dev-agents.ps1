@@ -1,4 +1,11 @@
-function Install-DevAgent([string]$Destination, [string]$Kind) {
+function Get-DevAgentBody {
+    $prompt = [IO.File]::ReadAllText((Join-Path $Root 'rules/dev-agent.md'))
+    $prompt += "`n## Shared rules from AGENTS.md`n`n" + [IO.File]::ReadAllText((Join-Path $Root 'rules/AGENTS.md'))
+    $prompt += "`n## Personal rules from bitzzdev.md`n`n" + [IO.File]::ReadAllText((Join-Path $Root 'rules/bitzzdev.md'))
+    return $prompt
+}
+
+function Install-DevAgent([string]$Destination, [string]$Kind, [bool]$Enabled) {
     $marker = '<!-- Managed by devSkills: Dev profile -->'
     if ((Test-Link $Destination) -or [IO.Directory]::Exists($Destination)) {
         Write-Host "keep existing Dev profile: $Destination"
@@ -9,14 +16,12 @@ function Install-DevAgent([string]$Destination, [string]$Kind) {
             Write-Host "keep existing Dev profile: $Destination"
             return
         }
-        if ($env:DEVS_PERSONAL -eq '0') { Remove-OwnedFile $Destination; return }
+        if (!$Enabled) { Remove-OwnedFile $Destination; return }
     }
-    if ($env:DEVS_PERSONAL -eq '0') { return }
+    if (!$Enabled) { return }
 
     $description = 'Implements and verifies software changes under the shared and Bitzzdev rules.'
-    $prompt = [IO.File]::ReadAllText((Join-Path $Root 'rules/dev-agent.md'))
-    $prompt += "`n## Shared rules from AGENTS.md`n`n" + [IO.File]::ReadAllText((Join-Path $Root 'rules/AGENTS.md'))
-    $prompt += "`n## Personal rules from bitzzdev.md`n`n" + [IO.File]::ReadAllText((Join-Path $Root 'rules/bitzzdev.md'))
+    $prompt = Get-DevAgentBody
     if ($Kind -eq 'toml') {
         $text = "name = `"Dev`"`ndescription = `"$description`"`ndeveloper_instructions = '''`n$prompt'''`n"
     } elseif ($Kind -eq 'plain') {

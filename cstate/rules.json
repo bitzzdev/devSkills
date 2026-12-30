@@ -11,6 +11,7 @@
     "Apply architecture decisions, stack research, documentation updates, and production readiness as standing rules.",
     "Verify CLI authentication for configured providers and check required CI and deployments for the target revision. Fix failures and recheck each revision until green or externally blocked.",
     "On each prompt load installed global rules. For every technical prompt consult current official sources for the affected stack and verify software changes through full applicable headless CI.",
-    "Provide a global opt-in Dev profile with both shared and Bitzzdev rules while keeping the main-agent rules and prompt hooks."
+    "Provide a global opt-in Dev profile with both shared and Bitzzdev rules while keeping the main-agent rules and prompt hooks.",
+    "Codex --main applies Dev through the global instructions. The standard install keeps Dev as a subagent."
   ]
 }

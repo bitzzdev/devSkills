@@ -1,7 +1,8 @@
 # Sourced by the POSIX installer.
 usage() {
     printf '%s\n' 'Usage: sh install.sh [--agent NAME] [--dry-run]' \
-      '       [--no-personal] [--no-prompt-hooks] [--retire-legacy]'
+      '       [--no-personal] [--no-prompt-hooks] [--retire-legacy]' \
+      '       sh install.sh --agent codex --main [--dry-run]'
 }
 die() { printf '%s\n' "$*" >&2; exit 1; }
 absolute() {
@@ -13,7 +14,7 @@ claude=$(absolute "${CLAUDE_CONFIG_DIR:-}" "$HOME/.claude")
 pi=$(absolute "${PI_CODING_AGENT_DIR:-}" "$HOME/.pi/agent")
 gemini=$(absolute "${GEMINI_CLI_HOME:-}" "$HOME")/.gemini
 copilot=$(absolute "${COPILOT_HOME:-}" "$HOME/.copilot")
-dry=0 personal=1 retire=0 prompt_hooks=1 selection=
+dry=0 personal=1 retire=0 prompt_hooks=1 main=0 selection=
 while [ "$#" -gt 0 ]; do
     case $1 in
         --agent)
@@ -26,6 +27,7 @@ while [ "$#" -gt 0 ]; do
         --personal) personal=1;;
         --no-personal) personal=0;;
         --no-prompt-hooks) prompt_hooks=0;;
+        --main) main=1;;
         --retire-legacy) retire=1;;
         --dry-run) dry=1;;
         --help|-h) usage; exit 0;;
@@ -33,6 +35,10 @@ while [ "$#" -gt 0 ]; do
     esac
     shift
 done
+if [ "$main" -eq 1 ]; then
+    case "$selection " in *" codex "*) ;; *) die '--main requires --agent codex.';; esac
+    [ "$personal" -eq 1 ] || die '--main requires the Bitzzdev personal rules.'
+fi
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/devskills-install.XXXXXXXX")
 trap 'rm -rf -- "$tmp"' 0
 trap 'exit 1' 1 2 15
@@ -70,11 +76,11 @@ elif [ -e "$personal_path" ]; then
 fi
 
 install_rule() (
-    path=$1 format=${2:-}
+    path=$1 format=${2:-} section=${3:-$tmp/section}
     [ ! -L "$path" ] || die "Refusing to modify symlink: $path"
     old=/dev/null
     if [ -e "$path" ]; then [ -f "$path" ] || die "Expected a file at $path"; old=$path; fi
-    RULE_SECTION="$tmp/section" RULE_BEGIN="$begin" RULE_END="$end" RULE_FORMAT="$format" awk '
+    RULE_SECTION="$section" RULE_BEGIN="$begin" RULE_END="$end" RULE_FORMAT="$format" awk '
       function emit( line) {
         while ((getline line < ENVIRON["RULE_SECTION"]) > 0) print line
         close(ENVIRON["RULE_SECTION"])
@@ -255,6 +261,14 @@ if [ "$retire" -eq 1 ]; then
 fi
 
 . "$root/scripts/install-prompt-hooks.sh"
+. "$root/scripts/install-dev-agents.sh"
+if [ "$main" -eq 1 ]; then
+    {
+        printf '%s\n' "$begin"
+        dev_agent_body
+        printf '%s\n' "$end"
+    } > "$tmp/dev-main"
+fi
 printf '%s\n' "$HOME/.agents/skills" > "$tmp/skill-roots"
 while IFS='|' read -r agent base relative skills; do
     selected "$agent" || continue
@@ -262,7 +276,11 @@ while IFS='|' read -r agent base relative skills; do
     if [ "$agent" = codex ] && [ -e "$codex/AGENTS.override.md" ]; then path=$codex/AGENTS.override.md; fi
     header=
     if [ "$agent" = kiro ]; then header=kiro; fi
-    install_rule "$path" "$header"
+    if [ "$agent" = codex ] && [ "$main" -eq 1 ]; then
+        install_rule "$path" "$header" "$tmp/dev-main"
+    else
+        install_rule "$path" "$header"
+    fi
     skill_path "$skills" >> "$tmp/skill-roots"
     case $agent in
         cursor) printf 'Cursor User Rules: paste %s into Cursor Settings > Rules > User Rules.\n' "$path";;
@@ -273,7 +291,6 @@ while IFS='|' read -r agent base relative skills; do
     esac
 done < "$root/rules/targets.tsv"
 
-. "$root/scripts/install-dev-agents.sh"
 while IFS='|' read -r agent base relative kind; do
     selected "$agent" || continue
     path=$(agent_path "$base")/$relative
@@ -281,7 +298,9 @@ while IFS='|' read -r agent base relative kind; do
         printf 'keep existing Dev profile: %s\n' "${path%.md}.json"
         continue
     fi
-    install_dev_agent "$path" "$kind"
+    enabled=$personal
+    if [ "$agent" = codex ] && [ "$main" -eq 1 ]; then enabled=0; fi
+    install_dev_agent "$path" "$kind" "$enabled"
 done < "$root/rules/dev-agents.tsv"
 
 if [ -z "$selection" ]; then
