@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-29T00:00:00Z",
+  "updated": "2026-12-30T00:00:00Z",
   "rules": [
     "Distribute devSkills from the repository checkout. Keep release publication disabled.",
     "For bitzzdev and xehhq repositories, push to dev first on the corresponding remotes. Promote the same source to pre-prod after required dev CI passes. Every push to prod requires explicit human verification of the exact pre-prod revision.",
@@ -9,6 +9,7 @@
     "Apply architecture decisions, stack research, documentation updates, and production readiness as standing rules.",
     "Verify CLI authentication for configured providers and check required CI and deployments for the target revision. Fix failures and recheck each revision until green or externally blocked.",
     "On each prompt load installed global rules. For every technical prompt consult current official sources for the affected stack and verify software changes through full applicable headless CI.",
-    "Install only global instructions and supported prompt hooks. Codex --personal adds the Bitzzdev developer instructions and a local build guard. Retire recognized DevSK MCP settings."
+    "Install only global instructions and supported prompt hooks. Codex --personal adds the Bitzzdev developer instructions and a local build guard. Retire recognized DevSK MCP settings.",
+    "Keep .progress.md or PROGRESS.md, CURRENT_ISSUES.md, CHANGELOG.md, docs/, and README.md current with every code change; record issues in CURRENT_ISSUES.md before committing; check for new rules on every prompt."
   ]
 }

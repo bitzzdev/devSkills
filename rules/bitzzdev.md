@@ -10,3 +10,10 @@ Check the owner or top-level group of the target repository. This workflow appli
 ## Maximum CI/CD testing
 
 For all projects under this personal policy, install dependencies, build, and test only in configured CI/CD runners. Run the full applicable headless suite across supported targets: dependency checks, builds, lint, types, unit, integration, regression, and end-to-end. Cover real entry points, invalid input, recovery, upgrades, and built artifacts. Use isolated fixtures and headless browsers or emulators as needed. Fix failures on dev and verify each new revision.
+
+## Documentation and change tracking
+
+- Keep `.progress.md` or `PROGRESS.md`, `CURRENT_ISSUES.md`, `CHANGELOG.md`, `docs/`, and `README.md` current with every code change.
+- Record every confirmed bug, regression, build failure, CI failure, or pending decision in `CURRENT_ISSUES.md` before committing the work that addresses it.
+- Move an item to Resolved once the fix is committed and verified.
+- On every new prompt, check whether any rules were added or changed and apply them before editing.
