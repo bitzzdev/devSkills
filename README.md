@@ -80,3 +80,18 @@ coverage.
 The installer writes user-level configuration. The [skill catalog](skills)
 is available in the checkout. Codex Cloud custom instructions are managed in
 Settings > Personalization > Custom instructions > Codex.
+
+## Sudo commands in flags
+
+Flag JSON files may include a `sudo_commands` array listing commands that must
+be run with `sudo`. The installer runs each entry via `sudo <command>`. This is
+used for tools such as `mcpa` that require elevated privileges.
+
+Example:
+```json
+{
+  "name": "bitzzdev",
+  "commands": ["mcp", "personal-skills", "personal-hooks"],
+  "sudo_commands": ["mcpa"]
+}
+```

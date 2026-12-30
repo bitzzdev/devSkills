@@ -73,3 +73,18 @@ agent can fix them before continuing.
 | `--<flag>` | Any dynamic flag from `flags/` (e.g. `--bitzzdev`) |
 | `--help` | Show usage |
 
+
+## Sudo commands
+
+Flag JSON files may include a `sudo_commands` array listing commands that must
+be run with `sudo`. The installer runs each entry via `sudo <command>`. This is
+used for tools such as `mcpa` that require elevated privileges.
+
+Example:
+```json
+{
+  "name": "bitzzdev",
+  "commands": ["mcp", "personal-skills", "personal-hooks"],
+  "sudo_commands": ["mcpa"]
+}
+```

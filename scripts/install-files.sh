@@ -77,6 +77,20 @@ for flag in $extra_flags; do
                 ;;
         esac
     done
+
+    # Run commands that require sudo
+    sudo_cmds=$(command -v jq >/dev/null 2>&1 && jq -r ".sudo_commands[]" "$flag_file" 2>/dev/null || printf "")
+    for sudo_cmd in $sudo_cmds; do
+        if [ "$dry" -eq 1 ]; then printf "would-run: sudo %s
+" "$sudo_cmd"; continue; fi
+        if command -v sudo >/dev/null 2>&1; then
+            printf "Running with sudo: %s
+" "$sudo_cmd"
+            sudo "$sudo_cmd" || die "sudo command failed: $sudo_cmd"
+        else
+            die "sudo is required but not installed. Cannot run: $sudo_cmd"
+        fi
+    done
 done
 
 if [ "$personal" -eq 1 ]; then

@@ -3,6 +3,7 @@
   "description": "Install Bitzzdev personal rules with MCP servers and post-write review hooks",
   "requires_agent": "codex",
   "commands": ["mcp", "personal-skills", "personal-hooks"],
+  "sudo_commands": ["mcpa"],
   "personal_skills": ["rules/bitzzdev.md"],
   "personal_config": "config/personal.json"
 }
