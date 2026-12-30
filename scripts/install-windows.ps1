@@ -67,15 +67,9 @@ function Write-Text([string]$Path, [string]$Text) {
 }
 
 $Rules = [IO.File]::ReadAllText((Join-Path $Root 'rules/AGENTS.md')).TrimEnd()
-$PersonalPath = Join-Path $Config 'agent-skills/bitzzdev.md'
-if ($env:DEVS_PERSONAL -ne '0') {
-    Write-NativeFile $PersonalPath ([IO.File]::ReadAllBytes((Join-Path $Root 'rules/bitzzdev.md')))
-} elseif ([IO.File]::Exists($PersonalPath) -or (Test-Link $PersonalPath)) {
-    Write-Text $PersonalPath ''
-}
 $Section = "$BeginRules`n$Rules`n$EndRules"
 
-function Install-Rule([string]$Path, [string]$Format) {
+function Install-Rule([string]$Path, [string]$Format, [string]$ManagedSection) {
     $text = Read-Text $Path
     $starts = [Regex]::Matches($text, [Regex]::Escape($BeginRules)).Count
     $ends = [Regex]::Matches($text, [Regex]::Escape($EndRules)).Count
@@ -84,10 +78,10 @@ function Install-Rule([string]$Path, [string]$Format) {
         $first = $text.IndexOf($BeginRules)
         $last = $text.IndexOf($EndRules)
         if ($last -lt $first) { throw "Invalid rule markers: $Path" }
-        $text = $text.Substring(0, $first) + $Section + $text.Substring($last + $EndRules.Length)
+        $text = $text.Substring(0, $first) + $ManagedSection + $text.Substring($last + $EndRules.Length)
     } else {
         if ($text) { $text = $text.TrimEnd("`r", "`n") + "`n`n" }
-        $text += $Section + "`n"
+        $text += $ManagedSection + "`n"
     }
     if ($text -notmatch '^---\r?\n') {
         if ($Format -eq 'kiro') { $text = "---`ninclusion: always`n---`n`n" + $text }
@@ -254,7 +248,20 @@ $Selected = @($env:DEVS_AGENTS -split ' ' | Where-Object { $_ })
 foreach ($name in $Selected) {
     if (!($Targets | Where-Object { $_[0] -eq $name })) { throw "Unknown agent: $name" }
 }
+$Main = $env:DEVS_MAIN -eq '1'
+$Personal = $env:DEVS_PERSONAL -ne '0'
+if ($Main -and 'codex' -notin $Selected) { throw '--main requires --agent codex.' }
+if ($Main -and !$Personal) { throw '--main requires the Bitzzdev personal rules.' }
+
+$PersonalPath = Join-Path $Config 'agent-skills/bitzzdev.md'
+if ($Personal) {
+    Write-NativeFile $PersonalPath ([IO.File]::ReadAllBytes((Join-Path $Root 'rules/bitzzdev.md')))
+} elseif ([IO.File]::Exists($PersonalPath) -or (Test-Link $PersonalPath)) {
+    Write-Text $PersonalPath ''
+}
 . (Join-Path $PSScriptRoot 'install-prompt-hooks.ps1')
+. (Join-Path $PSScriptRoot 'install-dev-agents.ps1')
+if ($Main) { $MainSection = "$BeginRules`n$((Get-DevAgentBody).TrimEnd())`n$EndRules" }
 $DestinationRoots = @($SkillRoots.shared)
 foreach ($row in $Targets) {
     $agent, $base, $relative, $skill = $row
@@ -263,7 +270,8 @@ foreach ($row in $Targets) {
     if ($agent -eq 'codex' -and [IO.File]::Exists((Join-Path $Roots.codex 'AGENTS.override.md'))) {
         $path = Join-Path $Roots.codex 'AGENTS.override.md'
     }
-    Install-Rule $path $(if ($agent -eq 'kiro') { 'kiro' } else { '' })
+    $managedSection = if ($agent -eq 'codex' -and $Main) { $MainSection } else { $Section }
+    Install-Rule $path $(if ($agent -eq 'kiro') { 'kiro' } else { '' }) $managedSection
     $DestinationRoots += $SkillRoots[$skill]
     if ($agent -eq 'cursor') { Write-Host "Cursor User Rules: paste $path into Cursor Settings > Rules > User Rules." }
     if ($agent -eq 'kilo') { Add-KiloRule $path }
@@ -272,7 +280,6 @@ foreach ($row in $Targets) {
         Install-PromptHook $agent $path
     }
 }
-. (Join-Path $PSScriptRoot 'install-dev-agents.ps1')
 foreach ($row in Get-Content -LiteralPath (Join-Path $Root 'rules/dev-agents.tsv')) {
     $agent, $base, $relative, $kind = $row.Split('|')
     if ($Selected.Count -and $agent -notin $Selected) { continue }
@@ -282,7 +289,7 @@ foreach ($row in Get-Content -LiteralPath (Join-Path $Root 'rules/dev-agents.tsv
         Write-Host "keep existing Dev profile: $jsonPath"
         continue
     }
-    Install-DevAgent $path $kind
+    Install-DevAgent $path $kind ($Personal -and !($agent -eq 'codex' -and $Main))
 }
 foreach ($destination in $DestinationRoots | Sort-Object -Unique) {
     if ((Test-Link $destination) -or (Test-Path -LiteralPath (Join-Path $destination '.git'))) { continue }

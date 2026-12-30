@@ -92,6 +92,25 @@ for folder in "$HOME/.agents/skills" "$HOME/.claude/skills" "$HOME/.cursor/skill
 done
 (cd "$workspace" && sh "$root/install.sh") > "$tmp/reinstall"
 if grep -q '^write:' "$tmp/reinstall"; then cat "$tmp/reinstall"; exit 1; fi
+codex_rules=$HOME/.codex/AGENTS.override.md
+codex_profile=$HOME/.codex/agents/dev.toml
+sh "$root/install.sh" --agent codex --main --dry-run > "$tmp/main-preview"
+test -f "$codex_profile"
+if grep -Fq '## Maximum CI/CD testing' "$codex_rules"; then exit 1; fi
+sh "$root/install.sh" --agent codex --main > "$tmp/main-install"
+test ! -e "$codex_profile"
+grep -Fxq 'User rules' "$codex_rules"
+grep -Fxq '# Dev' "$codex_rules"
+grep -Fxq '## Architecture and stack research' "$codex_rules"
+grep -Fxq '## Maximum CI/CD testing' "$codex_rules"
+sh "$root/install.sh" --agent codex --main > "$tmp/main-reinstall"
+if grep -Eq '^(write|retire):' "$tmp/main-reinstall"; then cat "$tmp/main-reinstall"; exit 1; fi
+sh "$root/install.sh" --agent codex > "$tmp/subagent-install"
+test -f "$codex_profile"
+grep -Fxq 'User rules' "$codex_rules"
+if grep -Fq '## Maximum CI/CD testing' "$codex_rules"; then exit 1; fi
+if sh "$root/install.sh" --agent claude --main > "$tmp/invalid-main" 2>&1; then exit 1; fi
+if sh "$root/install.sh" --agent codex --main --no-personal > "$tmp/invalid-main" 2>&1; then exit 1; fi
 printf '%s\n' 'Local SEO edit' > "$HOME/.agents/skills/seo/SKILL.md"
 sh "$root/install.sh" --agent codex --no-personal --global-only --no-prompt-hooks
 grep -Fxq 'Local SEO edit' "$HOME/.agents/skills/seo/SKILL.md"

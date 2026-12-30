@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add `--agent codex --main` to use Dev's instructions in the main Codex session. Install without `--main` to use Dev as a subagent.
 - Install a global Dev profile with both rule sets for supported clients and a named workflow or prompt for the remaining clients.
 - Reload global rules on every prompt and require current official stack documentation and full applicable headless CI.
 - Inject the Bitzzdev personal policy for matching active CLI accounts and move maximum CI testing and CI-only project dependency installation, builds, and tests into that policy.
