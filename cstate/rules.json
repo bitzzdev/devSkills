@@ -7,6 +7,8 @@
     "For bitzzdev and xehhq repositories, push to dev first on the corresponding remotes. Promote the same source to pre-prod after required dev CI passes. Every push to prod requires explicit human verification of the exact pre-prod revision.",
     "Install standing policies and on-demand skills only in global agent directories.",
     "Apply human writing and critical thinking to substantive work. Verify software changes with the full applicable headless test suite in CI.",
-    "Keep progress.md and issues.md or the repository equivalents. Use context-rich commits and apply general engineering quality guidance as standing rules."
+    "Keep progress.md and issues.md or the repository equivalents. Use context-rich commits and apply general engineering quality guidance as standing rules.",
+    "Apply architecture decisions, stack research, documentation updates, and production readiness as standing rules.",
+    "Verify CLI authentication for configured providers and check required CI and deployments for the target revision. Fix failures and recheck each revision until green or externally blocked."
   ]
 }
