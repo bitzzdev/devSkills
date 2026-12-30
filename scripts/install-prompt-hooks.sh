@@ -50,6 +50,11 @@ install_prompt_hook() (
             replace("UserPromptSubmit"; "DevSkills prompt rules";
                 [{hooks:[{type:"command",command:(["sh",$helper,"plain",$rules] | @sh),
                     timeout:12,statusMessage:"DevSkills prompt rules"}]}]) |
+            replace("UserPromptSubmit"; "DevSkills personal rules";
+                (if $personal == 1 then
+                    [{hooks:[{type:"command",command:(["sh",$helper,"plain",$personal_rules] | @sh),
+                        timeout:12,statusMessage:"DevSkills personal rules"}]}]
+                 else [] end)) |
             if $agent == "codex" and ($personal == 1 or .hooks.PreToolUse != null) then
                 replace("PreToolUse"; "DevSkills CI guard"; [
                     if $personal == 1 then

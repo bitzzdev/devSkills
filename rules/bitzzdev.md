@@ -24,3 +24,15 @@ item to Resolved once the fix is committed and verified (CI green for the exact 
 On every new prompt, check whether any rules were added or changed and apply them before
 editing.
 
+
+## Branch and promotion automation
+
+Ensure dev, pre-prod, and prod branches exist on every remote; create any missing branch before pushing. GitLab remote path always matches GitHub: bitzzdev/<repo> on GitHub maps to bitzzdev/<repo> on GitLab; xehhq/<repo> maps to xehhq/<repo>.
+
+Push authorized changes to dev first. Watch dev CI for every revision until green. When CI is green for the exact SHA, promote that source to pre-prod on all remotes without waiting for human confirmation. Human verification is required only before pushing to prod, and only when secrets are involved or the revision is ready for prod.
+
+Maximize automation: complete every step that can be done without human intervention before stopping. Stop only when a step truly requires human action, describe exactly what must be done manually, and ensure all automatable work is finished first.
+
+## Documentation always current
+
+Document everything. If docs/ does not exist, create it. On every code change, update docs/, CHANGELOG.md, README.md, PROGRESS.md, and CURRENT_ISSUES.md so documentation always reflects the current state of the repository.
