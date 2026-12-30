@@ -30,9 +30,9 @@ is retired only when it matches the known repository copy.
 ## Prompt hooks
 
 The installer enables prompt hooks for Codex CLI, Claude Code, GitHub Copilot
-CLI, and OpenCode. Each hook reads the nearest project `AGENTS.md` and places
-`FOLLOW THESE RULES` above it. If no project file exists, it uses the agent's
-installed global rules. On each prompt, the hook runs `gh auth status` and
+CLI, and OpenCode. Each hook rereads the agent's installed global rules on
+every prompt and places `FOLLOW THESE RULES` above them. Agents discover project
+instructions through their usual mechanisms. The hook runs `gh auth status` and
 `glab auth status` for GitHub.com and GitLab.com. It reports the active usernames
 and adds the separate Bitzzdev rules when either is `bitzzdev`, `bitzzzdev`, or
 `devlovescs`. The hook keeps raw authentication output out of the prompt.

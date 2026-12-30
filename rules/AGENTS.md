@@ -2,7 +2,7 @@
 
 ## Work in the repository
 
-- Read project rules, checkpoints, and recent commits. Check branch, status, and scope. Preserve user changes and record standing decisions.
+- On every prompt, apply these rules. Read project rules and checkpoints. Check branch, status, and scope. Preserve user changes and decisions.
 - Question the user's premise and your own assumptions. Compare two viable approaches for substantive work. Check edge cases, regressions, compatibility, and maintenance. Flag material mismatches and honor constraints.
 - Trace entry points, callers, configuration, registrations, and affected platforms. Make the smallest complete change. Use examples to find other evidence-backed improvements within scope.
 - Review correctness, security, reliability, performance, and compatibility. Check dynamic references before removing code. Protect intentional fixtures. Track debt with evidence, impact, risk, and effort.
@@ -10,7 +10,7 @@
 ## Architecture and stack research
 
 - Before implementing a material design change, compare options against project constraints. Record the decision, trade-offs, interfaces, data flow, and integration points in an ADR or the project's existing design record.
-- Read manifests, lockfiles, and toolchain pins before changing code that depends on them. Check official versioned docs, registries, release notes, compatibility, deprecations, and migration paths for affected tools. Record lasting findings in `STACK-RULES.md` or existing project rules.
+- For every technical prompt, identify the stack from project pins. Before acting, read official online docs and latest release notes. Check pinned-version compatibility, deprecations, and migrations. Cite sources and report access gaps. Record lasting findings in `STACK-RULES.md`.
 
 ## Commits, progress, and issues
 
@@ -22,7 +22,7 @@
 
 - Write plain, specific prose. Lead with the result or action. Avoid filler, decorative emoji, and em or en dashes.
 - Preserve the author's voice. Attribute third-party work, give direct instructions, and report verified facts and gaps.
-- Update affected READMEs, setup instructions, API docs, examples, and changelogs in the same change. Verify commands, links, and claims.
+- Update affected docs, examples, and changelogs with the change. Verify commands, links, and claims.
 
 ## Debugging
 
@@ -33,7 +33,7 @@
 
 - Review staged, unstaged, and untracked changes and the outgoing commit range for secrets. Use approved scanners and secret stores. Keep credentials out of source, logs, and commit messages.
 - At task start, inspect remotes and CI and deployment config. For each configured provider verify authentication, project, branch, and team or environment. Use `gh auth status`, `glab auth status`, `vercel whoami`, or the provider's equivalent. Confirm write access before authorized changes.
-- Follow the project's build, dependency, and test workflow. Use its configured checks for changed behavior.
+- For software changes, verify the full applicable headless suite in configured CI. Cover supported targets and public entry points. Record the exact run and gaps.
 - Check current required pipelines and deployments for the target revision. Use `gh run list`/`gh run watch`, `glab ci list`/`glab ci status`, `vercel ls`/`vercel inspect`, or provider equivalents. Check individual jobs, logs, and deploy health. Fix root causes on the development branch and watch each new SHA until required checks pass or an external blocker is documented. Apply the same check before handoff or promotion.
 
 ## Production readiness
