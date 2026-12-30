@@ -6,6 +6,7 @@
     "When the authenticated gh or glab username is bitzzdev, bitzzzdev, or devlovescs, read the Bitzzdev repository rules before choosing remotes or branches.",
     "For bitzzdev and xehhq repositories, push to dev first on the corresponding remotes. Promote the same source to pre-prod after required dev CI passes. Every push to prod requires explicit human verification of the exact pre-prod revision.",
     "Install standing policies and on-demand skills only in global agent directories.",
-    "Apply human writing and critical thinking to substantive work. Verify software changes with the full applicable headless test suite in CI."
+    "Apply human writing and critical thinking to substantive work. Verify software changes with the full applicable headless test suite in CI.",
+    "Keep progress.md and issues.md or the repository equivalents. Use context-rich commits and apply general engineering quality guidance as standing rules."
   ]
 }

@@ -73,7 +73,7 @@ debugging, and full headless CI. [Bitzzdev rules](rules/bitzzdev.md) cover branc
 
 [On-demand skills](skills) include [Minecraft Fabric](skills/minecraft-fabric-mod/SKILL.md),
 [Google SEO](skills/seo/SKILL.md), [system design](skills/system-design/SKILL.md),
-[testing strategy](skills/testing-strategy/SKILL.md), and [code review](skills/code-review/SKILL.md).
+[performance optimization](skills/performance-optimization/SKILL.md), and [headless layout checks](skills/web-app-layout-check/SKILL.md).
 The restored catalog draws from the 49 top-level skill documents in
 `d4f25a8`, with independent-ideas guidance from `3034a0b` and critical-thinking
 guidance from `a7ed820`.
