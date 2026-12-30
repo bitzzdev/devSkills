@@ -6,7 +6,7 @@ tracking stays in force mid-session. It mirrors the issues summary carried in PR
 
 ## Open
 
-None tracked.
+- The installer skipped updates to existing Codex configurations. CI verification of key-level updates is pending.
 
 ## Resolved
 - Replaced CI steps that referenced retired scripts. Fixed the Codex install paths and verified both hooks in [GitHub Actions](https://github.com/bitzzdev/devSkills/actions/runs/52788891184).

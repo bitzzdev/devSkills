@@ -26,6 +26,7 @@
 - [x] All branches (dev, pre-prod) synced on GitHub and GitLab without force-pushing.
 
 ## In progress
+- [ ] Verify template updates, local-only settings, backup, and Sequential Thinking hook registration in CI.
 - [ ] Sync and promote the tested Codex-only source on GitHub and GitLab.
 
 ## Future plans
