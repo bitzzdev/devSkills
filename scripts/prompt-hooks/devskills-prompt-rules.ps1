@@ -1,21 +1,8 @@
-param([string]$Format, [string]$Fallback)
+param([string]$Format, [string]$GlobalRules)
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
-$directory = (Get-Location).ProviderPath
-$root = $directory
-if (Get-Command git -ErrorAction SilentlyContinue) {
-    $gitRoot = & cmd.exe /d /c 'git rev-parse --show-toplevel 2>nul'
-    if ($LASTEXITCODE -eq 0 -and $gitRoot) { $root = [IO.Path]::GetFullPath($gitRoot) }
-}
-$path = $Fallback
-while ($directory) {
-    $candidate = Join-Path $directory 'AGENTS.md'
-    if ([IO.File]::Exists($candidate)) { $path = $candidate; break }
-    if ($directory -eq $root) { break }
-    $directory = Split-Path -Parent $directory
-}
-if (![IO.File]::Exists($path)) { exit 0 }
-$rules = "FOLLOW THESE RULES`n`n" + [IO.File]::ReadAllText($path)
+if (![IO.File]::Exists($GlobalRules)) { exit 0 }
+$rules = "FOLLOW THESE RULES`n`n" + [IO.File]::ReadAllText($GlobalRules)
 
 function Get-AuthStatus([string]$Cli, [string]$Server) {
     $command = Get-Command $Cli -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1

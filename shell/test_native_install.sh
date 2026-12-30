@@ -54,14 +54,15 @@ STUB
     hook=$(jq -er 'select(.other and .hooks.UserPromptSubmit[0].hooks[0].command == "echo existing") | .hooks.UserPromptSubmit[1].hooks[0].command' "$HOME/.codex/hooks.json")
     (cd "$workspace" && sh -c "$hook") > "$tmp/codex-hook"
     grep -Fxq 'FOLLOW THESE RULES' "$tmp/codex-hook"
-    grep -Fxq 'Project rules' "$tmp/codex-hook"
-    if grep -Eq 'Maximum CI/CD testing|secret-test-value' "$tmp/codex-hook"; then exit 1; fi
+    grep -Fxq 'User rules' "$tmp/codex-hook"
+    grep -Fxq '## Human writing' "$tmp/codex-hook"
+    if grep -Eq 'Project rules|Maximum CI/CD testing|secret-test-value' "$tmp/codex-hook"; then exit 1; fi
     (cd "$workspace" && TEST_GH_USER=bitzzzdev sh -c "$hook") > "$tmp/codex-hook"
     grep -Fxq 'CLI authentication: gh=bitzzzdev, glab=someone-else.' "$tmp/codex-hook"
     grep -Fxq '## Maximum CI/CD testing' "$tmp/codex-hook"
     printf '%s\n' '{"transformedPrompt":"Keep my original prompt"}' |
         (cd "$workspace" && TEST_GLAB_USER=devlovescs sh "$XDG_CONFIG_HOME/agent-skills/devskills-prompt-rules.sh" copilot "$HOME/.copilot/copilot-instructions.md") |
-        jq -e '.modifiedTransformedPrompt | startswith("FOLLOW THESE RULES\n\nProject rules") and contains("## Maximum CI/CD testing") and endswith("Keep my original prompt")' > /dev/null
+        jq -e '.modifiedTransformedPrompt | startswith("FOLLOW THESE RULES") and contains("## Human writing") and contains("## Maximum CI/CD testing") and endswith("Keep my original prompt") and (contains("Project rules") | not)' > /dev/null
     jq -e '.hooks.UserPromptSubmit[0].hooks[0].statusMessage == "DevSkills prompt rules"' "$HOME/.claude/settings.json" > /dev/null
     jq -e '.hooks.userPromptTransformed[0].exec == "sh"' "$HOME/.copilot/hooks/devskills-prompt-rules.json" > /dev/null
 fi
