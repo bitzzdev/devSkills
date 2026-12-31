@@ -1,5 +1,8 @@
 # Progress
 
+## In progress
+- [ ] Declared actions and the `codex exec` fallback: CI and the reviews of section 3 are pending.
+
 ## Done
 - [x] Verified the updated policy and compact-specific hook configuration and command output in [GitHub Actions](https://github.com/bitzzdev/devSkills/actions/runs/52812748071).
 - [x] Verified the Sequential Thinking adapter with the real MCP server in [GitHub Actions](https://github.com/bitzzdev/devSkills/actions/runs/52803465432).

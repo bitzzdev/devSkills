@@ -36,6 +36,10 @@ top of that script. The tool
 hook runs after shell commands and `apply_patch`. The CI smoke test requires
 no model credentials.
 
+An agent declares its next action with a lone `echo`, for example
+`echo "document"` or `echo "push"`. The tool hook injects the matching rules.
+The words are listed in `rules/AGENTS.md` under Declaring actions.
+
 The last installed template is kept in `.devskills-config.toml`. A key that
 was removed from the repository template since then is removed from the
 installed config. Other local keys, such as project and hook trust, are kept.

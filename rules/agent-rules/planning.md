@@ -23,46 +23,50 @@ Stack research (section 9) MUST be finished first. `PLAN.md` MUST then be writte
 - A subagent MUST NOT spawn subagents. It does only its assigned task, and the planning and review steps of this section are run by the main agent alone.
 - If a subagent cannot be spawned, work MUST stop and the user MUST be told. Self-review is not a substitute.
 
-#### When the main agent runs in Codex
+#### How a subagent is spawned
 
-Subagents MUST be spawned with `codex e`, and in no other way:
+A subagent spawning tool MUST be used when one is available. When no such tool is available, `codex exec` MUST be used, as described in [Non-interactive mode](https://learn.chatgpt.com/docs/non-interactive-mode). The permissions, context and briefing rules of this section apply to both ways.
 
 ```bash
-out=$(mktemp)
-<command that prints the context> | codex e --ephemeral --sandbox <permission> "<task>" >"$out" 2>&1 &
+report=$(mktemp)
+log=$(mktemp)
+<command that prints the context> | codex exec --ephemeral --sandbox <permission> -o "$report" "<task>" >"$log" 2>&1 &
 codex_pid=$!
-tail -n +1 -f "$out" &
+tail -n +1 -f "$log" &
 tail_pid=$!
 wait "$codex_pid"
 status=$?
 sleep 1
 kill "$tail_pid"
+cat "$report"
 (exit "$status")
 ```
 
-- Subagents MUST use `~/.codex/config.toml` as their configuration, which `codex e` loads by default. `CODEX_HOME` MUST NOT point elsewhere.
+- Subagents MUST use `~/.codex/config.toml` as their configuration, which `codex exec` loads by default. `CODEX_HOME` MUST NOT point elsewhere.
 - `--ephemeral` and `--sandbox` MUST be used. `--sandbox` is never left out, because `config.toml` can widen the default.
-- `--ignore-user-config`, `--profile`, `--model` and `-c` are forbidden.
+- `--ignore-user-config`, `--ignore-rules`, `--trust`, `--profile`, `--model` and `-c` are forbidden.
 - `<task>` is replaced with the full brief: role, goal, constraints, file paths, stack research and these rules. The main agent's context is not shared.
-- `<permission>` is `read-only` for every reviewer and `workspace-write` only for the doc updater. The sandbox is never widened further.
-- The subagent response and progress MUST be written to a file, and that file MUST be followed with `tail -f` while the subagent runs. Output MUST NOT be shown only after it ends.
-- Each subagent uses its own output file.
-- A non-zero exit code or a missing final report means the subagent failed.
+- `<permission>` is `read-only` for every reviewer and `workspace-write` only for the doc updater. `danger-full-access` is forbidden.
+- Progress is streamed to stderr and MUST be followed with `tail -f` while the subagent runs. The final report is read from the `-o` file.
+- Each subagent uses its own report and log files.
+- A non-zero exit code or an empty report file means the subagent failed.
 
 #### Pipe targeted context
 
 The main agent MUST pipe the subagent what it needs, so that the subagent does not run `rg`, `find` or other searches across the repository.
 
 ```bash
-out=$(mktemp)
-git diff --staged | codex e --ephemeral --sandbox read-only "Review this diff for bugs" >"$out" 2>&1 &
+report=$(mktemp)
+log=$(mktemp)
+git diff --staged | codex exec --ephemeral --sandbox read-only -o "$report" "Review this diff for bugs" >"$log" 2>&1 &
 codex_pid=$!
-tail -n +1 -f "$out" &
+tail -n +1 -f "$log" &
 tail_pid=$!
 wait "$codex_pid"
 status=$?
 sleep 1
 kill "$tail_pid"
+cat "$report"
 (exit "$status")
 ```
 
@@ -77,7 +81,7 @@ kill "$tail_pid"
 | Specific code | `git show <revision>:<path>` or `git grep -n <term> -- <path>` |
 | Compliance review | the staged diff, `PLAN.md`, the stack research, the rule files and the drafted texts |
 
-- Several sources are joined in one group, for example `{ git diff --staged; cat PLAN.md; } | codex e ...`.
+- Several sources are joined in one group, for example `{ git diff --staged; cat PLAN.md; } | codex exec ...`.
 - Only what the task needs is piped. Whole repositories, build output, dependencies, secrets and `.env` files MUST NOT be piped.
 - The task argument states what is piped and tells the subagent not to search the repository. If something is missing, the subagent names it in its report, and it is piped to a new subagent.
 - Empty input counts as a failed review. The context command is checked first.

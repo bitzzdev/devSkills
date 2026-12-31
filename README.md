@@ -14,7 +14,8 @@ The template's Kilo, approval, and sandbox settings apply on reinstall.
 
 Restart Codex and review the new hooks in `/hooks`. Each prompt, shell command
 and file edit injects only the rule files that fit it. All rule files are restored
-after compaction. The installer applies changes and removals made in
+after compaction. An agent declares an action with a command such as
+`echo "document"`, and the rules for that action are injected. The installer applies changes and removals made in
 `config/config.toml` and keeps what Codex added, such as trust entries. Use
 Codex 0.180.0 or newer and Node.js 24 or newer on `PATH`.
 

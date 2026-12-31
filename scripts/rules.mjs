@@ -10,6 +10,7 @@ export const contexts = {
   prompt: ["AGENTS", "work"],
   edit: ["ci", "docs"],
   subagent: ["planning"],
+  document: ["AGENTS", "docs"],
   git: ["git"],
   commit: ["planning", "docs"],
   push: ["git", "ci"],

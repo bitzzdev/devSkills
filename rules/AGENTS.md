@@ -25,6 +25,26 @@ These files are in `agent-rules/` beside this file. They are as binding as this 
 | `agent-rules/ci.md` | 4, 5, 13 | editing code, pushing or using workflows |
 | `agent-rules/docs.md` | 6, 12 | editing or committing |
 
+### Declaring actions
+
+Before each of these actions, the matching command MUST be run by itself, so that the hook can inject the rules for it. The injected rules MUST be read before the action is taken. Subagents do the same.
+
+| Action | Command |
+| --- | --- |
+| Writing or updating a document | `echo "document"` |
+| Planning or updating `PLAN.md` | `echo "plan"` |
+| Spawning a subagent | `echo "subagent"` |
+| Editing code or configuration | `echo "code"` |
+| Starting a task or research | `echo "research"` |
+| Running a Git command | `echo "git"` |
+| Committing | `echo "commit"` |
+| Pushing | `echo "push"` |
+| Running or changing a workflow | `echo "workflow"` |
+| Writing a pull request, issue or release | `echo "publish"` |
+| Using a GitHub or GitLab host command | `echo "host"` |
+
+If no rules are returned by the hook, the rule files listed above MUST be read directly, and the failure MUST be reported.
+
 ## 1. Scope
 
 Mirroring rules (sections 2 to 4 and 13) apply to repositories owned by `bitzzdev` and `xehhq` (GitHub organizations and GitLab groups). The owner or top-level group must be checked first. All other rules apply to every project covered by this policy.

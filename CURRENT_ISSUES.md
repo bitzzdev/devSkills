@@ -6,6 +6,8 @@ tracking stays in force mid-session. It mirrors the issues summary carried in PR
 
 ## Open
 
+- The declared actions and `codex exec` fallback change has not been reviewed by subagents or run in CI. Both MUST be done before it is promoted.
+- `docs/explanation.md` is required by section 12 and is missing.
 - Codex 0.180.0 skips the queued compact event for native subagents. The refresh is available in the primary session.
 
 

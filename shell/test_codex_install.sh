@@ -92,7 +92,7 @@ grep -q '^## 9\. ' "$tmp/prompt"
 for number in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do
     grep -q "^## $number\\. " "$tmp/compact"
 done
-for context in prompt edit subagent git commit push workflow publish host; do
+for context in prompt edit subagent document git commit push workflow publish host; do
     node "$CODEX_HOME/scripts/rules.mjs" "$context" >/dev/null
 done
 if node "$CODEX_HOME/scripts/rules.mjs" unknown 2>/dev/null; then exit 1; fi
@@ -114,6 +114,25 @@ check_hook 'gh workflow run promote.yml' 4
 check_hook 'gh pr create' 10
 check_hook 'glab repo view' 13
 check_hook 'codex e --sandbox read-only "task"' 3
+check_hook 'codex exec --sandbox read-only "task"' 3
+check_hook 'echo "document"' 6
+check_hook 'echo "document"' 10
+check_hook "echo 'plan'" 3
+check_hook 'echo subagent' 3
+check_hook 'echo code' 5
+check_hook 'echo research' 9
+check_hook 'echo git' 2
+check_hook 'echo commit' 6
+check_hook 'echo push' 13
+check_hook 'echo workflow' 4
+check_hook 'echo publish' 10
+check_hook 'echo host' 2
+check_hook 'cd repo && echo "document"' 6
+for command in 'echo "push failed"' 'echo git > notes.txt' 'echo documents'; do
+    jq -cn --arg command "$command" '{tool_name:"Bash",tool_input:{command:$command}}' |
+        sh -c "$git_hook" > "$tmp/undeclared"
+    test ! -s "$tmp/undeclared"
+done
 printf '%s\n' '{"tool_name":"apply_patch","tool_input":{}}' | sh -c "$git_hook" |
     jq -e '.hookSpecificOutput.additionalContext | contains("## 6. ")' >/dev/null
 printf '%s\n' '{"tool_input":{"command":"cat .gitignore"}}' | sh -c "$git_hook" > "$tmp/non-git"

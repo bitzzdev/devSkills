@@ -1,5 +1,26 @@
 # Plan
 
+## Declared actions and `codex exec` fallback
+
+Status: Draft
+
+The goal is that rules are injected when an agent declares an action, and that `codex exec` is used only when no subagent spawning tool is available.
+
+- Option 1: detect a lone `echo "<word>"` in the existing `PostToolUse` hook. No new hook or installed file is needed. A declaration can be skipped by an agent, so detection of real commands is kept.
+- Option 2: add a separate script that is run by the agent and prints the rules. It does not depend on hooks, but it adds an installed file and a second path to keep current.
+- Option 1 was chosen in the draft. The subagent rounds and compliance review of section 3 were not performed.
+- Source: [Non-interactive mode](https://learn.chatgpt.com/docs/non-interactive-mode), read on 2026-12-31. The Codex hook documentation and the pinned Codex 0.180.0 behavior were not rechecked.
+- Risks: a lone `echo git` in a script injects rules that are not needed. Rollback is done by reverting the commit and reinstalling.
+- Tests: hook cases were added to `shell/test_codex_install.sh`. They have not been run.
+
+### Documentation checklist
+
+- `README.md`, `CHANGELOG.md`, `PROGRESS.md`, `CURRENT_ISSUES.md`, `PLAN.md` and `docs/installer.md` updated.
+- `docs/devact.md` unaffected: `devact` is unchanged.
+- `docs/explanation.md` missing before this change, recorded in `CURRENT_ISSUES.md`.
+- `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `LICENSE`, `.gitignore`, `.editorconfig`, templates, `CODEOWNERS`, dependency and CI configuration unaffected: policy, dependencies and workflows are unchanged.
+- `USAGE.md`, `TERMS_AND_CONDITIONS.md`, `PRIVACY.md`, `SUPPORT.md`, `.env.example` and third-party notices are not present and are not changed here.
+
 ## Split rules, remove MCP, smarter installer and promotion workflows
 
 Status: Draft

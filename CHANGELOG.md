@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Actions are declared with `echo "<word>"`, and the matching rules are injected by the tool hook.
+- Subagents are spawned with a spawning tool when one is available, and with `codex exec` otherwise.
 - The stale duplicate `devSkills/` folder was removed from the repository root.
 - A rule was added for `docs/explanation.md`, with a required link from `README.md`.
 - The Codex subagent command was cut down to `--ephemeral` and `--sandbox`.
