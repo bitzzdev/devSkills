@@ -28,9 +28,18 @@ Stack research (section 9) MUST be finished first. `PLAN.md` MUST then be writte
 Subagents MUST be spawned with `codex e`, and in no other way:
 
 ```bash
+out=$(mktemp)
 <command that prints the context> | codex e --ephemeral --effort low --verbosity low --reasoning-summary none \
   --web-search disabled --no-read-memories --no-subagents -c features.multi_agent_v2=false \
-  --sandbox <permission> "<task>" 2>&1
+  --sandbox <permission> "<task>" >"$out" 2>&1 &
+codex_pid=$!
+tail -n +1 -f "$out" &
+tail_pid=$!
+wait "$codex_pid"
+status=$?
+sleep 1
+kill "$tail_pid"
+(exit "$status")
 ```
 
 - Subagents MUST use `~/.codex/config.toml` as their configuration, which `codex e` loads by default. `CODEX_HOME` MUST NOT point elsewhere.
@@ -39,7 +48,8 @@ Subagents MUST be spawned with `codex e`, and in no other way:
 - `--ignore-user-config`, `--profile`, `--model` and any other `-c` override are forbidden.
 - `<task>` is replaced with the full brief: role, goal, constraints, file paths, stack research and these rules. The main agent's context is not shared.
 - `<permission>` is `read-only` for every reviewer and `workspace-write` only for the doc updater. The sandbox is never widened further.
-- The subagent response and progress MUST be printed live to stdout. Output MUST NOT be collected and shown later.
+- The subagent response and progress MUST be written to a file, and that file MUST be followed with `tail -f` while the subagent runs. Output MUST NOT be shown only after it ends.
+- Each subagent uses its own output file.
 - A non-zero exit code or a missing final report means the subagent failed.
 
 #### Pipe targeted context
@@ -47,9 +57,18 @@ Subagents MUST be spawned with `codex e`, and in no other way:
 The main agent MUST pipe the subagent what it needs, so that the subagent does not run `rg`, `find` or other searches across the repository.
 
 ```bash
+out=$(mktemp)
 git diff --staged | codex e --ephemeral --effort low --verbosity low --reasoning-summary none \
   --web-search disabled --no-read-memories --no-subagents -c features.multi_agent_v2=false \
-  --sandbox read-only "Review this diff for bugs" 2>&1
+  --sandbox read-only "Review this diff for bugs" >"$out" 2>&1 &
+codex_pid=$!
+tail -n +1 -f "$out" &
+tail_pid=$!
+wait "$codex_pid"
+status=$?
+sleep 1
+kill "$tail_pid"
+(exit "$status")
 ```
 
 | Task | Context to pipe |
