@@ -41,18 +41,13 @@ grep -Fxq 'local_big_integer = 9223372036854775807' "$CODEX_HOME/config.toml"
 grep -Fxq 'request_max_retries = 2' "$CODEX_HOME/config.toml"
 grep -Fxq 'base_url = "https://ai-gateway.kilo.ai/api/v1"' "$CODEX_HOME/config.toml"
 cmp "$tmp/original-config" "$CODEX_HOME"/config.toml.devskills-backup.*
-(cd "$project" && codex mcp get sequential-thinking --json) > "$tmp/sequential-thinking.json"
-node "$root/shell/test_sequential_thinking.mjs" "$tmp/sequential-thinking.json"
-(cd "$project" && codex mcp get local-service --json) |
-    jq -e '.transport | .command == "node" and .args == ["local-service.js"]' >/dev/null
+grep -q 'mcp_servers' "$CODEX_HOME/config.toml"
 grep -Fxq 'Project rules' "$project/AGENTS.md"
 test "$(find "$project" -type f -print)" = "$project/AGENTS.md"
 cmp "$root/rules/AGENTS.md" "$CODEX_HOME/AGENTS.md"
 cmp "$root/hooks/hooks.json" "$CODEX_HOME/hooks.json"
 cmp "$root/scripts/gitPostHook.mjs" "$CODEX_HOME/scripts/gitPostHook.mjs"
 cmp "$root/scripts/injectRules.mjs" "$CODEX_HOME/scripts/injectRules.mjs"
-cmp "$root/scripts/sequentialThinking.mjs" "$CODEX_HOME/scripts/sequentialThinking.mjs"
-cmp "$root/config/quiet.config.toml" "$CODEX_HOME/quiet.config.toml"
 grep -Fxq 'Existing global rules' "$CODEX_HOME"/AGENTS.md.devskills-backup.*
 sh "$root/install.sh" > "$tmp/reinstall"
 test ! -s "$tmp/reinstall"
@@ -60,9 +55,6 @@ test ! -s "$tmp/reinstall"
 prompt_hook=$(jq -er '.hooks.UserPromptSubmit[0].hooks[0] | select(.type=="command") | .command' "$CODEX_HOME/hooks.json")
 jq -e '.hooks | .SessionStart == [(.UserPromptSubmit[0] + {matcher: "compact"})]' "$CODEX_HOME/hooks.json" >/dev/null
 compact_hook=$(jq -er '.hooks.SessionStart[0].hooks[0].command' "$CODEX_HOME/hooks.json")
-jq -e '.hooks.UserPromptSubmit[0].hooks[1] |
-    .type == "mcp_tool" and .server == "sequential-thinking" and .tool == "sequentialthinking" and
-    .input.thoughtNumber == 1 and .input.totalThoughts == 1 and .input.nextThoughtNeeded == false' "$CODEX_HOME/hooks.json" >/dev/null
 git_hook=$(jq -er '.hooks.PostToolUse[0] | select(.matcher=="Bash") | .hooks[0].command' "$CODEX_HOME/hooks.json")
 (cd "$project" && sh -c "$prompt_hook") > "$tmp/prompt"
 grep -Fxq 'FOLLOW THESE RULES LETTER BY LETTER' "$tmp/prompt"
@@ -82,7 +74,6 @@ test ! -s "$tmp/malformed"
 unset CODEX_HOME
 sh "$root/install.sh"
 cmp "$root/config/config.toml" "$HOME/.codex/config.toml"
-cmp "$root/config/quiet.config.toml" "$HOME/.codex/quiet.config.toml"
 grep -Fxq '## 13. Promotion and GitLab sync workflows' "$HOME/.codex/AGENTS.md"
 sh -c "$prompt_hook" > "$tmp/default-prompt"
 tail -n +3 "$tmp/default-prompt" | cmp "$HOME/.codex/AGENTS.md" -

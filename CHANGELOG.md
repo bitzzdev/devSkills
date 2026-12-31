@@ -1,8 +1,17 @@
 # Changelog
 
 ## Unreleased
+- Removed MCP hooks and MCP server configuration: hooks no longer call Sequential Thinking MCP tool.
+- Removed `[mcp_servers.sequential-thinking]` from config.toml.
+- Removed `scripts/sequentialThinking.mjs` and its installation from install.sh.
+- Removed sequential-thinking checks from validate.yml and shell/test_codex_install.sh.
+
+- Created `rules/bitzzdev.md` with bitzzdev-specific rules for documentation tracking, CI/CD watch-and-promote, and diversion fixes without force-push.
+- Added `.github/workflows/promote.yml` for manual promotion of dev to pre-prod with exact SHA input and green CI requirement.
+- Added `.github/workflows/gitlab-sync.yml` to sync dev to GitLab on every push to dev.
+
 - Replace `printf && cat AGENTS.md` hook command with `scripts/injectRules.mjs` Node.js script that prints rules to stdout.
-- `install.sh` installs `scripts/injectRules.mjs` and `config/quiet.config.toml` alongside config.toml, hooks.json, and scripts.
+- `install.sh` installs `scripts/injectRules.mjs` alongside config.toml, hooks.json, and scripts.
 - `hooks/hooks.json` UserPromptSubmit and SessionStart(compact) hooks now call `injectRules.mjs` via Node.js.
 
 - Replace the shared agent policy with the updated planning, critical review, and documentation rules.

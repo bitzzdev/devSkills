@@ -20,7 +20,7 @@ Mirroring rules (sections 2 to 4 and 13) apply to repositories owned by `bitzzde
 
 - Counterparts on both hosts must be confirmed: `bitzzdev/<repo>` maps to `bitzzdev/<repo>`, `xehhq/<repo>` to `xehhq/<repo>`.
 - Authenticated `gh` and `glab` must be used, and write access verified.
-- Changes must be pushed to every verified counterpart.
+- Changes are pushed to GitHub, and CI syncs them to GitLab (section 13).
 - `dev`, `pre-prod` and `prod` must exist on every remote. Missing branches are created before a push.
 - History and existing branches must be preserved. Shared history is never rewritten, and force-pushes are forbidden.
 - Diverged remote branches are fetched and integrated by fast-forward or merge. Source trees must be verified as matching, and only forward-moving revisions pushed.
@@ -206,9 +206,19 @@ Every repository in scope (section 1) must have GitHub Actions workflows for pro
 - `prod` promotion is refused unless the SHA is the one on `pre-prod` with green CI. It is triggered by a human, or by an agent only after approval (section 4).
 - A `prod` environment with required reviewers is used where the GitHub plan supports it.
 - Branches move only by fast-forward or merge. `--force` and `--mirror` are not used.
-- Each promotion syncs the same branch and SHA to GitLab in the same run, because `GITHUB_TOKEN` pushes cannot be relied on to start another workflow.
-- `dev` is also synced to GitLab after each push.
-- GitLab access uses the `GITLAB_TOKEN` secret with only the needed permission (`write_repository`). It is never printed, committed or written into a stored remote URL.
+- GitLab sync MUST be done by CI, branch for branch, with the same SHA:
+
+  | GitHub event | GitLab branch updated |
+  | --- | --- |
+  | Push to `dev` | `dev` |
+  | Promotion to `pre-prod` | `pre-prod` |
+  | Push to `prod` | `prod` |
+
+- The sync for a promotion runs inside the promotion run itself, because pushes made with `GITHUB_TOKEN` MUST NOT be relied on to start another workflow.
+- A `prod` push made outside the promotion workflow still starts the sync, through a `push` trigger on `prod`.
+- Agents and humans MUST NOT push to GitLab `dev`, `pre-prod` or `prod` by hand.
+- A promotion or push is not done until GitLab shows the same SHA as GitHub.
+- GitLab access uses the `LAB_TOKEN` secret with only the needed permission (`write_repository`). It is never printed, committed or written into a stored remote URL.
 - The run fails if the secret is missing, a push is rejected or SHAs do not match afterwards.
 - Concurrent promotion runs for the same branch are prevented.
-- `GITLAB_TOKEN` is added by a human. If missing, this is recorded in `CURRENT_ISSUES.md` with the exact steps.
+- `LAB_TOKEN` is added by a human. If missing, this is recorded in `CURRENT_ISSUES.md` with the exact steps.

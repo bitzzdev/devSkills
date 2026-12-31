@@ -6,9 +6,6 @@
 - [x] Verified template key positions, local-only settings and TOML types, backups, and idempotent upgrades in [GitHub Actions](https://github.com/bitzzdev/devSkills/actions/runs/52802375558).
 - [x] Verified existing-config updates, local-only settings, backup, idempotence, and Sequential Thinking registration in [GitHub Actions](https://github.com/bitzzdev/devSkills/actions/runs/52796338472).
 - [x] Verified the simplified Codex-only installer and both hooks in [GitHub Actions](https://github.com/bitzzdev/devSkills/actions/runs/52788891184).
-- [x] Added `sudo` support in flag commands: commands starting with `sudo` run with elevated privileges (e.g. `sudo npm install -g` for global MCP servers).
-- [x] Made CI/CD watch-and-promote rule prominent in rules/bitzzdev.md: watch dev CI, ensure green for exact SHA, promote to pre-prod, then stop pending human verification for prod.
-- [x] Fixed jq `label` reserved-keyword failure in `codex --personal` install: renamed parameter to `$hook_name`.
 - [x] Added documentation and change-tracking rules to `rules/AGENTS.md` and `rules/bitzzdev.md`.
 - [x] Renamed `.progress.md` to `PROGRESS.md` todo list, removed `cstate/`.
 - [x] Added bitzzdev rule to fix branch diversions without force-pushing.
@@ -16,21 +13,20 @@
 - [x] CI green for all commits on GitHub dev.
 - [x] Merged GitLab dev lineage into local dev without force-pushing; pushed merge to both GitHub and GitLab dev (fast-forwards).
 - [x] Promoted dev commits to pre-prod on both GitHub and GitLab.
-- [x] Codex `--personal` UserPromptSubmit hook prints both AGENTS.md and bitzdev.md personal rules.
 - [x] Added branch and promotion automation rules to `rules/AGENTS.md` and `rules/bitzzdev.md`.
 - [x] Added documentation-always-current rule to `rules/AGENTS.md` and `rules/bitzzdev.md`.
 - [x] Removed post-write review hooks: MCP servers configured in `config.toml` instead of `hooks.json`; removed `config/personal.json`; personal skills in `flags/<name>.json` under `personal_skills`.
-- [x] Added `config` array to flag JSON: writes content to specified files (e.g. MCP servers to `config.toml`).
-- [x] Added `npm install -g` of MCP servers to install.sh when `--personal`/`--bitzzdev` is passed.
-- [x] Fixed MCP server package name: `server-sequentialthinking` -> `server-sequential-thinking`.
-- [x] Added dynamic flag system: every JSON in `flags/` defines an installer flag (e.g. `--bitzzdev`).
-- [x] `--bitzzdev` installs MCP servers globally, writes bitzzdev.md (and custom md paths in `personal_skills`) as AGENTS.md content in config.toml `developer_instructions`, adds MCP config to config.toml.
-- [x] Resolved MCP binary paths dynamically via `command -v` in config writing so binaries work across devices.
-- [x] Added sequentialthinking thinking MCP hook on UserPromptSubmit (`tool: "sequentialthinking"`, input `{"thought":"${prompt}"}`); fixed stale `tool: "think"` that caused MCP error -32602.
-- [x] All branches (dev, pre-prod) synced on GitHub and GitLab without force-pushing.
 - [x] Replaced `printf && cat AGENTS.md` hook command with `scripts/injectRules.mjs` Node.js script that prints rules to stdout.
-- [x] `install.sh` installs `scripts/injectRules.mjs` and `config/quiet.config.toml` alongside config.toml, hooks.json, and scripts.
+- [x] `install.sh` installs `scripts/injectRules.mjs` alongside config.toml, hooks.json, and scripts.
 - [x] `hooks/hooks.json` UserPromptSubmit and SessionStart(compact) hooks now call `injectRules.mjs` via Node.js.
+- [x] Created `rules/bitzzdev.md` with bitzzdev-specific rules for documentation tracking, CI/CD watch-and-promote, and diversion fixes without force-push.
+- [x] Added `.github/workflows/promote.yml` for manual promotion of dev to pre-prod with exact SHA input and green CI requirement.
+- [x] Added `.github/workflows/gitlab-sync.yml` to sync dev to GitLab on every push to dev.
+- [x] Removed MCP hooks and MCP server configuration: hooks no longer call Sequential Thinking MCP tool.
+- [x] Removed `[mcp_servers.sequential-thinking]` from config.toml.
+- [x] Removed `scripts/sequentialThinking.mjs` and its installation from install.sh.
+- [x] Removed sequential-thinking checks from validate.yml and shell/test_codex_install.sh.
+- [x] Removed `config/quiet.config.toml` from installer.
 
 ## In progress
 - [ ] Verify exact Codex config replacement, backups, and the installed section 13 in GitHub Actions.

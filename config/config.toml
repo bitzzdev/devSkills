@@ -19,7 +19,3 @@ wire_api = "responses"
 
 [features]
 multi_agent_v2 = true
-
-[mcp_servers.sequential-thinking]
-command = "npx"
-args = ["-y", "@modelcontextprotocol/server-sequential-thinking"]

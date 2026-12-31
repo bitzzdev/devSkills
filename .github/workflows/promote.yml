@@ -1,0 +1,64 @@
+name: Promote to pre-prod
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: 'Exact commit SHA to promote'
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: promotion-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify GITLAB_TOKEN secret
+        run: |
+          if [ -z "${GITLAB_TOKEN:-}" ]; then
+            echo "GITLAB_TOKEN secret is missing" >&2
+            exit 1
+          fi
+
+      - name: Fetch dev branches and verify SHA
+        run: |
+          git fetch origin dev
+          git fetch gitlab dev
+          git rev-parse --verify "${{ github.event.inputs.sha }}"^{commit} >/dev/null
+          git merge-base --is-ancestor "${{ github.event.inputs.sha }}" origin/dev
+          echo "SHA ${{ github.event.inputs.sha }} is on dev"
+
+      - name: Verify dev CI green for exact SHA
+        run: |
+          echo "Verifying CI is green for SHA ${{ github.event.inputs.sha }}"
+          gh run list --repo bitzzdev/devSkills --branch dev --event push --status success --json databaseId,headSha,status,conclusion --limit 1 | jq -e '.[] | select(.headSha == "${{ github.event.inputs.sha }}" and .status == "completed" and .conclusion == "success")' >/dev/null
+
+      - name: Promote dev to pre-prod on GitHub
+        run: |
+          git fetch origin pre-prod
+          git checkout pre-prod
+          git merge --ff-only "${{ github.event.inputs.sha }}"
+          git push origin pre-prod
+
+      - name: Sync pre-prod SHA to GitLab
+        run: |
+          git remote set-url gitlab https://x-access-token:${GITLAB_TOKEN}@gitlab.com/bitzzdev/devSkills.git
+          git fetch gitlab pre-prod
+          git checkout pre-prod
+          git merge --ff-only origin/pre-prod
+          git push gitlab pre-prod
+
+      - name: Verify SHAs match after sync
+        run: |
+          github_sha=$(git rev-parse origin/pre-prod)
+          gitlab_sha=$(git rev-parse gitlab/pre-prod)
+          if [ "$github_sha" != "$gitlab_sha" ]; then
+            echo "SHA mismatch: GitHub=$github_sha GitLab=$gitlab_sha" >&2
+            exit 1
+          fi
+          echo "SHAs match: $github_sha"

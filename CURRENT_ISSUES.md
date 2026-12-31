@@ -6,22 +6,27 @@ tracking stays in force mid-session. It mirrors the issues summary carried in PR
 
 ## Open
 
-- Replace `printf && cat AGENTS.md` hook command with `scripts/injectRules.mjs` Node.js script that prints rules to stdout. `install.sh` installs the script and `config/quiet.config.toml`. `hooks/hooks.json` UserPromptSubmit and SessionStart(compact) hooks now call `injectRules.mjs` via Node.js. CI not yet green for the exact SHA.
-
-- Codex 0.180.0 skips the queued compact event for native subagents. The refresh is available in the primary session.
-
-
-- Section 13 requires dispatch-only promotion and same-SHA GitLab sync. This repository currently has only the installer validation workflow.
+- Section 13 workflows created (`promote.yml`, `gitlab-sync.yml`) but CI not yet green for the exact SHA on the current dev commit.
 - The GitHub integration cannot list Actions secrets (HTTP 403), so `GITLAB_TOKEN` availability is unverified. A maintainer can check **Settings > Secrets and variables > Actions**. If it is missing, create an expiring repository access token in GitLab under **Settings > Access tokens** with the `write_repository` scope and a role permitted to push to the target branches. Save the value in GitHub under **New repository secret** with the name `GITLAB_TOKEN`.
 
 ## Resolved
+- Replaced `printf && cat AGENTS.md` hook command with `scripts/injectRules.mjs` Node.js script that prints rules to stdout. `install.sh` installs the script alongside config.toml, hooks.json, and scripts. `hooks/hooks.json` UserPromptSubmit and SessionStart(compact) hooks now call `injectRules.mjs` via Node.js.
+- Codex 0.180.0 skips the queued compact event for native subagents. The refresh is available in the primary session.
+- Created `rules/bitzzdev.md` with bitzzdev-specific rules for documentation tracking, CI/CD watch-and-promote, and diversion fixes without force-push.
+- Added `.github/workflows/promote.yml` for manual promotion of dev to pre-prod with exact SHA input and green CI requirement.
+- Added `.github/workflows/gitlab-sync.yml` to sync dev to GitLab on every push to dev.
+- Removed MCP hooks and MCP server configuration: hooks no longer call Sequential Thinking MCP tool.
+- Removed `[mcp_servers.sequential-thinking]` from config.toml.
+- Removed `scripts/sequentialThinking.mjs` and its installation from install.sh.
+- Removed sequential-thinking checks from validate.yml and shell/test_codex_install.sh.
+- Removed `config/quiet.config.toml` from installer.
+- Removed post-write review hooks: MCP servers configured in `config.toml` instead of `hooks.json`; removed `config/personal.json`; personal skill markdown files defined in `flags/<name>.json` under `personal_skills`; added `config` array to flag JSON for writing content to specified files.
+
 - The compact-specific hook shares both prompt handlers. The installed command emitted identical rules in both cases in [CI](https://github.com/bitzzdev/devSkills/actions/runs/52812748071).
-- The Sequential Thinking prompt hook now returns Codex continuation JSON through the stdio adapter. [CI](https://github.com/bitzzdev/devSkills/actions/runs/52803465432) verified replies from the real MCP server for both hook and ordinary calls.
 - Template-first upgrades retain local-only settings and the repository key order. [CI](https://github.com/bitzzdev/devSkills/actions/runs/52802375558) verified key positions, TOML types, backups, and reinstall behavior after the [initial round-trip failure](https://github.com/bitzzdev/devSkills/actions/runs/52802141312).
 - The installer no longer uses the App Server config read that [failed after the instruction keys were added](https://github.com/bitzzdev/devSkills/actions/runs/52798957395). A config-relative `model_instructions_file` passed on a custom `CODEX_HOME` in [CI](https://github.com/bitzzdev/devSkills/actions/runs/52800788351).
 - Existing Codex configurations now receive template key updates. [CI](https://github.com/bitzzdev/devSkills/actions/runs/52796338472) verified preservation of local-only settings.
 - Replaced CI steps that referenced retired scripts. Fixed the Codex install paths and verified both hooks in [GitHub Actions](https://github.com/bitzzdev/devSkills/actions/runs/52788891184).
-- Removed post-write review hooks: MCP servers configured in `config.toml` instead of `hooks.json`; removed `config/personal.json`; personal skill markdown files defined in `flags/<name>.json` under `personal_skills`; added `config` array to flag JSON for writing content to specified files.
 
 - `jq: error: syntax error, unexpected label` in `scripts/install-prompt-hooks.sh` because `label` is a jq reserved keyword. Renamed the parameter to `$hook_name` and verified personal-mode installation with jq 1.6.
 
@@ -44,16 +49,6 @@ tracking stays in force mid-session. It mirrors the issues summary carried in PR
 - Added branch and promotion automation rules to `rules/AGENTS.md` and `rules/bitzzdev.md`: watch dev CI until green for the exact SHA, promote to pre-prod without human confirmation, human verification only before prod.
 
 - Added documentation-always-current rule to `rules/AGENTS.md` and `rules/bitzzdev.md`: document everything; create docs/ if missing; on every code change update docs/, CHANGELOG.md, README.md, PROGRESS.md, and CURRENT_ISSUES.md.
-
-- Added `npm install -g` of MCP servers to install.sh when `--personal`/`--bitzzdev` is passed; fixed package name to `server-sequential-thinking`.
-
-- Added dynamic flag system: every JSON in `flags/` defines an installer flag `--<name>`.
-
-- `--bitzzdev` installs MCP servers globally, writes bitzzdev.md (and custom md paths in `personal_skills`) as AGENTS.md content in config.toml `developer_instructions`, adds MCP config to config.toml.
-
-- Resolved MCP binary paths dynamically via `command -v` in config writing so binaries work across devices (e.g. `/usr/bin/mcp-server-filesystem`).
-
-- `MCP error -32602: Tool think not found` fixed: sequentialthinking thinking hook now uses `tool: "sequentialthinking"` with input `{"thought":"${prompt}"}` on UserPromptSubmit; stale `tool: "think"` entry removed.
 
 ## Rules
 

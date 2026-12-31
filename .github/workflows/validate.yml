@@ -1,12 +1,15 @@
 name: Validate Codex installer
+
 on:
   push:
     branches: [main, dev]
   pull_request:
     branches: [main, dev]
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   codex-installer:
     runs-on: ubuntu-latest
@@ -23,7 +26,6 @@ jobs:
           sh -n shell/test_codex_install.sh
           node --check scripts/gitPostHook.mjs
           node --check scripts/mergeCodexConfig.mjs
-          node --check scripts/sequentialThinking.mjs
-          node --check shell/test_sequential_thinking.mjs
+          node --check scripts/injectRules.mjs
       - name: Test Codex installation and hooks
         run: sh shell/test_codex_install.sh

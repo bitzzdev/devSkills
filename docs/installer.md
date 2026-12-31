@@ -9,9 +9,7 @@ no options and installs files in `CODEX_HOME` or `~/.codex`.
 | `hooks.json` | `hooks/hooks.json` |
 | `scripts/gitPostHook.mjs` | `scripts/gitPostHook.mjs` |
 | `scripts/injectRules.mjs` | `scripts/injectRules.mjs` |
-| `scripts/sequentialThinking.mjs` | `scripts/sequentialThinking.mjs` |
 | `config.toml` | `config/config.toml` |
-| `quiet.config.toml` | `config/quiet.config.toml` |
 
 Changed files are backed up beside the destination with a
 `.devskills-backup.*` suffix. A fresh installation receives the original
@@ -30,10 +28,7 @@ The prompt hook runs `injectRules.mjs` to print the global rules to stdout
 so any agent receives the context when hooks fire.
 
 Start a new Codex session and trust the installed hooks in `/hooks`.
-The prompt hook prints the global rules and calls Sequential Thinking with
-a fixed checklist. The adapter launches the server with `npx` and changes
-the hook call's text reply to Codex's continuation response. Ordinary calls
-keep the server response. The package can download on first use. The Git hook uses Node.js to
+The prompt hook prints the global rules. The Git hook uses Node.js to
 recognize Git in the tool input and return a reminder. The CI smoke test
 checks fresh installation, upgrade ordering, preserved settings, backups,
 hook configuration, and command hooks
