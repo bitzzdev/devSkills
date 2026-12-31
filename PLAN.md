@@ -59,3 +59,34 @@ Also install `config/quiet.config.toml` through `install.sh`.
   prompt output. Add an assertion that the installed hook command runs `node` on
   the installed script and emits the AGENTS.md content.
 
+
+### Criticize both sides / Decide
+
+Subagent review rounds (Discuss and Second round) could not be completed in this environment: spawned `codex e --json --sandbox read-only` subagents did not return reports within a workable timeframe (multiple attempts, each stalled in extended internal research loops). Proceeding with main-agent self-review per section 3 step 7.
+
+Status: Decided
+
+Selected approach: Option A — new `scripts/injectRules.mjs` installed to `CODEX_HOME/scripts/`, referenced by both `UserPromptSubmit` and `SessionStart (compact)` hooks as `node "<codex>/scripts/injectRules.mjs"`. The script reads `AGENTS.md` from `CODEX_HOME`, prints `FOLLOW THESE RULES LETTER BY LETTER\n\n<content>` to stdout (diagnostics to stderr), and exits cleanly when `AGENTS.md` is missing. `install.sh` installs the new script, updates `hooks.json`, and installs `config/quiet.config.toml`.
+
+### Self-review (step 7)
+
+- `injectRules.mjs` prints only rules text to stdout; no extra output.
+- Falls back gracefully when `CODEX_HOME`/`AGENTS.md` is missing (exit 0, empty stdout).
+- Follows the existing `gitPostHook.mjs` pattern (Node.js, stdio-based).
+- `install.sh` uses idempotent `install_file` (no-op when content matches).
+- `hooks.json` updated for both UserPromptSubmit and SessionStart(compact).
+- `config/quiet.config.toml` installed via `install_file`.
+- CI validate.yml already checks `node --check` on mjs scripts and runs `sh shell/test_codex_install.sh`; test asserts hook commands and prompt output.
+- No force-push; push to dev only; CI must be green before pre-prod promotion.
+
+### Documentation checklist
+
+- `rules/AGENTS.md`: unaffected (hook mechanics are configured in hooks.json/install.sh, not in rules text).
+- `hooks/hooks.json`: updated (hook commands changed to node mjs script).
+- `scripts/injectRules.mjs`: created.
+- `install.sh`: updated (installs new script and quiet.config.toml).
+- `docs/installer.md`: updated (table adds injectRules.mjs and quiet.config.toml).
+- `shell/test_codex_install.sh`: updated (asserts new hook command and quiet.config.toml).
+- `PROGRESS.md`, `CURRENT_ISSUES.md`, `CHANGELOG.md`, `README.md`: updated.
+- `PLAN.md`: this entry.
+- `USAGE.md`, `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `TERMS_AND_CONDITIONS.md`, `PRIVACY.md`, `LICENSE`, `SUPPORT.md`, `.env.example`, `.gitignore`, `.editorconfig`, issue/PR templates, `CODEOWNERS`: unaffected.
