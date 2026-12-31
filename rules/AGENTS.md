@@ -43,7 +43,21 @@ Stack research (section 9) MUST be finished first. `PLAN.md` MUST then be writte
 - Each subagent is given the goal, constraints, file paths, stack research and these rules.
 - Planning reviewers and the compliance reviewer MUST NOT create, edit or move any file. This is checked with `git status` and `git diff`, and any change by them is reverted.
 - A review counts only if it finished and returned a report. A failed one MUST be run again.
+- A subagent MUST NOT spawn subagents. It does only its assigned task, and the planning and review steps of this section are run by the main agent alone.
 - If a subagent cannot be spawned, work MUST stop and the user MUST be told. Self-review is not a substitute.
+
+#### When the main agent runs in Codex
+
+Subagents MUST be spawned with `codex e`, and in no other way:
+
+```bash
+set -o pipefail
+codex e --json --sandbox read-only "<task>" </dev/null | jq -r 'select(.item.type == "agent_message") | .item.text'
+```
+
+- `<task>` is replaced with the full brief: role, goal, constraints, file paths, stack research and these rules. The main agent's context is not shared.
+- `--sandbox read-only` is used for every reviewer. `--sandbox workspace-write` is used only for the doc updater. The sandbox is never widened further.
+- A non-zero exit code or empty output means the subagent failed.
 
 ### Documentation agent and compliance reviewer
 
@@ -87,7 +101,7 @@ Nothing is pushed to `prod` without explicit human verification and approval of 
 - Nothing from the project is run on a local machine, agent sandbox or subagent environment. This is forbidden without exception.
 - The ban covers dependency installs, builds, compiles, tests, linters, type checks, formatters, code generators, dev servers, project scripts, containers and dry runs.
 - "Just to check", "faster locally" and "only one test" are not valid reasons.
-- Locally, only reading, editing, Git operations and `gh` or `glab` calls are allowed.
+- Locally, only reading, editing, Git operations, `gh` or `glab` calls and the spawning of subagents (section 3) are allowed.
 - A check that is needed but not in CI/CD MUST be added to CI/CD and run there.
 
 ### Full CI/CD
