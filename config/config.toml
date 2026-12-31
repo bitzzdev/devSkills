@@ -8,6 +8,9 @@ model = "nvidia/nemotron-3.5-super-vl:free"
 model_provider = "kilo"
 model_context_window = 1000000
 
+model_reasoning_effort = "high"
+model_verbosity = "high"
+
 [model_providers.kilo]
 name = "Kilo Gateway"
 base_url = "https://ai-gateway.kilo.ai/api/v1"
@@ -17,3 +20,6 @@ wire_api = "responses"
 [features]
 multi_agent_v2 = true
 
+[mcp_servers.sequential-thinking]
+command = "npx"
+args = ["-y", "@modelcontextprotocol/server-sequential-thinking"]
