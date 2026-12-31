@@ -1,5 +1,5 @@
+additional_developer_instructions = "Whenever the user asks for something, read and follow AGENTS.md in the same directory as the active Codex config.toml."
 model_instructions_file = "AGENTS.md"
-forced_login_method = "api"
 
 approval_policy = "never"
 sandbox_mode = "danger-full-access"
@@ -18,4 +18,5 @@ env_key = "KILO_KEY"
 wire_api = "responses"
 
 [features]
+multi_agent = true
 multi_agent_v2 = true

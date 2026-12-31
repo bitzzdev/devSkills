@@ -12,14 +12,14 @@ key order and values, then adds settings found only in the installed config.
 Both instruction keys stay at the top. A differing original is backed up.
 The template's Kilo, approval, and sandbox settings apply on reinstall.
 
-Restart Codex and review the new hooks in `/hooks`. The prompt hook injects
-`AGENTS.md`. The same handlers run before the main session
-continues after compaction. After a shell command runs Git, the Git hook
-reminds Codex to reread the rules. Use
+Restart Codex and review the new hooks in `/hooks`. Each prompt, shell command
+and file edit injects only the rule files that fit it. All rule files are restored
+after compaction. The installer applies changes and removals made in
+`config/config.toml` and keeps what Codex added, such as trust entries. Use
 Codex 0.180.0 or newer and Node.js 24 or newer on `PATH`.
 
 The [installer reference](docs/installer.md) describes backups and CI.
-The installed [agent rules](rules/AGENTS.md#13-promotion-and-gitlab-sync-workflows)
+The installed [agent rules](rules/AGENTS.md) and their [rule files](rules/agent-rules/)
 include requirements for planning, independent review, documentation,
 promotion, and GitLab sync.
 The [skill catalog](skills) is available for manual installation.

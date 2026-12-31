@@ -6,9 +6,10 @@ no options and installs files in `CODEX_HOME` or `~/.codex`.
 | Installed file | Source |
 |---|---|
 | `AGENTS.md` | `rules/AGENTS.md` |
+| `agent-rules/*.md` | `rules/agent-rules/*.md` |
 | `hooks.json` | `hooks/hooks.json` |
 | `scripts/gitPostHook.mjs` | `scripts/gitPostHook.mjs` |
-| `scripts/injectRules.mjs` | `scripts/injectRules.mjs` |
+| `scripts/rules.mjs` | `scripts/rules.mjs` |
 | `config.toml` | `config/config.toml` |
 
 Changed files are backed up beside the destination with a
@@ -21,21 +22,23 @@ a locally configured `model_providers.kilo.request_max_retries` is preserved.
 Whole values such as arrays follow the template when both files define
 them. The original layout and comments of the local file are available in
 the backup. An unreadable or invalid existing config is left in place.
-The template places `model_instructions_file` first and points it to
-`AGENTS.md` beside the installed config. Codex resolves the file relative
-to the config directory.
-The prompt hook runs `injectRules.mjs` to print the global rules to stdout
-so any agent receives the context when hooks fire.
+The template places `additional_developer_instructions` and
+`model_instructions_file` first and points them to `AGENTS.md` beside the
+installed config. Codex resolves the file relative to the config directory.
+The prompt hook reads the installed rules from `CODEX_HOME` when set.
 
 Start a new Codex session and trust the installed hooks in `/hooks`.
-The prompt hook prints the global rules. The Git hook uses Node.js to
-recognize Git in the tool input and return a reminder. The CI smoke test
-checks fresh installation, upgrade ordering, preserved settings, backups,
-hook configuration, and command hooks
-from a temporary Codex home. It requires no model credentials.
+`AGENTS.md` holds the rules that always apply and an index of the files in
+`agent-rules/`. Hooks inject only the files that fit the action.
+`scripts/rules.mjs` selects them by context or file name, for example
+`node rules.mjs push` or `node rules.mjs git ci`. The context map is at the
+top of that script. The tool
+hook runs after shell commands and `apply_patch`. The CI smoke test requires
+no model credentials.
 
-The same two handlers run through `SessionStart` with the `compact` matcher
-before the primary session continues after compaction. Both manual and
-automatic compaction can queue this event. Codex 0.180.0 skips this event
-for native subagents. The installer test compares the configured handlers
-and runs the shared rules command with a synthetic compaction event.
+The last installed template is kept in `.devskills-config.toml`. A key that
+was removed from the repository template since then is removed from the
+installed config. Other local keys, such as project and hook trust, are kept.
+
+`SessionStart` with the `compact` matcher restores every rule file
+after compaction. Codex 0.180.0 skips this event for native subagents.

@@ -1,32 +1,19 @@
-name: Sync dev to GitLab
-
+name: Sync to GitLab
 on:
   push:
-    branches: [dev]
-
+    branches: [dev, prod]
 permissions:
-  contents: write
-
+  contents: read
 concurrency:
-  group: gitlab-sync-dev
+  group: gitlab-sync-${{ github.ref_name }}
   cancel-in-progress: false
-
 jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
-      - name: Verify GITLAB_TOKEN secret
-        run: |
-          if [ -z "${GITLAB_TOKEN:-}" ]; then
-            echo "GITLAB_TOKEN secret is missing" >&2
-            exit 1
-          fi
-
-      - name: Checkout dev and sync to GitLab
-        run: |
-          git fetch origin dev
-          git checkout dev
-          git remote set-url gitlab https://x-access-token:${GITLAB_TOKEN}@gitlab.com/bitzzdev/devSkills.git
-          git fetch gitlab dev
-          git merge --ff-only origin/dev
-          git push gitlab dev
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - run: bash .github/scripts/publish "$GITHUB_REF_NAME"
+        env:
+          LAB_TOKEN: ${{ secrets.LAB_TOKEN }}

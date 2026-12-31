@@ -9,13 +9,6 @@ CI pins Codex 0.180.0 and uses Node.js 24. The
 In Codex 0.180.0, relative paths in the
 [user config layer](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/config/src/loader/mod.rs)
 resolve against the config directory.
-Codex loads the Sequential Thinking server
-from `mcp_servers` before the [prompt MCP hook](https://developers.openai.com/codex/hooks)
-can call it. Codex parses the MCP text block against the
-[prompt-hook output schema](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/hooks/schema/generated/user-prompt-submit.command.output.schema.json).
-The adapter supplies a continuation response for the automatic call. The server
-documents its [tool schema and Node.js requirement](https://github.com/modelcontextprotocol/servers/tree/main/src/sequentialthinking).
-
 In Codex 0.180.0, [replacing compacted history](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/core/src/session/mod.rs)
 queues `SessionStart` with source `compact`. This event accepts rules as model
 context. The separate [PostCompact schema](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/hooks/schema/generated/post-compact.command.output.schema.json)

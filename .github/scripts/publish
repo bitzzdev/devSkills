@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# Usage: publish dev|prod   (sync a pushed branch to GitLab)
+#        publish promote    (promote PROMOTE_SHA to PROMOTE_TARGET on both hosts)
+set -euo pipefail
+
+readonly gitlab_url=https://gitlab.com/bitzzdev/devSkills.git
+
+fail() {
+  printf '%s\n' "$*" >&2
+  exit 1
+}
+
+gitlab() {
+  # shellcheck disable=SC2016
+  GIT_TERMINAL_PROMPT=0 git -c credential.helper= \
+    -c 'credential.helper=!f() {
+      [ "$1" = get ] || return 0
+      while IFS= read -r field && [ -n "$field" ]; do
+        case "$field" in
+          protocol=https) https=yes ;;
+          host=gitlab.com) gitlab_host=yes ;;
+        esac
+      done
+      if [ "${https:-}" = yes ] && [ "${gitlab_host:-}" = yes ]; then
+        printf "username=oauth2\npassword=%s\n" "$LAB_TOKEN"
+      fi
+    }; f' "$@"
+}
+
+remote_head() {
+  local runner=$1 url=$2 branch=$3
+  "$runner" ls-remote --refs "$url" "refs/heads/$branch" | cut -f1
+}
+
+check_forward() {
+  local runner=$1 url=$2 branch=$3 current
+  current=$(remote_head "$runner" "$url" "$branch")
+  if [[ -n "$current" && "$current" != "$sha" ]]; then
+    "$runner" fetch --no-tags "$url" "refs/heads/$branch"
+    git merge-base --is-ancestor FETCH_HEAD "$sha" ||
+      fail "Refusing a non-fast-forward update of $branch at $url."
+  fi
+}
+
+push_gitlab() {
+  local branch=$1
+  check_forward gitlab "$gitlab_url" "$branch"
+  gitlab push "$gitlab_url" "$sha:refs/heads/$branch"
+  [[ $(remote_head gitlab "$gitlab_url" "$branch") == "$sha" ]] || fail "GitLab $branch verification failed."
+}
+
+[[ -n "${LAB_TOKEN:-}" ]] || fail 'Set the LAB_TOKEN Actions secret with write_repository access.'
+
+case "${1:-}" in
+  dev|prod)
+    git fetch --no-tags origin "refs/heads/$1"
+    sha=$(git rev-parse FETCH_HEAD)
+    push_gitlab "$1"
+    ;;
+  promote)
+    target=${PROMOTE_TARGET:-}
+    sha=${PROMOTE_SHA:-}
+    [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || fail 'Supply the full lowercase commit SHA.'
+    case "$target" in
+      pre-prod) source=dev ci_event=push ;;
+      prod) source=pre-prod ci_event=workflow_dispatch ;;
+      *) fail 'Unknown promotion target.' ;;
+    esac
+
+    git fetch --no-tags origin "refs/heads/$source"
+    [[ $(git rev-parse FETCH_HEAD) == "$sha" ]] || fail "The SHA must be the current GitHub $source tip."
+    [[ $(remote_head gitlab "$gitlab_url" "$source") == "$sha" ]] || fail "GitLab $source must match the SHA."
+
+    result=$(gh run list --workflow validate.yml --branch "$source" --commit "$sha" \
+      --event "$ci_event" --limit 1 --json status,conclusion \
+      --jq '.[0] | [.status, .conclusion] | join("/")')
+    [[ "$result" == completed/success ]] || fail "The latest $source CI run for $sha must pass."
+
+    check_forward git origin "$target"
+    push_gitlab "$target"
+    git push origin "$sha:refs/heads/$target"
+    [[ $(remote_head git origin "$target") == "$sha" ]] || fail 'GitHub promotion verification failed.'
+    if [[ "$target" == pre-prod ]]; then
+      gh workflow run validate.yml --ref pre-prod
+    fi
+    ;;
+  *) fail 'Usage: publish dev|prod|promote' ;;
+esac

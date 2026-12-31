@@ -8,7 +8,7 @@ fi
 
 repo_dir=$(CDPATH= cd -P -- "$(dirname -- "$0")" && pwd)
 codex_dir=${CODEX_HOME:-"$HOME/.codex"}
-mkdir -p "$codex_dir/scripts"
+mkdir -p "$codex_dir/scripts" "$codex_dir/agent-rules"
 
 install_file() (
     source=$1
@@ -42,7 +42,9 @@ install_config() (
     work=$(mktemp -d)
     trap 'rm -rf -- "$work"' 0
     cp "$destination" "$work/original.toml"
-    if ! node "$repo_dir/scripts/mergeCodexConfig.mjs" "$template" "$work/original.toml" > "$work/merged.toml"; then
+    set -- "$template" "$work/original.toml"
+    if [ -f "$snapshot" ]; then set -- "$@" "$snapshot"; fi
+    if ! node "$repo_dir/scripts/mergeCodexConfig.mjs" "$@" > "$work/merged.toml"; then
         printf 'Config was left unchanged: %s\n' "$destination" >&2
         exit 1
     fi
@@ -53,8 +55,19 @@ install_config() (
     install_file "$work/merged.toml" "$destination"
 )
 
+snapshot="$codex_dir/.devskills-config.toml"
 install_config
+cp "$repo_dir/config/config.toml" "$snapshot"
 install_file "$repo_dir/rules/AGENTS.md" "$codex_dir/AGENTS.md"
+for rule_file in "$repo_dir"/rules/agent-rules/*.md; do
+    install_file "$rule_file" "$codex_dir/agent-rules/${rule_file##*/}"
+done
+install_file "$repo_dir/scripts/rules.mjs" "$codex_dir/scripts/rules.mjs"
 install_file "$repo_dir/scripts/gitPostHook.mjs" "$codex_dir/scripts/gitPostHook.mjs"
-install_file "$repo_dir/scripts/injectRules.mjs" "$codex_dir/scripts/injectRules.mjs"
 install_file "$repo_dir/hooks/hooks.json" "$codex_dir/hooks.json"
+
+obsolete="$codex_dir/scripts/sequentialThinking.mjs"
+if [ -f "$obsolete" ]; then
+    mv -- "$obsolete" "$obsolete.devskills-backup"
+    printf 'Retired %s\n' "$obsolete"
+fi

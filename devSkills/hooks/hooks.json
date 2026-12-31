@@ -1,0 +1,39 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CODEX_HOME:-$HOME/.codex}/scripts/rules.mjs\" prompt",
+            "statusMessage": "Injecting prompt rules"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash|apply_patch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CODEX_HOME:-$HOME/.codex}/scripts/gitPostHook.mjs\"",
+            "statusMessage": "Selecting rules for this action"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CODEX_HOME:-$HOME/.codex}/scripts/rules.mjs\" all",
+            "statusMessage": "Restoring AGENTS.md"
+          }
+        ],
+        "matcher": "compact"
+      }
+    ]
+  }
+}

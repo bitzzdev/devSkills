@@ -1,15 +1,12 @@
 name: Validate Codex installer
-
 on:
   push:
-    branches: [main, dev]
+    branches: [main, dev, pre-prod, prod]
   pull_request:
-    branches: [main, dev]
+    branches: [main, dev, pre-prod, prod]
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
   codex-installer:
     runs-on: ubuntu-latest
@@ -24,8 +21,12 @@ jobs:
         run: |
           sh -n install.sh
           sh -n shell/test_codex_install.sh
+          node --check scripts/rules.mjs
           node --check scripts/gitPostHook.mjs
           node --check scripts/mergeCodexConfig.mjs
-          node --check scripts/injectRules.mjs
+          bash -n .github/scripts/publish
+          jq -e . hooks/hooks.json >/dev/null
+      - name: Lint shell scripts
+        run: shellcheck -S warning install.sh shell/test_codex_install.sh .github/scripts/publish
       - name: Test Codex installation and hooks
         run: sh shell/test_codex_install.sh

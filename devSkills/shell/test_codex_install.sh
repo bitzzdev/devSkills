@@ -1,0 +1,128 @@
+#!/bin/sh
+set -eu
+root=$(CDPATH= cd -P -- "$(dirname -- "$0")/.." && pwd)
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' 0
+export HOME="$tmp/user home"
+export CODEX_HOME="$tmp/codex home"
+project="$tmp/project"
+mkdir -p "$project" "$CODEX_HOME"
+printf 'Project rules\n' > "$project/AGENTS.md"
+cat > "$CODEX_HOME/config.toml" <<'EOF'
+# Existing settings are recoverable from the backup.
+
+approval_policy = "on-request"
+personality = "friendly"
+local_float = 1.0
+local_big_integer = 9223372036854775807
+
+model = "user-model"
+additional_developer_instructions = "old local instructions"
+model_instructions_file = "old.md"
+
+[model_providers.kilo]
+name = "Old Kilo"
+base_url = "https://example.com/api/v1"
+request_max_retries = 2
+
+[projects."/home/user/work"]
+trust_level = "trusted"
+
+[hooks.state."hooks.json:pre_tool_use:0:0"]
+trusted_hash = "sha256:abc"
+
+[mcp_servers.sequential-thinking]
+command = "sh"
+args = ["-c", "old"]
+EOF
+cp "$CODEX_HOME/config.toml" "$tmp/original-config"
+printf 'Existing global rules\n' > "$CODEX_HOME/AGENTS.md"
+
+(cd "$project" && sh "$root/install.sh")
+head -n 12 "$root/config/config.toml" > "$tmp/template-root"
+head -n 12 "$CODEX_HOME/config.toml" | cmp "$tmp/template-root" -
+grep -Fxq 'personality = "friendly"' "$CODEX_HOME/config.toml"
+grep -Fxq 'local_float = 1.0' "$CODEX_HOME/config.toml"
+grep -Fxq 'local_big_integer = 9223372036854775807' "$CODEX_HOME/config.toml"
+grep -Fxq 'request_max_retries = 2' "$CODEX_HOME/config.toml"
+grep -Fxq 'base_url = "https://ai-gateway.kilo.ai/api/v1"' "$CODEX_HOME/config.toml"
+cmp "$tmp/original-config" "$CODEX_HOME"/config.toml.devskills-backup.*
+grep -Fxq '[projects."/home/user/work"]' "$CODEX_HOME/config.toml"
+grep -Fxq 'trust_level = "trusted"' "$CODEX_HOME/config.toml"
+grep -Fxq 'trusted_hash = "sha256:abc"' "$CODEX_HOME/config.toml"
+if grep -q 'mcp_servers' "$CODEX_HOME/config.toml"; then exit 1; fi
+cmp "$root/config/config.toml" "$CODEX_HOME/.devskills-config.toml"
+codex features list >/dev/null
+
+# A key removed from the template is removed; keys written by Codex stay.
+copy="$tmp/copy"
+cp -R "$root" "$copy"
+sed -i '/^model_verbosity = /d' "$copy/config/config.toml"
+sh "$copy/install.sh" >/dev/null
+if grep -q '^model_verbosity' "$CODEX_HOME/config.toml"; then exit 1; fi
+grep -Fxq 'trusted_hash = "sha256:abc"' "$CODEX_HOME/config.toml"
+sh "$root/install.sh" >/dev/null
+grep -Fxq 'model_verbosity = "high"' "$CODEX_HOME/config.toml"
+grep -Fxq 'Project rules' "$project/AGENTS.md"
+test "$(find "$project" -type f -print)" = "$project/AGENTS.md"
+cmp "$root/rules/AGENTS.md" "$CODEX_HOME/AGENTS.md"
+for rule_file in "$root"/rules/agent-rules/*.md; do
+    cmp "$rule_file" "$CODEX_HOME/agent-rules/${rule_file##*/}"
+done
+cmp "$root/hooks/hooks.json" "$CODEX_HOME/hooks.json"
+cmp "$root/scripts/rules.mjs" "$CODEX_HOME/scripts/rules.mjs"
+cmp "$root/scripts/gitPostHook.mjs" "$CODEX_HOME/scripts/gitPostHook.mjs"
+grep -Fxq 'Existing global rules' "$CODEX_HOME"/AGENTS.md.devskills-backup.*
+sh "$root/install.sh" > "$tmp/reinstall"
+test ! -s "$tmp/reinstall"
+
+prompt_hook=$(jq -er '.hooks.UserPromptSubmit[0].hooks[0] | select(.type=="command") | .command' "$CODEX_HOME/hooks.json")
+jq -e '.hooks.SessionStart[0].matcher == "compact"' "$CODEX_HOME/hooks.json" >/dev/null
+compact_hook=$(jq -er '.hooks.SessionStart[0].hooks[0].command' "$CODEX_HOME/hooks.json")
+git_hook=$(jq -er '.hooks.PostToolUse[0] | select(.matcher=="Bash|apply_patch") | .hooks[0].command' "$CODEX_HOME/hooks.json")
+(cd "$project" && sh -c "$prompt_hook") > "$tmp/prompt"
+grep -Fxq 'FOLLOW THESE RULES LETTER BY LETTER' "$tmp/prompt"
+grep -q '^## 0\. ' "$tmp/prompt"
+if grep -q '^## 13\. ' "$tmp/prompt"; then exit 1; fi
+grep -q '^## 9\. ' "$tmp/prompt"
+(cd "$project" && printf '%s\n' '{"hook_event_name":"SessionStart","source":"compact"}' | sh -c "$compact_hook") > "$tmp/compact"
+for number in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do
+    grep -q "^## $number\\. " "$tmp/compact"
+done
+for context in prompt edit subagent git commit push workflow publish host; do
+    node "$CODEX_HOME/scripts/rules.mjs" "$context" >/dev/null
+done
+if node "$CODEX_HOME/scripts/rules.mjs" unknown 2>/dev/null; then exit 1; fi
+check_hook() {
+    jq -cn --arg command "$1" '{tool_name:"Bash",tool_input:{command:$command}}' |
+        sh -c "$git_hook" |
+        jq -e --arg heading "## $2. " '.hookSpecificOutput | .hookEventName=="PostToolUse" and (.additionalContext | contains($heading))' >/dev/null
+}
+check_hook 'git status' 2
+check_hook 'cd repo && git commit -m x' 6
+check_hook '  git -C repo push origin dev' 13
+check_hook 'gh workflow run promote.yml' 4
+check_hook 'gh pr create' 10
+check_hook 'glab repo view' 13
+check_hook 'codex e --sandbox read-only "task"' 3
+printf '%s\n' '{"tool_name":"apply_patch","tool_input":{}}' | sh -c "$git_hook" |
+    jq -e '.hookSpecificOutput.additionalContext | contains("## 6. ")' >/dev/null
+printf '%s\n' '{"tool_input":{"command":"cat .gitignore"}}' | sh -c "$git_hook" > "$tmp/non-git"
+test ! -s "$tmp/non-git"
+printf 'malformed\n' | sh -c "$git_hook" > "$tmp/malformed"
+test ! -s "$tmp/malformed"
+
+unset CODEX_HOME
+sh "$root/install.sh"
+cmp "$root/config/config.toml" "$HOME/.codex/config.toml"
+grep -Fxq '## 13. Promotion and GitLab sync workflows' "$HOME/.codex/agent-rules/ci.md"
+sh -c "$compact_hook" > "$tmp/default-prompt"
+grep -Fxq '## 13. Promotion and GitLab sync workflows' "$tmp/default-prompt"
+
+printf 'broken = [\n' > "$HOME/.codex/config.toml"
+cp "$HOME/.codex/config.toml" "$tmp/invalid"
+if sh "$root/install.sh" > "$tmp/invalid-log" 2>&1; then
+    printf '%s\n' 'Expected invalid TOML to be rejected' >&2
+    exit 1
+fi
+cmp "$tmp/invalid" "$HOME/.codex/config.toml"

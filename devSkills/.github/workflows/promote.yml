@@ -1,0 +1,53 @@
+name: Promote
+run-name: Promote ${{ inputs.sha }} to ${{ inputs.target }}
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Exact commit SHA to promote
+        required: true
+        type: string
+      target:
+        description: Destination branch
+        required: true
+        type: choice
+        options: [pre-prod, prod]
+permissions: {}
+concurrency:
+  group: promotion
+  cancel-in-progress: false
+jobs:
+  check-production-gate:
+    if: inputs.target == 'prod'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh api "repos/$GH_REPO/environments/prod" |
+            jq -e 'any(.protection_rules[]; .type == "required_reviewers" and (.reviewers | length > 0))' >/dev/null
+  promote:
+    needs: check-production-gate
+    if: >-
+      ${{ !cancelled() && github.ref == 'refs/heads/dev' &&
+      (inputs.target == 'pre-prod' || needs.check-production-gate.result == 'success') }}
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.target }}
+    permissions:
+      actions: write
+      contents: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - run: bash .github/scripts/publish promote
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          LAB_TOKEN: ${{ secrets.LAB_TOKEN }}
+          PROMOTE_SHA: ${{ inputs.sha }}
+          PROMOTE_TARGET: ${{ inputs.target }}

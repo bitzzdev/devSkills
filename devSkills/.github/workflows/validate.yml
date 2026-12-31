@@ -1,0 +1,32 @@
+name: Validate Codex installer
+on:
+  push:
+    branches: [main, dev, pre-prod, prod]
+  pull_request:
+    branches: [main, dev, pre-prod, prod]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  codex-installer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '24'
+      - name: Install the supported Codex CLI
+        run: npm install --global @openai/codex@0.180.0
+      - name: Check script syntax
+        run: |
+          sh -n install.sh
+          sh -n shell/test_codex_install.sh
+          node --check scripts/rules.mjs
+          node --check scripts/gitPostHook.mjs
+          node --check scripts/mergeCodexConfig.mjs
+          bash -n .github/scripts/publish
+          jq -e . hooks/hooks.json >/dev/null
+      - name: Lint shell scripts
+        run: shellcheck -S warning install.sh shell/test_codex_install.sh .github/scripts/publish
+      - name: Test Codex installation and hooks
+        run: sh shell/test_codex_install.sh
