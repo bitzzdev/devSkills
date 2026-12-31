@@ -28,23 +28,28 @@ Stack research (section 9) MUST be finished first. `PLAN.md` MUST then be writte
 Subagents MUST be spawned with `codex e`, and in no other way:
 
 ```bash
-log=$(mktemp)
-<command that prints the context> | codex e --ephemeral -c model_reasoning_effort="low" --sandbox <permission> "<task>" 2>"$log"
+<command that prints the context> | codex e --ephemeral --effort low --verbosity low --reasoning-summary none \
+  --web-search disabled --no-read-memories --no-subagents -c features.multi_agent_v2=false \
+  --sandbox <permission> "<task>" 2>&1
 ```
 
 - Subagents MUST use `~/.codex/config.toml` as their configuration, which `codex e` loads by default. `CODEX_HOME` MUST NOT point elsewhere.
-- `--ignore-user-config`, `--profile`, `--model` and other `-c` overrides are forbidden. Only the sandbox and `model_reasoning_effort="low"` are overridden.
+- Codex 0.180.0 or newer is required. Reasoning effort is set with `--effort`.
+- Every flag in the command above MUST be used, so that subagents stay cheap and small: no session files, low effort, low verbosity, no reasoning summary, no web search, no memory and no nested subagents.
+- `--ignore-user-config`, `--profile`, `--model` and any other `-c` override are forbidden.
 - `<task>` is replaced with the full brief: role, goal, constraints, file paths, stack research and these rules. The main agent's context is not shared.
 - `<permission>` is `read-only` for every reviewer and `workspace-write` only for the doc updater. The sandbox is never widened further.
-- Only the final report is printed. Progress logs are sent to the log file. It is read only after a failure.
-- A non-zero exit code or empty output means the subagent failed.
+- The subagent response and progress MUST be printed live to stdout. Output MUST NOT be collected and shown later.
+- A non-zero exit code or a missing final report means the subagent failed.
 
 #### Pipe targeted context
 
 The main agent MUST pipe the subagent what it needs, so that the subagent does not run `rg`, `find` or other searches across the repository.
 
 ```bash
-git diff --staged | codex e --ephemeral -c model_reasoning_effort="low" --sandbox read-only "Review this diff for bugs" 2>"$log"
+git diff --staged | codex e --ephemeral --effort low --verbosity low --reasoning-summary none \
+  --web-search disabled --no-read-memories --no-subagents -c features.multi_agent_v2=false \
+  --sandbox read-only "Review this diff for bugs" 2>&1
 ```
 
 | Task | Context to pipe |
