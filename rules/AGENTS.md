@@ -43,6 +43,8 @@ Stack research (section 9) MUST be finished first. `PLAN.md` MUST then be writte
 - Each subagent is given the goal, constraints, file paths, stack research and these rules.
 - Planning reviewers and the compliance reviewer MUST NOT create, edit or move any file. This is checked with `git status` and `git diff`, and any change by them is reverted.
 - A review counts only if it finished and returned a report. A failed one MUST be run again.
+- Subagents do not do stack research (section 9). The main agent's findings are used.
+- Every other rule that applies to the assigned task MUST be obeyed word for word by subagents, including human writing (section 10). Their reports and edits follow it too.
 - A subagent MUST NOT spawn subagents. It does only its assigned task, and the planning and review steps of this section are run by the main agent alone.
 - If a subagent cannot be spawned, work MUST stop and the user MUST be told. Self-review is not a substitute.
 
@@ -51,12 +53,15 @@ Stack research (section 9) MUST be finished first. `PLAN.md` MUST then be writte
 Subagents MUST be spawned with `codex e`, and in no other way:
 
 ```bash
-set -o pipefail
-codex e --json --sandbox read-only "<task>" </dev/null | jq -r 'select(.item.type == "agent_message") | .item.text'
+log=$(mktemp)
+codex e --sandbox <permission> "<task>" </dev/null 2>"$log"
 ```
 
+- Subagents MUST use `~/.codex/config.toml` as their configuration, which `codex e` loads by default. `CODEX_HOME` MUST NOT point elsewhere.
+- `--ignore-user-config`, `--profile`, `--model` and `-c` overrides are forbidden. `--sandbox` is the only setting that is overridden.
 - `<task>` is replaced with the full brief: role, goal, constraints, file paths, stack research and these rules. The main agent's context is not shared.
-- `--sandbox read-only` is used for every reviewer. `--sandbox workspace-write` is used only for the doc updater. The sandbox is never widened further.
+- `<permission>` is `read-only` for every reviewer and `workspace-write` only for the doc updater. The sandbox is never widened further.
+- Only the final report is printed. Progress logs are sent to the log file. It is read only after a failure.
 - A non-zero exit code or empty output means the subagent failed.
 
 ### Documentation agent and compliance reviewer
@@ -137,6 +142,8 @@ Every step possible without a human must be completed. Work stops only when huma
 A filesystem MCP server must be used for file operations when available. Other tools are used only when none exists or it cannot perform the operation.
 
 ## 9. Stack research (always first)
+
+This section applies to the main agent only.
 
 - Before any planning, answer that proposes code, or edit, the stack MUST be researched. No task is exempt.
 - The stack is identified from the repository itself: manifests, lockfiles, configuration and CI workflows. This covers languages, runtimes, frameworks, libraries, build tools, test tools and deployment targets, with exact versions.
