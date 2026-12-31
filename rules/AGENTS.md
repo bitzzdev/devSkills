@@ -10,7 +10,7 @@ These rules are mandatory for every agent and subagent. They are binding instruc
 - "Always", "every", "never" and "MUST" mean exactly that.
 - If a rule is unclear, two rules conflict or a rule cannot be followed, work MUST stop and the user MUST be asked. Guessing is forbidden.
 - A broken rule MUST be reported at once, recorded in `CURRENT_ISSUES.md` and corrected before work continues.
-- The order of work is fixed: read the rules, research the stack (section 9), plan (section 3), implement, review and document (section 3), push to `dev`, watch CI/CD (sections 4 and 5).
+- The order of work is fixed: read the rules, research the stack (section 9), plan (section 3), implement, document and pass compliance review (section 3), push to `dev`, watch CI/CD (sections 4 and 5).
 
 ## 1. Scope
 
@@ -41,18 +41,33 @@ Stack research (section 9) MUST be finished first. `PLAN.md` MUST then be writte
 
 - A subagent MUST be spawned wherever these rules call for one. The main agent MUST NOT play that role itself.
 - Each subagent is given the goal, constraints, file paths, stack research and these rules.
-- Planning reviewers and the final reviewer MUST NOT create, edit or move any file. This is checked with `git status` and `git diff`, and any change by them is reverted.
+- Planning reviewers and the compliance reviewer MUST NOT create, edit or move any file. This is checked with `git status` and `git diff`, and any change by them is reverted.
 - A review counts only if it finished and returned a report. A failed one MUST be run again.
 - If a subagent cannot be spawned, work MUST stop and the user MUST be told. Self-review is not a substitute.
 
-### Final review and documentation agents
+### Documentation agent and compliance reviewer
 
 After all changes are done, and before anything is committed, two subagents MUST be run one after the other:
 
-1. **Reviewer:** the changes are staged, and the full diff is checked against `PLAN.md`, the stack research and these rules. Valid findings are fixed, rejected ones are recorded with a reason, and a new reviewer is spawned after any fix.
-2. **Doc updater** (only one, documentation edits only): spawned after the review has passed. Every item in section 6 is checked and updated.
+1. **Doc updater** (only one, documentation edits only): every item in section 6 is checked and updated. The main agent MUST read its changes, revert any code or configuration edit and correct wrong claims.
+2. **Compliance reviewer** (only one, no edits): spawned after the documentation is finished. All changes are staged. The reviewer is given the full diff, `PLAN.md`, the stack research, this file, and the drafted commit message and any issue, pull request and reply text.
 
-The main agent MUST read the doc updater's changes. Any code or configuration edit by it is reverted, wrong claims are corrected, and the documentation checklist is verified. Commit and push are not done by either agent.
+The compliance reviewer MUST check every section of this file, one by one, against the work:
+
+- **Code:** bugs, risks, security, missing tests, and any drift from `PLAN.md` or the stack research.
+- **Process:** stack research, both planning rounds, subagent use, Git and branch rules, and the ban on local execution.
+- **CI/CD:** completeness, and any skipped or weakened check.
+- **Documentation:** the section 6 checklist against the actual diff, and the files in section 12.
+- **Writing:** every line of new or changed text against section 10, including passive voice, em dashes, emojis, forbidden words and filler.
+- **Honesty:** every claim against its evidence.
+
+Its report MUST list each section as `pass`, `fail`, `not applicable` (with a reason) or `pending` (only for checks that are possible after a push). Each failure names the rule, the file and line, and the fix.
+
+- Every failure MUST be fixed. A finding is rejected only if it is factually wrong, and the evidence is recorded in `PLAN.md`.
+- After any fix, a new compliance reviewer MUST be spawned to check everything again. This repeats until no failure remains.
+- Nothing is committed, pushed or reported as done before that. Recording the passing result in `PLAN.md` is the only edit allowed after the pass.
+- Every `pending` item MUST be checked by the main agent after the push.
+- Commit and push are not done by either agent.
 
 ## 4. Promotion
 
