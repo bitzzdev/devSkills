@@ -23,8 +23,3 @@ enabled = true
 [features]
 multi_agent_v2 = true
 
-# Optional: add a quiet profile for fast `codex exec` calls
-[profiles.quiet]
-model_reasoning_effort = "low"
-model_verbosity = "low"
-
