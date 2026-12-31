@@ -8,17 +8,11 @@ model = "nvidia/nemotron-3.5-super-vl:free"
 model_provider = "kilo"
 model_context_window = 1000000
 
-model_reasoning_effort = "high"
-model_verbosity = "high"
-
 [model_providers.kilo]
 name = "Kilo Gateway"
 base_url = "https://ai-gateway.kilo.ai/api/v1"
 env_key = "KILO_KEY"
 wire_api = "responses"
-
-[agents]
-enabled = true
 
 [features]
 multi_agent_v2 = true

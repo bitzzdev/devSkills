@@ -32,3 +32,30 @@ The matcher was checked against the pinned Codex source. The event is queued bef
 - Issue and pull request templates and `CODEOWNERS` unaffected: issue intake and ownership are unchanged.
 - CI/CD and dependency update configuration unaffected: the existing installer job runs the new assertion with the same dependencies.
 - Deployment, rollback, backup, recovery, monitoring and architecture documents unaffected: no deployment surface or backup behavior changed. Reinstalling a reverted revision restores the earlier hook.
+
+## Inject rule context into hooks via an mjs script
+
+Status: Draft
+
+Replace the `printf ... && cat AGENTS.md` command in `UserPromptSubmit` and
+`SessionStart (compact)` hooks with an mjs script that reads `AGENTS.md` and
+prints the rules to stdout, so any agent receives the context when hooks fire.
+Also install `config/quiet.config.toml` through `install.sh`.
+
+- Option A: add a new `injectRules.mjs` script in `scripts/`, install it into
+  `CODEX_HOME/scripts/`, and point both hooks at it with `node`. The script reads
+  `AGENTS.md` from `CODEX_HOME` and prints `FOLLOW THESE RULES LETTER BY
+  LETTER\n\n<content>`. The hooks become `node "<codex>/scripts/injectRules.mjs"`.
+- Option B: keep `printf && cat` but wrap it in an mjs script that shells out to
+  `cat` via `child_process`. This adds a process indirection without benefit and
+  couples the rules output to shell quoting.
+- Risks: the mjs script must handle a missing `CODEX_HOME` gracefully, must not
+  break when `AGENTS.md` is absent, and must print only the rules to stdout
+  (diagnostics to stderr). Codex trusts hooks by hash, so changing the command
+  requires re-trusting in `/hooks`. The installer must install the new script and
+  update `hooks.json` idempotently.
+- Tests: run `sh -n install.sh`, `node --check scripts/injectRules.mjs`, and the
+  existing `sh shell/test_codex_install.sh` which asserts hook commands and
+  prompt output. Add an assertion that the installed hook command runs `node` on
+  the installed script and emits the AGENTS.md content.
+
