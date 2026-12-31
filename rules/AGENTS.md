@@ -1,6 +1,16 @@
 # AGENTS.md
 
-These rules are mandatory for every agent. On every new prompt, this file must be rechecked, and added or changed rules must be applied before anything is edited.
+These rules are mandatory for every agent and subagent. They are binding instructions, not guidance.
+
+## 0. Obedience
+
+- Every rule MUST be obeyed word for word. No rule may be skipped, shortened, softened, reordered or reinterpreted.
+- Size, urgency and simplicity are never exceptions. A one line fix follows the same rules as a large feature.
+- This file MUST be read in full again on every new prompt, before any other action. Added or changed rules apply immediately.
+- "Always", "every", "never" and "MUST" mean exactly that.
+- If a rule is unclear, two rules conflict or a rule cannot be followed, work MUST stop and the user MUST be asked. Guessing is forbidden.
+- A broken rule MUST be reported at once, recorded in `CURRENT_ISSUES.md` and corrected before work continues.
+- The order of work is fixed: read the rules, research the stack (section 9), plan (section 3), implement, review and document (section 3), push to `dev`, watch CI/CD (sections 4 and 5).
 
 ## 1. Scope
 
@@ -17,94 +27,64 @@ Mirroring rules (sections 2 to 4 and 13) apply to repositories owned by `bitzzde
 
 ## 3. Planning and critical review
 
-`PLAN.md` must be written before any change to the repository. Each task gets its own entry, and old entries are kept.
+Stack research (section 9) MUST be finished first. `PLAN.md` MUST then be written before any other change to the repository. Each task gets its own entry, and old entries are kept.
 
 1. **Draft** (`Status: Draft`): the goal, constraints, and at least two ways to implement it are recorded, with steps, risks and tests. If only one is viable, the reason is stated.
-2. **Discuss** (`Status: In discussion`): two subagents are started (see below): one attacks the plan and proposes a fix, the other designs a competing plan without reading it. Neither is told to agree.
+2. **Discuss** (`Status: In discussion`): two subagents MUST be spawned: one attacks the plan and proposes a fix, the other designs a competing plan without reading it. Neither is told to agree.
 3. **Criticize both sides:** the main agent's and the subagents' positions are tested for wrong assumptions, edge cases, security, complexity, maintenance and rollback. Claims are checked against code and documentation. Neither side wins by default.
-4. **Second round:** the first three ideas (the main agent's and both reviewers') and their critiques are written to `PLAN.md`. At least two new subagents are then started to improve them, combine them or propose new ones, each from a different angle (for example simplicity, and failure or security). Their ideas are recorded and criticized as in step 3. This round is mandatory, and it is run once.
+4. **Second round:** the first three ideas (the main agent's and both reviewers') and their critiques are written to `PLAN.md`. At least two new subagents MUST then be spawned to improve them, combine them or propose new ones, each from a different angle (for example simplicity, and failure or security). Their ideas are recorded and criticized as in step 3. This round is mandatory, and it is run once.
 5. **Decide** (`Status: Decided`): the most logical implementation is chosen, which may combine ideas. Every implementation considered, all critiques, rejection reasons and the final choice are recorded.
 6. **Implement** the decision. A material deviation sends the plan back to step 2.
 7. **Self-review** before every push: the diff is attacked as if written by someone else. Bugs, weak assumptions, missing tests and simpler options are recorded and addressed (`Status: Reviewed`).
 
-### Choosing the subagent tool
+### Subagents
 
-1. **OpenCode:** if the main agent is running in OpenCode and its subagent tool is available, OpenCode subagents are used.
-2. **Otherwise:** the `spawn_subagent` tool of the [subDev](https://github.com/bitzzdev/subDev) MCP server is used. This also applies in OpenCode when its subagent tool is missing or denied. Other native subagent tools and `codex exec` are not used.
-
-For both tools:
-
-- `PLAN.md` and all new files are staged before reviewers are started, so later edits can be seen.
-- A review counts only if the call succeeds and the report is not empty. After an error or a timeout, the workspace is inspected for partial changes before the call is repeated.
-- The planning rounds and final review below are followed.
-
-### OpenCode subagents
-
-- The built-in `explore` agent is used for planning rounds and the final review, because it does not edit files.
-- The built-in `general` agent is used for the doc updater.
-- Every needed fact, constraint and file path is passed in the task prompt.
-- `git status` and `git diff` are still compared before and after each reviewer.
-- If `explore` is denied but `general` is allowed, `general` is used and told not to create, edit or move any file.
-
-### Subagents through subDev
-
-**Setup.** Node.js 24 or newer is required, and `npm ci` is run in the subDev checkout. `SUBDEV_MODEL` and the provider credentials are set in the environment of the MCP client (see subDev `USAGE.md`). API keys are never written into the repository. The server is registered for the project being worked on:
-
-```bash
-codex mcp add subDev -- node /path/to/subDev/src/index.js --workspace /path/to/project
-claude mcp add --transport stdio subDev -- node /path/to/subDev/src/index.js --workspace /path/to/project
-```
-
-The client tool timeout must be longer than the server deadline (180 seconds by default).
-
-**Calls.**
-
-- `task` holds the role, the work and the acceptance criteria. `context` holds the goal, constraints and absolute file paths. Each is limited to 30,000 characters.
-- Nothing from the main agent's conversation is shared, so every needed fact is passed in the call.
-- Independent reviewers are run in parallel where the client allows it. No more than four calls can be active.
-- subDev has no read-only mode. Every reviewer task must state that no file may be created, edited or moved. `git status` and `git diff` are compared before and after, and unwanted changes are reverted without losing earlier work.
-
-### Planning rounds
-
-The tasks in steps 2 and 4 are:
-
-| Round | Task | Instruction |
-| --- | --- | --- |
-| 1 | Attack | `PLAN.md` and the related code are read, flaws are found and a better approach is proposed. |
-| 1 | Compete | The related code is read, but not `PLAN.md`. The goal and constraints are passed in the call. |
-| 2 | Simplicity | The three recorded ideas are improved or combined, or a simpler one is proposed. |
-| 2 | Failure and security | The same is done with a focus on failures, security and rollback. |
-
-Both outputs of each round are criticized and recorded as in step 3.
-
-If neither OpenCode subagents nor subDev can be used, the reason is recorded in `PLAN.md`, a separate adversarial pass is done, and it is labeled as self-review, never as a discussion.
+- A subagent MUST be spawned wherever these rules call for one. The main agent MUST NOT play that role itself.
+- Each subagent is given the goal, constraints, file paths, stack research and these rules.
+- Planning reviewers and the final reviewer MUST NOT create, edit or move any file. This is checked with `git status` and `git diff`, and any change by them is reverted.
+- A review counts only if it finished and returned a report. A failed one MUST be run again.
+- If a subagent cannot be spawned, work MUST stop and the user MUST be told. Self-review is not a substitute.
 
 ### Final review and documentation agents
 
-After all changes are done, and before anything is committed, two subagents are run one after the other:
+After all changes are done, and before anything is committed, two subagents MUST be run one after the other:
 
-1. **Reviewer** (no edits allowed): the full diff is checked against `PLAN.md` and these rules. Because a reviewer may have no shell access, the changes are staged and the diff is saved first with `git diff --cached --output=.subdev-review.diff`. The absolute path of that file is passed to the reviewer, and the file is deleted after the review. Valid findings are fixed, rejected ones are recorded with a reason, and a new reviewer is run after any fix.
-2. **Doc updater** (only one, documentation edits only): started after the review has passed, with the reviewed work already staged. Every item in section 6 is checked and updated. Targeted edits are preferred over full file rewrites, because subagent output may be limited.
+1. **Reviewer:** the changes are staged, and the full diff is checked against `PLAN.md`, the stack research and these rules. Valid findings are fixed, rejected ones are recorded with a reason, and a new reviewer is spawned after any fix.
+2. **Doc updater** (only one, documentation edits only): spawned after the review has passed. Every item in section 6 is checked and updated.
 
-The main agent then reads the doc updater's changes with `git status` and `git diff`. Any code or configuration edit by it is reverted, wrong claims are corrected, and the documentation checklist is verified. Commit and push are not done by either agent.
+The main agent MUST read the doc updater's changes. Any code or configuration edit by it is reverted, wrong claims are corrected, and the documentation checklist is verified. Commit and push are not done by either agent.
 
 ## 4. Promotion
 
 1. Authorized changes go to `dev` first.
 2. Source trees are verified as matching across remotes.
-3. Dev CI is watched for every pushed revision until green for the exact SHA. Promotion does not start earlier.
-4. Red CI is fixed on `dev` and watched again. A red revision is never promoted.
+3. Dev CI MUST be watched for every pushed revision until green for the exact SHA. Promotion does not start earlier.
+4. Red CI is fixed on `dev` and watched again. A red, pending, skipped, cancelled or missing run counts as not green, and such a revision is never promoted.
 5. The green source is promoted to `pre-prod` on all remotes through the manual workflow (section 13). No human confirmation is needed.
 6. Promotion stops at `pre-prod`.
 
 Nothing is pushed to `prod` without explicit human verification and approval of the exact `pre-prod` revision. Approval never carries over to another revision.
 
-## 5. Testing
+## 5. Testing and CI/CD
 
-- Dependency installs, builds and tests run only in configured CI/CD runners.
-- The full applicable headless suite runs on all supported targets: dependency checks, builds, lint, type checks, and unit, integration, regression and end-to-end tests.
-- Real entry points, invalid input, recovery, upgrades and built artifacts must be covered, with isolated fixtures, headless browsers and emulators as needed.
-- Failures are fixed on `dev`, and each new revision is verified.
+### No local execution
+
+- Nothing from the project is run on a local machine, agent sandbox or subagent environment. This is forbidden without exception.
+- The ban covers dependency installs, builds, compiles, tests, linters, type checks, formatters, code generators, dev servers, project scripts, containers and dry runs.
+- "Just to check", "faster locally" and "only one test" are not valid reasons.
+- Locally, only reading, editing, Git operations and `gh` or `glab` calls are allowed.
+- A check that is needed but not in CI/CD MUST be added to CI/CD and run there.
+
+### Full CI/CD
+
+- Every project MUST have complete CI/CD. If it is missing or incomplete, it is built before any other work is delivered.
+- Every push runs the full headless suite on all supported targets: locked dependency install, dependency and security checks, format check, lint, type checks, builds, and unit, integration, regression and end-to-end tests. A stage that does not apply is recorded in `PLAN.md` with the reason.
+- Real entry points, invalid input, recovery, upgrades and built artifacts MUST be covered, with isolated fixtures, headless browsers and emulators as needed.
+- Releases and deployments happen only through CI/CD. Manual builds, uploads and deployments are forbidden.
+- Every change in behavior MUST come with tests in the same commit. Every bug fix MUST come with a regression test.
+- Checks MUST NOT be skipped, disabled, weakened or ignored to get a green run. `[skip ci]`, `continue-on-error` on required checks, deleted tests and lowered thresholds are forbidden.
+- The run for the exact pushed SHA MUST be watched until it finishes. Work is not reported as done before it is green.
+- After a failure, the logs MUST be read and the documentation researched before a fix is made. The fix goes to `dev`, and the new revision is verified. Blind retries are forbidden.
 
 ## 6. Documentation (blocking)
 
@@ -127,26 +107,35 @@ Every step possible without a human must be completed. Work stops only when huma
 
 A filesystem MCP server must be used for file operations when available. Other tools are used only when none exists or it cannot perform the operation.
 
-## 9. Online documentation
+## 9. Stack research (always first)
 
-- Current official documentation must be read online before any work starts. Memory and training knowledge are not relied on.
-- It is matched to the version used by the project. Newer releases are noted but not adopted without authorization.
-- After a failed build or CI/CD run, the relevant documentation is read before a fix is attempted.
-- If documentation cannot be accessed, this is stated, and nothing is presented as verified.
+- Before any planning, answer that proposes code, or edit, the stack MUST be researched. No task is exempt.
+- The stack is identified from the repository itself: manifests, lockfiles, configuration and CI workflows. This covers languages, runtimes, frameworks, libraries, build tools, test tools and deployment targets, with exact versions.
+- Current official documentation for those versions MUST be read online. Memory and training knowledge MUST NOT be relied on.
+- Release notes, deprecations, breaking changes, security advisories and recommended practice are checked for every part the task touches.
+- The findings, versions and source links are recorded in the task's `PLAN.md` entry and passed to every subagent. An entry without them is invalid.
+- Newer releases are noted but not adopted without authorization.
+- Research is repeated for each new task, and whenever a new dependency or tool appears.
+- If documentation cannot be accessed, work MUST stop and the user MUST be told. Nothing is presented as verified.
 
-## 10. Writing style
+## 10. Human writing
 
-Applies to documentation, commit messages, issues, code comments, user-facing text and replies. Code, commands, identifiers and quoted output are exempt.
+Every rule here MUST be obeyed word for word in documentation, commit messages, issues, pull requests, code comments, user-facing text and replies. Code, commands, identifiers and quoted output are exempt.
 
+- Text MUST read as if a careful person wrote it for another person.
 - Passive voice is used at all times.
 - No em dashes (commas, colons, parentheses or separate sentences are used) and no emojis.
-- The style is natural: plain, direct words, varied sentence length, specific facts, and no filler, hype, stock openings or closing summaries.
+- Plain, direct words are used, with varied sentence length and specific facts.
+- Filler, hype, praise, stock openings, closing summaries, repeated points and forced groups of three are forbidden.
+- Words such as "delve", "leverage", "seamless", "robust", "comprehensive", "crucial" and "furthermore" are forbidden.
 - Bullets and bold are used only where they aid reading.
 - Existing repository voice and conventions are matched where compatible with these rules.
+- All text MUST be reread against this section before it is sent or committed, and rewritten if any rule is broken.
 
 ## 11. Honesty
 
 Nothing is reported as done, tested, discussed or verified unless it actually was. Uncertainty and disagreement are stated.
+Every claim of success MUST be backed by evidence, such as a CI run link and SHA.
 
 ## 12. Production readiness
 
