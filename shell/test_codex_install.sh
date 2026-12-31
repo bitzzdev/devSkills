@@ -39,8 +39,8 @@ cp "$CODEX_HOME/config.toml" "$tmp/original-config"
 printf 'Existing global rules\n' > "$CODEX_HOME/AGENTS.md"
 
 (cd "$project" && sh "$root/install.sh")
-head -n 12 "$root/config/config.toml" > "$tmp/template-root"
-head -n 12 "$CODEX_HOME/config.toml" | cmp "$tmp/template-root" -
+head -n 7 "$root/config/config.toml" > "$tmp/template-root"
+head -n 7 "$CODEX_HOME/config.toml" | cmp "$tmp/template-root" -
 grep -Fxq 'personality = "friendly"' "$CODEX_HOME/config.toml"
 grep -Fxq 'local_float = 1.0' "$CODEX_HOME/config.toml"
 grep -Fxq 'local_big_integer = 9223372036854775807' "$CODEX_HOME/config.toml"
@@ -57,12 +57,12 @@ codex features list >/dev/null
 # A key removed from the template is removed; keys written by Codex stay.
 copy="$tmp/copy"
 cp -R "$root" "$copy"
-sed -i '/^model_verbosity = /d' "$copy/config/config.toml"
+sed -i '/^model_context_window = /d' "$copy/config/config.toml"
 sh "$copy/install.sh" >/dev/null
-if grep -q '^model_verbosity' "$CODEX_HOME/config.toml"; then exit 1; fi
+if grep -q '^model_context_window' "$CODEX_HOME/config.toml"; then exit 1; fi
 grep -Fxq 'trusted_hash = "sha256:abc"' "$CODEX_HOME/config.toml"
 sh "$root/install.sh" >/dev/null
-grep -Fxq 'model_verbosity = "high"' "$CODEX_HOME/config.toml"
+grep -Fxq 'model_context_window = 1000000' "$CODEX_HOME/config.toml"
 grep -Fxq 'Project rules' "$project/AGENTS.md"
 test "$(find "$project" -type f -print)" = "$project/AGENTS.md"
 cmp "$root/rules/AGENTS.md" "$CODEX_HOME/AGENTS.md"
@@ -73,6 +73,9 @@ cmp "$root/hooks/hooks.json" "$CODEX_HOME/hooks.json"
 cmp "$root/scripts/rules.mjs" "$CODEX_HOME/scripts/rules.mjs"
 cmp "$root/scripts/gitPostHook.mjs" "$CODEX_HOME/scripts/gitPostHook.mjs"
 grep -Fxq 'Existing global rules' "$CODEX_HOME"/AGENTS.md.devskills-backup.*
+cmp "$root/scripts/devAct.mjs" "$CODEX_HOME/scripts/devAct.mjs"
+test -x "$HOME/.local/bin/devact"
+export PATH="$HOME/.local/bin:$PATH"
 sh "$root/install.sh" > "$tmp/reinstall"
 test ! -s "$tmp/reinstall"
 
@@ -99,6 +102,12 @@ check_hook() {
         jq -e --arg heading "## $2. " '.hookSpecificOutput | .hookEventName=="PostToolUse" and (.additionalContext | contains($heading))' >/dev/null
 }
 check_hook 'git status' 2
+check_hook 'git apply --recount /tmp/change.patch' 6
+check_hook 'patch -p1 -i /tmp/change.patch' 6
+check_hook 'devact patch change.patch' 6
+check_hook 'node "$HOME/.codex/scripts/devAct.mjs" rm old.txt' 6
+check_hook 'devact move a b' 6
+check_hook 'devact run git push origin dev' 13
 check_hook 'cd repo && git commit -m x' 6
 check_hook '  git -C repo push origin dev' 13
 check_hook 'gh workflow run promote.yml' 4

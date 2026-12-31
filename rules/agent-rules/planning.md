@@ -88,6 +88,13 @@ kill "$tail_pid"
 - Empty input counts as a failed review. The context command is checked first.
 - When there is nothing to pipe, `</dev/null` is used instead.
 
+#### Working while subagents run
+
+- The whole spawn block, including `tail -f` and `wait`, MUST run in the background (section 7). It MUST NOT block the main agent.
+- The main agent MUST keep working on independent tasks: research, later plan steps, drafts or the CI/CD loop.
+- Files that a subagent is reviewing or writing MUST NOT be changed until it finishes. A review of changed files does not count.
+- Each report MUST be read and handled before the step that depends on it.
+
 ### Documentation agent and compliance reviewer
 
 After all changes are done, and before anything is committed, two subagents MUST be run one after the other:

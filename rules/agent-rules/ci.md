@@ -29,8 +29,60 @@ Nothing is pushed to `prod` without explicit human verification and approval of 
 - Releases and deployments happen only through CI/CD. Manual builds, uploads and deployments are forbidden.
 - Every change in behavior MUST come with tests in the same commit. Every bug fix MUST come with a regression test.
 - Checks MUST NOT be skipped, disabled, weakened or ignored to get a green run. `[skip ci]`, `continue-on-error` on required checks, deleted tests and lowered thresholds are forbidden.
-- The run for the exact pushed SHA MUST be watched until it finishes. Work is not reported as done before it is green.
+- The run for the exact pushed SHA MUST be watched in the background until it finishes. Work is not reported as done before it is green.
 - After a failure, the logs MUST be read and the documentation researched before a fix is made. The fix goes to `dev`, and the new revision is verified. Blind retries are forbidden.
+
+### Watching CI/CD
+
+`gh run watch` and `gh pr checks --watch` MUST NOT be used, because they can show running or failed runs as queued. The loop below MUST be started in the background (section 7) after every push and promotion, and the agent keeps working while it runs.
+
+```bash
+sha=<pushed sha>
+polls=0
+settled=0
+result=UNKNOWN
+while [ "$polls" -lt 240 ]; do
+  polls=$((polls + 1))
+  report=""
+  open=0
+  bad=0
+  if ids=$(gh run list --commit "$sha" --limit 50 --json databaseId --jq '.[].databaseId') && [ -n "$ids" ]; then
+    for id in $ids; do
+      if ! view=$(gh run view "$id" --json status,conclusion,jobs --jq \
+        '"run \(.status) \(.conclusion)", (.jobs[] | "job \(.status) \(.conclusion) \(.name)")'); then
+        open=1
+        continue
+      fi
+      report="$report
+$id
+$view"
+      if printf '%s\n' "$view" | grep -Eq '^(run|job) completed (failure|cancelled|timed_out|startup_failure|action_required)'; then bad=1; fi
+      if ! printf '%s\n' "$view" | grep -q '^run completed '; then
+        # A run can stay "queued" after every job has finished.
+        if ! printf '%s\n' "$view" | grep -q '^job ' || printf '%s\n' "$view" | grep '^job ' | grep -qv '^job completed '; then open=1; fi
+      elif ! printf '%s\n' "$view" | grep -q '^run completed success'; then
+        bad=1
+      fi
+    done
+    printf '%s poll %s%s\n' "$(date -u +%H:%M:%S)" "$polls" "$report"
+    if [ "$bad" -eq 1 ]; then result=RED; break; fi
+    if [ "$open" -eq 0 ]; then settled=$((settled + 1)); else settled=0; fi
+    if [ "$settled" -ge 3 ]; then result=GREEN; break; fi
+  else
+    settled=0
+    printf '%s poll %s: no runs yet or gh failed\n' "$(date -u +%H:%M:%S)" "$polls"
+  fi
+  sleep 30
+done
+echo "CI $result for $sha"
+[ "$result" = GREEN ]
+```
+
+- `GREEN` needs three polls in a row with every run finished and none failed, so that late workflows are seen.
+- `RED` is reported at the first failed job. The logs are read with `gh run view <id> --log-failed`.
+- `UNKNOWN` after about two hours is not green. The loop is started again or the user is told.
+- The expected workflows are compared with the runs listed. A missing workflow is not green.
+- GitLab pipelines are polled the same way with `glab`.
 
 ## 13. Promotion and GitLab sync workflows
 

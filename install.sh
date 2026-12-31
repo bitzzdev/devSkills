@@ -65,6 +65,26 @@ done
 install_file "$repo_dir/scripts/rules.mjs" "$codex_dir/scripts/rules.mjs"
 install_file "$repo_dir/scripts/gitPostHook.mjs" "$codex_dir/scripts/gitPostHook.mjs"
 install_file "$repo_dir/hooks/hooks.json" "$codex_dir/hooks.json"
+install_file "$repo_dir/scripts/devAct.mjs" "$codex_dir/scripts/devAct.mjs"
+
+# Launchers so that `devact` works from sh and from Windows shells.
+bin_dir=${DEVACT_BIN_DIR:-"$HOME/.local/bin"}
+mkdir -p "$bin_dir"
+launcher=$(mktemp)
+printf '#!/bin/sh\nexec node "%s" "$@"\n' "$codex_dir/scripts/devAct.mjs" > "$launcher"
+install_file "$launcher" "$bin_dir/devact"
+chmod 755 "$bin_dir/devact"
+case $(uname -s) in
+    MINGW* | MSYS* | CYGWIN*)
+        printf '@node "%s" %%*\r\n' "$(cygpath -w "$codex_dir/scripts/devAct.mjs")" > "$launcher"
+        install_file "$launcher" "$bin_dir/devact.cmd"
+        ;;
+esac
+rm -f -- "$launcher"
+case ":$PATH:" in
+    *":$bin_dir:"*) ;;
+    *) printf 'Add %s to PATH to run devact by name\n' "$bin_dir" >&2 ;;
+esac
 
 obsolete="$codex_dir/scripts/sequentialThinking.mjs"
 if [ -f "$obsolete" ]; then

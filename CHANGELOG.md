@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `scripts/devAct.mjs` was added for file operations, web pages and program runs, and its use was made mandatory in the rules.
+- File edits, background waiting and CI watching rules were tightened.
+- Stale installer test checks were updated to match `config/config.toml`.
+
 - Remove the Sequential Thinking MCP server and its hooks.
 - Apply removals from the config template on reinstall and keep Codex trust entries.
 - Add promotion and GitLab sync workflows that use the `LAB_TOKEN` secret.

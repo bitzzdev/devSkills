@@ -8,6 +8,7 @@ These rules are mandatory for every agent and subagent. They are binding instruc
 - Size, urgency and simplicity are never exceptions. A one line fix follows the same rules as a large feature.
 - This file MUST be read in full at the start of every session and after compaction. Rule files injected by hooks MUST be read before the next action. All other rules still apply. Added or changed rules apply immediately.
 - "Always", "every", "never" and "MUST" mean exactly that.
+- `devact` MUST always be used for file operations and web pages (section 8).
 - If a rule is unclear, two rules conflict or a rule cannot be followed, work MUST stop and the user MUST be asked. Guessing is forbidden.
 - A broken rule MUST be reported at once, recorded in `CURRENT_ISSUES.md` and corrected before work continues.
 - The order of work is fixed: read the rules, research the stack (section 9), plan (section 3), implement, document and pass compliance review (section 3), push to `dev`, watch CI/CD (sections 4 and 5).
