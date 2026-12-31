@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The Codex subagent command was cut down to `--ephemeral` and `--sandbox`.
 - `scripts/devAct.mjs` was added for file operations, web pages and program runs, and its use was made mandatory in the rules.
 - File edits, background waiting and CI watching rules were tightened.
 - Stale installer test checks were updated to match `config/config.toml`.

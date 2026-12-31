@@ -29,9 +29,7 @@ Subagents MUST be spawned with `codex e`, and in no other way:
 
 ```bash
 out=$(mktemp)
-<command that prints the context> | codex e --ephemeral --effort low --verbosity low --reasoning-summary none \
-  --web-search disabled --no-read-memories --no-subagents -c features.multi_agent_v2=false \
-  --sandbox <permission> "<task>" >"$out" 2>&1 &
+<command that prints the context> | codex e --ephemeral --sandbox <permission> "<task>" >"$out" 2>&1 &
 codex_pid=$!
 tail -n +1 -f "$out" &
 tail_pid=$!
@@ -43,9 +41,8 @@ kill "$tail_pid"
 ```
 
 - Subagents MUST use `~/.codex/config.toml` as their configuration, which `codex e` loads by default. `CODEX_HOME` MUST NOT point elsewhere.
-- Codex 0.180.0 or newer is required. Reasoning effort is set with `--effort`.
-- Every flag in the command above MUST be used, so that subagents stay cheap and small: no session files, low effort, low verbosity, no reasoning summary, no web search, no memory and no nested subagents.
-- `--ignore-user-config`, `--profile`, `--model` and any other `-c` override are forbidden.
+- `--ephemeral` and `--sandbox` MUST be used. `--sandbox` is never left out, because `config.toml` can widen the default.
+- `--ignore-user-config`, `--profile`, `--model` and `-c` are forbidden.
 - `<task>` is replaced with the full brief: role, goal, constraints, file paths, stack research and these rules. The main agent's context is not shared.
 - `<permission>` is `read-only` for every reviewer and `workspace-write` only for the doc updater. The sandbox is never widened further.
 - The subagent response and progress MUST be written to a file, and that file MUST be followed with `tail -f` while the subagent runs. Output MUST NOT be shown only after it ends.
@@ -58,9 +55,7 @@ The main agent MUST pipe the subagent what it needs, so that the subagent does n
 
 ```bash
 out=$(mktemp)
-git diff --staged | codex e --ephemeral --effort low --verbosity low --reasoning-summary none \
-  --web-search disabled --no-read-memories --no-subagents -c features.multi_agent_v2=false \
-  --sandbox read-only "Review this diff for bugs" >"$out" 2>&1 &
+git diff --staged | codex e --ephemeral --sandbox read-only "Review this diff for bugs" >"$out" 2>&1 &
 codex_pid=$!
 tail -n +1 -f "$out" &
 tail_pid=$!
