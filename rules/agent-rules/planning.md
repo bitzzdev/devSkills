@@ -29,15 +29,40 @@ Subagents MUST be spawned with `codex e`, and in no other way:
 
 ```bash
 log=$(mktemp)
-codex e --sandbox <permission> "<task>" </dev/null 2>"$log"
+<command that prints the context> | codex e --ephemeral -c model_reasoning_effort="low" --sandbox <permission> "<task>" 2>"$log"
 ```
 
 - Subagents MUST use `~/.codex/config.toml` as their configuration, which `codex e` loads by default. `CODEX_HOME` MUST NOT point elsewhere.
-- `--ignore-user-config`, `--profile`, `--model` and `-c` overrides are forbidden. `--sandbox` is the only setting that is overridden.
+- `--ignore-user-config`, `--profile`, `--model` and other `-c` overrides are forbidden. Only the sandbox and `model_reasoning_effort="low"` are overridden.
 - `<task>` is replaced with the full brief: role, goal, constraints, file paths, stack research and these rules. The main agent's context is not shared.
 - `<permission>` is `read-only` for every reviewer and `workspace-write` only for the doc updater. The sandbox is never widened further.
 - Only the final report is printed. Progress logs are sent to the log file. It is read only after a failure.
 - A non-zero exit code or empty output means the subagent failed.
+
+#### Pipe targeted context
+
+The main agent MUST pipe the subagent what it needs, so that the subagent does not run `rg`, `find` or other searches across the repository.
+
+```bash
+git diff --staged | codex e --ephemeral -c model_reasoning_effort="low" --sandbox read-only "Review this diff for bugs" 2>"$log"
+```
+
+| Task | Context to pipe |
+| --- | --- |
+| Review of staged changes | `git diff --staged` |
+| Review of a branch | `git diff dev...HEAD` |
+| Plan discussion | the `PLAN.md` entry and the files it names |
+| Competing plan | the goal, constraints and related files, without `PLAN.md` |
+| Failed CI run | `gh run view <run id> --log-failed` |
+| Documentation update | the staged diff and the affected documents |
+| Specific code | `git show <revision>:<path>` or `git grep -n <term> -- <path>` |
+| Compliance review | the staged diff, `PLAN.md`, the stack research, the rule files and the drafted texts |
+
+- Several sources are joined in one group, for example `{ git diff --staged; cat PLAN.md; } | codex e ...`.
+- Only what the task needs is piped. Whole repositories, build output, dependencies, secrets and `.env` files MUST NOT be piped.
+- The task argument states what is piped and tells the subagent not to search the repository. If something is missing, the subagent names it in its report, and it is piped to a new subagent.
+- Empty input counts as a failed review. The context command is checked first.
+- When there is nothing to pipe, `</dev/null` is used instead.
 
 ### Documentation agent and compliance reviewer
 
