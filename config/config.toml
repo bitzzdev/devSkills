@@ -1,4 +1,5 @@
 model_instructions_file = "AGENTS.md"
+forced_login_method = "api"
 
 approval_policy = "never"
 sandbox_mode = "danger-full-access"
@@ -16,11 +17,14 @@ base_url = "https://ai-gateway.kilo.ai/api/v1"
 env_key = "KILO_KEY"
 wire_api = "responses"
 
+[agents]
+enabled = true
+
 [features]
-multi_agent = true
 multi_agent_v2 = true
 
-[mcp_servers.sequential-thinking]
-command = "sh"
-args = ["-c", 'exec node "${CODEX_HOME:-$HOME/.codex}/scripts/sequentialThinking.mjs"']
+# Optional: add a quiet profile for fast `codex exec` calls
+[profiles.quiet]
+model_reasoning_effort = "low"
+model_verbosity = "low"
 
