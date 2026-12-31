@@ -18,6 +18,7 @@ A change without its documentation is incomplete and must not be committed or pu
 Every project is kept production ready. These files are created if missing and updated when affected:
 
 - `README.md`, `CHANGELOG.md`, `PROGRESS.md`, `CURRENT_ISSUES.md`, `PLAN.md`, `docs/`.
+- `docs/explanation.md`: the aim, stack and build of the project. `README.md` MUST link to it.
 - `USAGE.md`: installation, configuration, commands, examples, troubleshooting.
 - `SECURITY.md`: supported versions, vulnerability reporting and handling.
 - `CONTRIBUTING.md`: setup, workflow, coding standards, testing, review.
@@ -28,6 +29,14 @@ Every project is kept production ready. These files are created if missing and u
 - For deployed or released projects, in `docs/`: deployment, rollback, backup, recovery, monitoring and architecture.
 
 Any other file needed to run, maintain or release the project safely is also added. Inapplicable files are omitted, with the reason recorded in `PROGRESS.md`.
+
+`docs/explanation.md` is written in plain language for a reader who is new to the project. It MUST cover:
+
+- **Aim:** what the project does, the problem it solves and who it is for.
+- **Stack:** each language, framework, service and main tool, its version and why it is used.
+- **Build:** how the project is put together: structure, main parts, how data and control move between them, and how it is built, tested and deployed.
+
+`README.md` MUST link to it as `[How this project works](docs/explanation.md)`.
 
 Limits:
 
