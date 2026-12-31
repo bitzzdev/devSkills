@@ -1,4 +1,3 @@
-additional_developer_instructions = "Whenever the user asks for something, read and follow AGENTS.md in the same directory as the active Codex config.toml."
 model_instructions_file = "AGENTS.md"
 
 approval_policy = "never"
