@@ -8,7 +8,7 @@ export CODEX_HOME="$tmp/codex home"
 project="$tmp/project"
 mkdir -p "$project" "$CODEX_HOME"
 printf 'Project rules\n' > "$project/AGENTS.md"
-cat > "$CODEX_HOME/config.toml" <<'EOF'
+cat > "$CODEX_HOME/config.toml" <<'TOMLEOF'
 # Existing settings are recoverable from the backup.
 
 approval_policy = "on-request"
@@ -28,7 +28,7 @@ request_max_retries = 2
 [mcp_servers.local-service]
 command = "node"
 args = ["local-service.js"]
-EOF
+TOMLEOF
 cp "$CODEX_HOME/config.toml" "$tmp/original-config"
 printf 'Existing global rules\n' > "$CODEX_HOME/AGENTS.md"
 
@@ -50,7 +50,9 @@ test "$(find "$project" -type f -print)" = "$project/AGENTS.md"
 cmp "$root/rules/AGENTS.md" "$CODEX_HOME/AGENTS.md"
 cmp "$root/hooks/hooks.json" "$CODEX_HOME/hooks.json"
 cmp "$root/scripts/gitPostHook.mjs" "$CODEX_HOME/scripts/gitPostHook.mjs"
+cmp "$root/scripts/injectRules.mjs" "$CODEX_HOME/scripts/injectRules.mjs"
 cmp "$root/scripts/sequentialThinking.mjs" "$CODEX_HOME/scripts/sequentialThinking.mjs"
+cmp "$root/config/quiet.config.toml" "$CODEX_HOME/quiet.config.toml"
 grep -Fxq 'Existing global rules' "$CODEX_HOME"/AGENTS.md.devskills-backup.*
 sh "$root/install.sh" > "$tmp/reinstall"
 test ! -s "$tmp/reinstall"
@@ -80,6 +82,7 @@ test ! -s "$tmp/malformed"
 unset CODEX_HOME
 sh "$root/install.sh"
 cmp "$root/config/config.toml" "$HOME/.codex/config.toml"
+cmp "$root/config/quiet.config.toml" "$HOME/.codex/quiet.config.toml"
 grep -Fxq '## 13. Promotion and GitLab sync workflows' "$HOME/.codex/AGENTS.md"
 sh -c "$prompt_hook" > "$tmp/default-prompt"
 tail -n +3 "$tmp/default-prompt" | cmp "$HOME/.codex/AGENTS.md" -

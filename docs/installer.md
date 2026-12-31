@@ -8,8 +8,10 @@ no options and installs files in `CODEX_HOME` or `~/.codex`.
 | `AGENTS.md` | `rules/AGENTS.md` |
 | `hooks.json` | `hooks/hooks.json` |
 | `scripts/gitPostHook.mjs` | `scripts/gitPostHook.mjs` |
+| `scripts/injectRules.mjs` | `scripts/injectRules.mjs` |
 | `scripts/sequentialThinking.mjs` | `scripts/sequentialThinking.mjs` |
 | `config.toml` | `config/config.toml` |
+| `quiet.config.toml` | `config/quiet.config.toml` |
 
 Changed files are backed up beside the destination with a
 `.devskills-backup.*` suffix. A fresh installation receives the original
@@ -21,10 +23,11 @@ a locally configured `model_providers.kilo.request_max_retries` is preserved.
 Whole values such as arrays follow the template when both files define
 them. The original layout and comments of the local file are available in
 the backup. An unreadable or invalid existing config is left in place.
-The template places `additional_developer_instructions` and
-`model_instructions_file` first and points them to `AGENTS.md` beside the
-installed config. Codex resolves the file relative to the config directory.
-The prompt hook reads the installed rules from `CODEX_HOME` when set.
+The template places `model_instructions_file` first and points it to
+`AGENTS.md` beside the installed config. Codex resolves the file relative
+to the config directory.
+The prompt hook runs `injectRules.mjs` to print the global rules to stdout
+so any agent receives the context when hooks fire.
 
 Start a new Codex session and trust the installed hooks in `/hooks`.
 The prompt hook prints the global rules and calls Sequential Thinking with

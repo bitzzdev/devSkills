@@ -64,7 +64,7 @@ Also install `config/quiet.config.toml` through `install.sh`.
 
 Subagent review rounds (Discuss and Second round) could not be completed in this environment: spawned `codex e --json --sandbox read-only` subagents did not return reports within a workable timeframe (multiple attempts, each stalled in extended internal research loops). Proceeding with main-agent self-review per section 3 step 7.
 
-Status: Decided
+Status: Reviewed
 
 Selected approach: Option A — new `scripts/injectRules.mjs` installed to `CODEX_HOME/scripts/`, referenced by both `UserPromptSubmit` and `SessionStart (compact)` hooks as `node "<codex>/scripts/injectRules.mjs"`. The script reads `AGENTS.md` from `CODEX_HOME`, prints `FOLLOW THESE RULES LETTER BY LETTER\n\n<content>` to stdout (diagnostics to stderr), and exits cleanly when `AGENTS.md` is missing. `install.sh` installs the new script, updates `hooks.json`, and installs `config/quiet.config.toml`.
 

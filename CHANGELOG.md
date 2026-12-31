@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Replace `printf && cat AGENTS.md` hook command with `scripts/injectRules.mjs` Node.js script that prints rules to stdout.
+- `install.sh` installs `scripts/injectRules.mjs` and `config/quiet.config.toml` alongside config.toml, hooks.json, and scripts.
+- `hooks/hooks.json` UserPromptSubmit and SessionStart(compact) hooks now call `injectRules.mjs` via Node.js.
 
 - Replace the shared agent policy with the updated planning, critical review, and documentation rules.
 - Reuse both prompt-submit handlers before the primary Codex session continues after compaction.

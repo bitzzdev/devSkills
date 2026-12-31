@@ -6,6 +6,8 @@ tracking stays in force mid-session. It mirrors the issues summary carried in PR
 
 ## Open
 
+- Replace `printf && cat AGENTS.md` hook command with `scripts/injectRules.mjs` Node.js script that prints rules to stdout. `install.sh` installs the script and `config/quiet.config.toml`. `hooks/hooks.json` UserPromptSubmit and SessionStart(compact) hooks now call `injectRules.mjs` via Node.js. CI not yet green for the exact SHA.
+
 - Codex 0.180.0 skips the queued compact event for native subagents. The refresh is available in the primary session.
 
 

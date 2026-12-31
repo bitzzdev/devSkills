@@ -56,5 +56,7 @@ install_config() (
 install_config
 install_file "$repo_dir/rules/AGENTS.md" "$codex_dir/AGENTS.md"
 install_file "$repo_dir/scripts/gitPostHook.mjs" "$codex_dir/scripts/gitPostHook.mjs"
+install_file "$repo_dir/scripts/injectRules.mjs" "$codex_dir/scripts/injectRules.mjs"
 install_file "$repo_dir/scripts/sequentialThinking.mjs" "$codex_dir/scripts/sequentialThinking.mjs"
 install_file "$repo_dir/hooks/hooks.json" "$codex_dir/hooks.json"
+install_file "$repo_dir/config/quiet.config.toml" "$codex_dir/quiet.config.toml"

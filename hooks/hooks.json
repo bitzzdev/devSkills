@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "printf '%s\\n\\n' 'FOLLOW THESE RULES LETTER BY LETTER' && cat \"${CODEX_HOME:-$HOME/.codex}/AGENTS.md\"",
+            "command": "node \"${CODEX_HOME:-$HOME/.codex}/scripts/injectRules.mjs\"",
             "statusMessage": "Injecting AGENTS.md"
           }
         ]
@@ -28,7 +28,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "printf '%s\\n\\n' 'FOLLOW THESE RULES LETTER BY LETTER' && cat \"${CODEX_HOME:-$HOME/.codex}/AGENTS.md\"",
+            "command": "node \"${CODEX_HOME:-$HOME/.codex}/scripts/injectRules.mjs\"",
             "statusMessage": "Injecting AGENTS.md"
           }
         ],

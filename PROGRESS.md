@@ -28,6 +28,9 @@
 - [x] Resolved MCP binary paths dynamically via `command -v` in config writing so binaries work across devices.
 - [x] Added sequentialthinking thinking MCP hook on UserPromptSubmit (`tool: "sequentialthinking"`, input `{"thought":"${prompt}"}`); fixed stale `tool: "think"` that caused MCP error -32602.
 - [x] All branches (dev, pre-prod) synced on GitHub and GitLab without force-pushing.
+- [x] Replaced `printf && cat AGENTS.md` hook command with `scripts/injectRules.mjs` Node.js script that prints rules to stdout.
+- [x] `install.sh` installs `scripts/injectRules.mjs` and `config/quiet.config.toml` alongside config.toml, hooks.json, and scripts.
+- [x] `hooks/hooks.json` UserPromptSubmit and SessionStart(compact) hooks now call `injectRules.mjs` via Node.js.
 
 ## In progress
 - [ ] Verify exact Codex config replacement, backups, and the installed section 13 in GitHub Actions.
