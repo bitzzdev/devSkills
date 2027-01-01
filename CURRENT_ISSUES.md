@@ -6,6 +6,8 @@ tracking stays in force mid-session. It mirrors the issues summary carried in PR
 
 ## Open
 
+- [ShellCheck SC1007](https://www.shellcheck.net/wiki/SC1007) flagged the empty `CDPATH` assignments in the installer and its smoke test in [CI](https://github.com/bitzzdev/devSkills/actions/runs/53152123840). Quoted empty assignments keep the existing behavior. Verification is pending.
+
 - The baseline [CI run 53115575217](https://github.com/bitzzdev/devSkills/actions/runs/53115575217) failed ShellCheck before the hook tests ran. Its detailed logs were unavailable when this was recorded. Verification of the fix and the provider, Fish, and rule changes is pending.
 - The declared actions and `codex exec` fallback change has not been reviewed by subagents or run in CI. Both MUST be done before it is promoted.
 - `docs/explanation.md` was missing. The new overview was added for section 12 and awaits CI.

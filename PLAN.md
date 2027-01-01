@@ -41,6 +41,8 @@ The marketplace items are adapted into original, locally routed engineering rule
 - A separate compliance reviewer passed the revised staged diff. Exact-revision CI, mirroring and promotion were pending.
 - GitLab `pre-prod` already had the same tree as GitHub's former `pre-prod` at `44e9416` but a separate commit lineage. Its history is joined before promotion with the reviewed dev source tree preserved.
 
+- CI annotated the shell lint failure as SC1007. The [ShellCheck guidance](https://www.shellcheck.net/wiki/SC1007) calls for an explicitly quoted empty assignment. Both instances were updated without changing directory resolution. The scoped compliance review passed.
+
 ## Declared actions and `codex exec` fallback
 
 Status: Draft

@@ -9,7 +9,7 @@ elif [ "$#" -ne 0 ]; then
     exit 2
 fi
 
-repo_dir=$(CDPATH= cd -P -- "$(dirname -- "$0")" && pwd)
+repo_dir=$(CDPATH='' cd -P -- "$(dirname -- "$0")" && pwd)
 codex_dir=${CODEX_HOME:-"$HOME/.codex"}
 mkdir -p "$codex_dir/scripts" "$codex_dir/agent-rules"
 
