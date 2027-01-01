@@ -43,6 +43,8 @@ The marketplace items are adapted into original, locally routed engineering rule
 
 - CI annotated the shell lint failure as SC1007. The [ShellCheck guidance](https://www.shellcheck.net/wiki/SC1007) calls for an explicitly quoted empty assignment. Both instances were updated without changing directory resolution. The scoped compliance review passed.
 
+- The Fish persistence check was diagnosed against [Fish startup source](https://github.com/fish-shell/fish-shell/blob/4.0.2/src/bin/fish.rs) and the [read reference](https://fishshell.com/docs/current/cmds/read.html). The isolated test now enables universal-variable synchronization, and `read --line` preserves leading whitespace. The scoped compliance review passed.
+
 ## Declared actions and `codex exec` fallback
 
 Status: Draft

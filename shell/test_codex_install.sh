@@ -196,8 +196,8 @@ cmp "$tmp/untrusted-provider" "$CODEX_HOME/config.toml"
 grep -Fq 'local credential overrides for a different endpoint' "$tmp/untrusted-log"
 
 export XDG_CONFIG_HOME="$tmp/fish-config"
-printf '%s\n' 'DEVSKILLS_TEST_KEY' ' sample test value ' | fish --no-config "$root/fishEnv.fish" > "$tmp/fish-output"
+printf '%s\n' 'DEVSKILLS_TEST_KEY' ' sample test value ' | fish "$root/fishEnv.fish" > "$tmp/fish-output"
 grep -Fxq 'Saved DEVSKILLS_TEST_KEY' "$tmp/fish-output"
 if grep -Fq 'sample test value' "$tmp/fish-output"; then exit 1; fi
-fish --no-config -c 'test "$DEVSKILLS_TEST_KEY" = " sample test value "'
-if printf '%s\n' 'invalid-name' | fish --no-config "$root/fishEnv.fish" 2>/dev/null; then exit 1; fi
+fish -c 'test "$DEVSKILLS_TEST_KEY" = " sample test value "'
+if printf '%s\n' 'invalid-name' | fish "$root/fishEnv.fish" 2>/dev/null; then exit 1; fi

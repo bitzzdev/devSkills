@@ -13,7 +13,7 @@ function __devskills_save_env
         return 1
     end
 
-    if not read --silent --prompt-str 'Enter secret value: ' secret_val
+    if not read --silent --line --prompt-str 'Enter secret value: ' secret_val
         return 1
     end
     if test -z "$secret_val"
