@@ -62,7 +62,6 @@ install_file "$repo_dir/rules/AGENTS.md" "$codex_dir/AGENTS.md"
 for rule_file in "$repo_dir"/rules/agent-rules/*.md; do
     install_file "$rule_file" "$codex_dir/agent-rules/${rule_file##*/}"
 done
-install_file "$repo_dir/scripts/retryProxy.mjs" "$codex_dir/scripts/retryProxy.mjs"
 install_file "$repo_dir/scripts/rules.mjs" "$codex_dir/scripts/rules.mjs"
 install_file "$repo_dir/scripts/gitPostHook.mjs" "$codex_dir/scripts/gitPostHook.mjs"
 install_file "$repo_dir/hooks/hooks.json" "$codex_dir/hooks.json"

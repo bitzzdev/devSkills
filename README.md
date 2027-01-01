@@ -21,9 +21,6 @@ Codex 0.180.0 or newer and Node.js 24 or newer on `PATH`.
 
 [devact](docs/devact.md) handles files and web pages for agents with Node.js only.
 
-API errors are retried by a local proxy, which needs `RETRY_BASE_URL`; see
-[Retry proxy](docs/installer.md#retry-proxy).
-
 The [installer reference](docs/installer.md) describes backups and CI.
 The installed [agent rules](rules/AGENTS.md) and their [rule files](rules/agent-rules/)
 include requirements for planning, independent review, documentation,
