@@ -6,8 +6,9 @@ tracking stays in force mid-session. It mirrors the issues summary carried in PR
 
 ## Open
 
+- The baseline [CI run 53115575217](https://github.com/bitzzdev/devSkills/actions/runs/53115575217) failed ShellCheck before the hook tests ran. Its detailed logs were unavailable when this was recorded. Verification of the fix and the provider, Fish, and rule changes is pending.
 - The declared actions and `codex exec` fallback change has not been reviewed by subagents or run in CI. Both MUST be done before it is promoted.
-- `docs/explanation.md` is required by section 12 and is missing.
+- `docs/explanation.md` was missing. The new overview was added for section 12 and awaits CI.
 - Codex 0.180.0 skips the queued compact event for native subagents. The refresh is available in the primary session.
 
 

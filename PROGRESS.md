@@ -1,6 +1,7 @@
 # Progress
 
 ## In progress
+- [ ] Verify persistent provider selection, the Fish credential helper, and the routed quality rules and skills in CI. The baseline [run](https://github.com/bitzzdev/devSkills/actions/runs/53115575217) stopped at ShellCheck.
 - [ ] Declared actions and the `codex exec` fallback: CI and the reviews of section 3 are pending.
 
 ## Done

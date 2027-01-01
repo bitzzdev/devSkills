@@ -17,9 +17,14 @@ jobs:
           node-version: '24'
       - name: Install the supported Codex CLI
         run: npm install --global @openai/codex@0.180.0
+      - name: Install Fish for the credential helper tests
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy fish
       - name: Check script syntax
         run: |
           sh -n install.sh
+          fish --no-config -n fishEnv.fish
           sh -n shell/test_codex_install.sh
           node --check scripts/rules.mjs
           node --check scripts/devAct.mjs
@@ -28,8 +33,18 @@ jobs:
           bash -n .github/scripts/publish
           jq -e . hooks/hooks.json >/dev/null
       - name: Lint shell scripts
-        run: shellcheck -S warning install.sh shell/test_codex_install.sh .github/scripts/publish
+        run: |
+          report=$(mktemp)
+          status=0
+          shellcheck -f json -S warning install.sh shell/test_codex_install.sh .github/scripts/publish > "$report" || status=$?
+          jq -r '.[] | "::error file=\(.file),line=\(.line),col=\(.column)::SC\(.code) \(.message)"' "$report"
+          exit "$status"
       - name: Test devact
         run: node --test shell/test_devact.mjs
       - name: Test Codex installation and hooks
-        run: sh shell/test_codex_install.sh
+        run: |
+          report=$(mktemp)
+          if ! sh -x shell/test_codex_install.sh > "$report" 2>&1; then
+            tail -n 12 "$report" | jq -Rs '"::error::" + (gsub("%"; "%25") | gsub("\n"; "%0A"))' -r
+            exit 1
+          fi

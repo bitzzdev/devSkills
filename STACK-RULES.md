@@ -4,8 +4,7 @@ The installer uses the [Codex config](https://developers.openai.com/codex/config
 template as the base and uses `@decimalturn/toml-patch` 3.3.7 to insert local-only TOML keys.
 The dependency-free release bundle and MIT license are vendored under
 `scripts/vendor/toml-patch`, so upgrades need no package download.
-CI pins Codex 0.180.0 and uses Node.js 24. The
-`additional_developer_instructions` setting requires orchestrator support.
+CI pins Codex 0.180.0 and uses Node.js 24.
 In Codex 0.180.0, relative paths in the
 [user config layer](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/config/src/loader/mod.rs)
 resolve against the config directory.
@@ -14,13 +13,13 @@ queues `SessionStart` with source `compact`. This event accepts rules as model
 context. The separate [PostCompact schema](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/hooks/schema/generated/post-compact.command.output.schema.json)
 supports only common hook controls and status messages.
 
-The POSIX installer uses sh, awk, standard file utilities, and either sha256sum
-or shasum. The Windows installer starts in CMD and uses Windows PowerShell
-for preserving existing configuration and applying atomic file updates.
-
-The optional legacy JSON cleanup and organization publishing require jq.
-Organization publishing uses authenticated gh and glab. CI runs the portable
-installer on Linux and the CMD installer on Windows.
+The POSIX installer uses sh, Node.js, and standard file utilities.
+Git Bash on Windows is supported by the `devact.cmd` launcher. The headless
+installer tests use Ubuntu, ShellCheck, jq, and Fish. The provider selector
+sets Codex's Responses provider, model, and context window together.
+[Provider setup](docs/providers.md) lists the hosted routes and optional
+LiteLLM bridge, including their credential and quota requirements.
+GitHub workflow runs handle promotion and GitLab sync.
 
 ## Native instruction references
 

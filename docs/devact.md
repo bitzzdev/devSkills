@@ -66,6 +66,8 @@ On Windows, `run` cannot start `.cmd` files such as `npm` directly.
 
 Jobs, including contents read, are kept in `devact-<user>` under the system temporary folder for 24 hours. Set `DEVACT_HOME` to move it.
 
+Keep provider credentials out of `devact` input and output. See [credential setup](providers.md#fish-credentials) for the optional Fish helper.
+
 Web requests need network access. Node uses `HTTPS_PROXY` only when `NODE_USE_ENV_PROXY=1` is set.
 
 ## Extending

@@ -1,5 +1,46 @@
 # Plan
 
+## Provider selection, Fish credentials and marketplace rules
+
+Status: Reviewed
+
+Keep Kilo as the initial default. Add verified Responses-compatible options, persist the selected provider across installs, and install curated rules and portable skills. Add an interactive Fish helper that keeps credentials out of repository files.
+
+- A config-only alternative is to ship provider tables, let users edit TOML directly, and route plugins with documentation. It has less code, but account-specific URLs and installer overwrites make selection error-prone.
+- A provider selector in the existing installer can set the provider/model/context together and preserve the selected values on reinstall. Use native Responses endpoints where documented. NVIDIA NIM can be used through an explicitly configured Responses bridge.
+- Claude-specific agents, shell hooks and marketplace integrations are not loaded wholesale. Adapt relevant review and authoring practices into the rule router, and use opt-in Codex skills where a task is specialized.
+- Check free-tier quotas in the provider docs. Exercise selection, reinstallation, invalid input, host isolation, and hook routing in CI. Test Fish using dummy values only. Roll back by reverting and reinstalling or restoring the prior config backup.
+
+### Stack sources
+
+- Node.js 24 and Codex 0.180.0 are pinned in CI. The Codex CLI [slash command reference](https://developers.openai.com/codex/cli/slash-commands) documents model selection. The existing config uses `wire_api = "responses"`.
+- [OpenRouter Responses](https://openrouter.ai/docs/api/reference/responses/overview), [OpenRouter quotas](https://openrouter.ai/docs/faq), [Workers AI compatibility](https://developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/), [Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/), [Groq Responses](https://console.groq.com/docs/responses-api), [Groq limits](https://console.groq.com/docs/rate-limits), [LiteLLM Responses](https://docs.litellm.ai/docs/response_api), and [NVIDIA NIM integration](https://docs.litellm.ai/docs/providers/nvidia_nim).
+- [Fish universal variables](https://fishshell.com/docs/current/cmds/set.html) and [Anthropic marketplace catalog](https://github.com/anthropics/claude-plugins-official/blob/main/.claude-plugin/marketplace.json).
+- The installed `devact` launcher was absent, so the checkout copy was used. Its web requests failed in this environment and the official pages were retrieved with the allowed curl fallback. GitLab was checked through the authenticated connector after the user directed work to continue.
+
+### First review round
+
+The first reviewer identified unconditional template precedence and the risk of separate selector and config writes. An explicitly persisted marker was considered, then rejected because interrupted writes could disagree. The competing reviewer proposed treating the installed TOML as the state and switching the model, provider and context as a unit. The main review identified a case where a default merge could still replace the saved pair. A compact alternative is to rederive known provider defaults from the installed provider name while leaving Kilo and unrelated settings on the existing update path. Account-specific endpoints must be reconstructed from known hosts.
+
+### Second review round and decision
+
+The simplicity review confirmed that both fresh installs and identical-config short circuits must be handled. The risk review identified credential routing and stream compatibility as preconditions. Cloudflare's direct Responses endpoint was found to require `stream: false`, so a direct entry was rejected. Use the existing config merger, preserve only supported provider selections, and use a documented loopback Responses bridge for Cloudflare and NVIDIA. Keep upstream keys in the bridge environment. Preserve Fish secret bytes, check the write result, and define a separate scope for input variables.
+
+The marketplace items are adapted into original, locally routed engineering rules and workflow skills. External service credentials and executable plugin hooks are excluded. The existing validation run failed in the shell lint step before tests; the linter findings will be corrected in CI.
+
+### Review and documentation checklist
+
+- `README.md`, `CHANGELOG.md`, `PROGRESS.md`, `CURRENT_ISSUES.md`, `PLAN.md`, `STACK-RULES.md`, `docs/installer.md`, `docs/devact.md`, `docs/providers.md` and `docs/explanation.md` updated. Installer usage is in the provider and installer references.
+- `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `LICENSE`, and third-party notices unaffected: reporting, contribution, conduct, licensing and vendored code are unchanged.
+- `TERMS_AND_CONDITIONS.md`, `PRIVACY.md` and `SUPPORT.md` unaffected: no service is deployed and no new support or legal promises are made.
+- `.env.example` unaffected: credential variable names and placeholders are in the provider reference and bridge example. `.gitignore` and `.editorconfig` unaffected: generated state remains in user configuration or CI scratch directories.
+- Issue and pull request templates, `CODEOWNERS` and dependency update configuration unaffected: ownership and intake are unchanged. `.github/workflows/validate.yml` updated for Fish, selection tests and diagnostics.
+- Deployment, rollback, backup, recovery, monitoring and architecture considered: the bridge is externally run, no deployment was added, and the current rollback uses the original config backup.
+- Review confirmed the provider tuple is derived before writing the merged config, secrets enter via environment variables, and no marketplace executable or third-party credentials are installed. Live provider inference with credentials is outside the headless suite. The CI lint diagnostics and verification jobs will settle the current baseline failure.
+- Compliance review found that a non-string installed provider could coerce to a supported key, and custom credentials from a prior endpoint could follow a managed provider to a new host. Type validation, an endpoint migration guard and regressions were added.
+- A separate compliance reviewer passed the revised staged diff. Exact-revision CI, mirroring and promotion were pending.
+- GitLab `pre-prod` already had the same tree as GitHub's former `pre-prod` at `44e9416` but a separate commit lineage. Its history is joined before promotion with the reviewed dev source tree preserved.
+
 ## Declared actions and `codex exec` fallback
 
 Status: Draft

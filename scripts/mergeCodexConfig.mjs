@@ -4,6 +4,18 @@ import { parse, patch } from "./vendor/toml-patch/toml-patch.mjs";
 
 const parseOptions = { integersAsBigInt: true };
 
+const providerModels = {
+  openrouter: ["nvidia/nemotron-3.5-super-vl:free", 1000000n],
+  groq: ["openai/gpt-oss-120b", 131072n],
+  "nvidia-nim": ["devskills-nim", 131072n],
+  cloudflare: ["devskills-workers-ai", 131072n],
+};
+
+function supportsProvider(template, provider) {
+  return typeof provider === "string" && Object.hasOwn(providerModels, provider) &&
+    Object.hasOwn(template.model_providers ?? {}, provider);
+}
+
 function isTable(value) {
   return value !== null && typeof value === "object" && Object.getPrototypeOf(value) === null;
 }
@@ -53,13 +65,31 @@ function readToml(path, label) {
 }
 
 try {
-  const [templatePath, localPath, previousPath] = process.argv.slice(2);
+  const [templatePath, localPath, previousPath, requestedProvider] = process.argv.slice(2);
   const template = readToml(templatePath, "the repository config");
   const local = readToml(localPath, "the installed config");
   const previous = previousPath
     ? readToml(previousPath, "the previous template").values
     : parse(legacy, parseOptions);
-  const merged = mergeTables(template.values, prune(local.values, previous, template.values));
+  const defaults = Object.assign(Object.create(null), template.values);
+  const credentialOverrides = ["http_headers", "env_http_headers", "experimental_bearer_token"];
+  for (const [id, definition] of Object.entries(defaults.model_providers ?? {})) {
+    const installed = local.values.model_providers?.[id];
+    if (isTable(installed) && installed.base_url !== definition.base_url &&
+        credentialOverrides.some(key => Object.hasOwn(installed, key))) {
+      throw new Error(`Provider ${id} has local credential overrides for a different endpoint. Review those settings before installing.`);
+    }
+  }
+  if (requestedProvider && requestedProvider !== defaults.model_provider &&
+      !supportsProvider(defaults, requestedProvider)) {
+    throw new Error("Unknown provider. Choose kilo, openrouter, groq, nvidia-nim, or cloudflare.");
+  }
+  const provider = requestedProvider || local.values.model_provider;
+  if (supportsProvider(defaults, provider)) {
+    defaults.model_provider = provider;
+    [defaults.model, defaults.model_context_window] = providerModels[provider];
+  }
+  const merged = mergeTables(defaults, prune(local.values, previous, defaults));
   let output;
   try {
     output = isDeepStrictEqual(template.values, merged)

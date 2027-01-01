@@ -1,0 +1,14 @@
+# Run the bridge on loopback. Upstream credentials are read from its environment.
+model_list:
+  - model_name: devskills-nim
+    litellm_params:
+      model: nvidia_nim/nvidia/nemotron-3-super-120b-a12b
+      api_key: os.environ/NVIDIA_NIM_API_KEY
+  - model_name: devskills-workers-ai
+    litellm_params:
+      model: openai/chat_completions/@cf/openai/gpt-oss-120b
+      api_base: os.environ/CLOUDFLARE_AI_BASE_URL
+      api_key: os.environ/CLOUDFLARE_API_TOKEN
+
+general_settings:
+  master_key: os.environ/DEVSKILLS_GATEWAY_KEY

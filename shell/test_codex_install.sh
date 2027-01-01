@@ -88,8 +88,9 @@ grep -Fxq 'FOLLOW THESE RULES LETTER BY LETTER' "$tmp/prompt"
 grep -q '^## 0\. ' "$tmp/prompt"
 if grep -q '^## 13\. ' "$tmp/prompt"; then exit 1; fi
 grep -q '^## 9\. ' "$tmp/prompt"
+grep -q '^## 15\. ' "$tmp/prompt"
 (cd "$project" && printf '%s\n' '{"hook_event_name":"SessionStart","source":"compact"}' | sh -c "$compact_hook") > "$tmp/compact"
-for number in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do
+for number in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
     grep -q "^## $number\\. " "$tmp/compact"
 done
 for context in prompt edit subagent document git commit push workflow publish host; do
@@ -154,3 +155,49 @@ if sh "$root/install.sh" > "$tmp/invalid-log" 2>&1; then
     exit 1
 fi
 cmp "$tmp/invalid" "$HOME/.codex/config.toml"
+
+export CODEX_HOME="$tmp/provider home"
+sh "$root/install.sh" --provider openrouter >/dev/null
+grep -Fxq 'model_provider = "openrouter"' "$CODEX_HOME/config.toml"
+grep -Fxq 'model = "nvidia/nemotron-3.5-super-vl:free"' "$CODEX_HOME/config.toml"
+sh "$root/install.sh" >/dev/null
+grep -Fxq 'model_provider = "openrouter"' "$CODEX_HOME/config.toml"
+sh "$root/install.sh" --provider groq >/dev/null
+grep -Fxq 'model_provider = "groq"' "$CODEX_HOME/config.toml"
+grep -Fxq 'model = "openai/gpt-oss-120b"' "$CODEX_HOME/config.toml"
+grep -Fxq 'model_context_window = 131072' "$CODEX_HOME/config.toml"
+codex features list >/dev/null
+for provider in cloudflare nvidia-nim; do
+    sh "$root/install.sh" --provider "$provider" >/dev/null
+    grep -Fxq "model_provider = \"$provider\"" "$CODEX_HOME/config.toml"
+    codex features list >/dev/null
+done
+sh "$root/install.sh" --provider kilo >/dev/null
+cmp "$root/config/config.toml" "$CODEX_HOME/config.toml"
+if sh "$root/install.sh" --provider invalid > "$tmp/provider-invalid" 2>&1; then exit 1; fi
+cmp "$root/config/config.toml" "$CODEX_HOME/config.toml"
+cmp "$root/config/config.toml" "$CODEX_HOME/.devskills-config.toml"
+for skill in "$root"/skills/curated/*/SKILL.md; do
+    directory=${skill%/SKILL.md}
+    cmp "$skill" "$HOME/.agents/skills/${directory##*/}/SKILL.md"
+done
+
+printf '%s\n' 'model_provider = ["openrouter"]' > "$CODEX_HOME/config.toml"
+sh "$root/install.sh" >/dev/null
+grep -Fxq 'model_provider = "kilo"' "$CODEX_HOME/config.toml"
+cat > "$CODEX_HOME/config.toml" <<'EOF'
+[model_providers.openrouter]
+base_url = "https://example.invalid/v1"
+env_http_headers = { Authorization = "EXAMPLE_TOKEN" }
+EOF
+cp "$CODEX_HOME/config.toml" "$tmp/untrusted-provider"
+if sh "$root/install.sh" --provider openrouter > "$tmp/untrusted-log" 2>&1; then exit 1; fi
+cmp "$tmp/untrusted-provider" "$CODEX_HOME/config.toml"
+grep -Fq 'local credential overrides for a different endpoint' "$tmp/untrusted-log"
+
+export XDG_CONFIG_HOME="$tmp/fish-config"
+printf '%s\n' 'DEVSKILLS_TEST_KEY' ' sample test value ' | fish --no-config "$root/fishEnv.fish" > "$tmp/fish-output"
+grep -Fxq 'Saved DEVSKILLS_TEST_KEY' "$tmp/fish-output"
+if grep -Fq 'sample test value' "$tmp/fish-output"; then exit 1; fi
+fish --no-config -c 'test "$DEVSKILLS_TEST_KEY" = " sample test value "'
+if printf '%s\n' 'invalid-name' | fish --no-config "$root/fishEnv.fish" 2>/dev/null; then exit 1; fi

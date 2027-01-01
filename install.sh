@@ -1,8 +1,11 @@
 #!/bin/sh
 set -eu
 
-if [ "$#" -ne 0 ]; then
-    printf '%s\n' 'Usage: ./install.sh' >&2
+provider=
+if [ "$#" -eq 2 ] && [ "$1" = --provider ] && [ -n "$2" ]; then
+    provider=$2
+elif [ "$#" -ne 0 ]; then
+    printf '%s\n' 'Usage: ./install.sh [--provider kilo|openrouter|groq|nvidia-nim|cloudflare]' >&2
     exit 2
 fi
 
@@ -33,22 +36,32 @@ install_file() (
 install_config() (
     template="$repo_dir/config/config.toml"
     destination="$codex_dir/config.toml"
-    if [ -L "$destination" ] || [ ! -f "$destination" ]; then
+    if [ -L "$destination" ] || [ -d "$destination" ]; then
         install_file "$template" "$destination"
         exit
     fi
-    if cmp -s "$template" "$destination"; then exit 0; fi
+    if [ -z "$provider" ] && { [ ! -e "$destination" ] || cmp -s "$template" "$destination"; }; then
+        install_file "$template" "$destination"
+        exit
+    fi
 
     work=$(mktemp -d)
     trap 'rm -rf -- "$work"' 0
-    cp "$destination" "$work/original.toml"
-    set -- "$template" "$work/original.toml"
-    if [ -f "$snapshot" ]; then set -- "$@" "$snapshot"; fi
-    if ! node "$repo_dir/scripts/mergeCodexConfig.mjs" "$@" > "$work/merged.toml"; then
+    had_config=false
+    if [ -f "$destination" ]; then
+        cp "$destination" "$work/original.toml"
+        had_config=true
+    else
+        : > "$work/original.toml"
+    fi
+    previous=
+    if [ -f "$snapshot" ]; then previous=$snapshot; fi
+    if ! node "$repo_dir/scripts/mergeCodexConfig.mjs" "$template" "$work/original.toml" "$previous" "$provider" > "$work/merged.toml"; then
         printf 'Config was left unchanged: %s\n' "$destination" >&2
         exit 1
     fi
-    if [ -L "$destination" ] || ! cmp -s "$work/original.toml" "$destination"; then
+    if [ -L "$destination" ] || { "$had_config" && ! cmp -s "$work/original.toml" "$destination"; } ||
+        { ! "$had_config" && [ -e "$destination" ]; }; then
         printf 'Config changed during installation. Rerun the installer: %s\n' "$destination" >&2
         exit 1
     fi
@@ -61,6 +74,12 @@ cp "$repo_dir/config/config.toml" "$snapshot"
 install_file "$repo_dir/rules/AGENTS.md" "$codex_dir/AGENTS.md"
 for rule_file in "$repo_dir"/rules/agent-rules/*.md; do
     install_file "$rule_file" "$codex_dir/agent-rules/${rule_file##*/}"
+done
+for skill_file in "$repo_dir"/skills/curated/*/SKILL.md; do
+    skill_dir=${skill_file%/SKILL.md}
+    skill_dir="$HOME/.agents/skills/${skill_dir##*/}"
+    mkdir -p "$skill_dir"
+    install_file "$skill_file" "$skill_dir/SKILL.md"
 done
 install_file "$repo_dir/scripts/rules.mjs" "$codex_dir/scripts/rules.mjs"
 install_file "$repo_dir/scripts/gitPostHook.mjs" "$codex_dir/scripts/gitPostHook.mjs"

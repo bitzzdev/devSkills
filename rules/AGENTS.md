@@ -24,6 +24,7 @@ These files are in `agent-rules/` beside this file. They are as binding as this 
 | `agent-rules/work.md` | 7, 8, 9 | starting a task |
 | `agent-rules/ci.md` | 4, 5, 13 | editing code, pushing or using workflows |
 | `agent-rules/docs.md` | 6, 12 | editing or committing |
+| `agent-rules/quality.md` | 15 | writing, reviewing code, and authoring skills |
 
 ### Declaring actions
 

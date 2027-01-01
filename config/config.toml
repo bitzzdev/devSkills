@@ -16,6 +16,30 @@ wire_api = "responses"
 request_max_retries = 5
 stream_max_retries = 10
 
+[model_providers.openrouter]
+name = "OpenRouter"
+base_url = "https://openrouter.ai/api/v1"
+env_key = "OPENROUTER_API_KEY"
+wire_api = "responses"
+
+[model_providers.groq]
+name = "Groq"
+base_url = "https://api.groq.com/openai/v1"
+env_key = "GROQ_API_KEY"
+wire_api = "responses"
+
+[model_providers.nvidia-nim]
+name = "NVIDIA NIM through local Responses bridge"
+base_url = "http://127.0.0.1:4000/v1"
+env_key = "DEVSKILLS_GATEWAY_KEY"
+wire_api = "responses"
+
+[model_providers.cloudflare]
+name = "Cloudflare Workers AI through local Responses bridge"
+base_url = "http://127.0.0.1:4000/v1"
+env_key = "DEVSKILLS_GATEWAY_KEY"
+wire_api = "responses"
+
 [features]
 multi_agent_v2 = true
 # Keep retrying while the network is down (5 s, doubling up to 60 s).

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Provider choices are saved by `./install.sh --provider` and kept on reinstalls. OpenRouter and Groq connect directly. NVIDIA NIM and Cloudflare Workers AI use an optional local Responses bridge.
+- A root-level Fish helper reads credentials silently and stores them as exported universal variables.
+- Writing, skill-authoring, and code-quality rules from the Anthropic marketplace are adapted for the existing hooks. Three scoped skills are installed for matching tasks.
+
 - The local retry proxy was removed. Codex's own retry settings are set in `config/config.toml`.
 - Actions are declared with `echo "<word>"`, and the matching rules are injected by the tool hook.
 - Subagents are spawned with a spawning tool when one is available, and with `codex exec` otherwise.

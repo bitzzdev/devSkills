@@ -7,19 +7,19 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const contexts = {
-  prompt: ["AGENTS", "work"],
-  edit: ["ci", "docs"],
+  prompt: ["AGENTS", "work", "quality"],
+  edit: ["ci", "docs", "quality"],
   subagent: ["planning"],
-  document: ["AGENTS", "docs"],
+  document: ["AGENTS", "docs", "quality"],
   git: ["git"],
-  commit: ["planning", "docs"],
+  commit: ["planning", "docs", "quality"],
   push: ["git", "ci"],
   workflow: ["ci"],
-  publish: ["AGENTS"],
+  publish: ["AGENTS", "quality"],
   host: ["git", "ci"],
 };
 
-const files = ["AGENTS", "git", "planning", "work", "ci", "docs"];
+const files = ["AGENTS", "git", "planning", "work", "ci", "docs", "quality"];
 const codexDir = () => process.env.CODEX_HOME || join(homedir(), ".codex");
 export const rulesPath = (name) => name === "AGENTS" ?
   join(codexDir(), "AGENTS.md") : join(codexDir(), "agent-rules", `${name}.md`);

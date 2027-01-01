@@ -1,7 +1,9 @@
 # Codex installer
 
-Run `sh /path/to/devSkills/install.sh` from a checkout. The script accepts
-no options and installs files in `CODEX_HOME` or `~/.codex`.
+Run `sh /path/to/devSkills/install.sh` from a checkout. Configuration is
+installed in `CODEX_HOME` or `~/.codex`. A provider can be selected with
+`--provider`. The option and its prerequisites are covered in
+[provider setup](providers.md).
 
 | Installed file | Source |
 |---|---|
@@ -10,7 +12,9 @@ no options and installs files in `CODEX_HOME` or `~/.codex`.
 | `hooks.json` | `hooks/hooks.json` |
 | `scripts/gitPostHook.mjs` | `scripts/gitPostHook.mjs` |
 | `scripts/rules.mjs` | `scripts/rules.mjs` |
+| `scripts/devAct.mjs` | `scripts/devAct.mjs` |
 | `config.toml` | `config/config.toml` |
+| `$HOME/.agents/skills/<name>/SKILL.md` | `skills/curated/<name>/SKILL.md` |
 
 Changed files are backed up beside the destination with a
 `.devskills-backup.*` suffix. A fresh installation receives the original
@@ -22,10 +26,10 @@ a locally configured `model_providers.kilo.websocket_connect_timeout_ms` is pres
 Whole values such as arrays follow the template when both files define
 them. The original layout and comments of the local file are available in
 the backup. An unreadable or invalid existing config is left in place.
-The template places `additional_developer_instructions` and
-`model_instructions_file` first and points them to `AGENTS.md` beside the
-installed config. Codex resolves the file relative to the config directory.
-The prompt hook reads the installed rules from `CODEX_HOME` when set.
+`model_instructions_file` is set to `AGENTS.md` beside the installed config.
+The file is resolved relative to that directory. The provider choice is
+kept when it names a configured choice. Its model and context window use
+that provider's repository defaults.
 
 Start a new Codex session and trust the installed hooks in `/hooks`.
 `AGENTS.md` holds the rules that always apply and an index of the files in
@@ -35,6 +39,10 @@ Start a new Codex session and trust the installed hooks in `/hooks`.
 top of that script. The tool
 hook runs after shell commands and `apply_patch`. The CI smoke test requires
 no model credentials.
+
+The writing and code-quality rules are included in prompt, editing, and
+documentation contexts. Scoped skills are discovered through Codex's
+normal skill loader and used when they match a task.
 
 An agent declares its next action with a lone `echo`, for example
 `echo "document"` or `echo "push"`. The tool hook injects the matching rules.
