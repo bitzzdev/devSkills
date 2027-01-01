@@ -32,3 +32,4 @@ promotion, and GitLab sync. The [curated skills](skills/curated) are installed
 for use on matching tasks. The rest of the [skill catalog](skills) is
 available for manual installation.
 [How this project works](docs/explanation.md).
+[Upstream credits](CREDITS.md).

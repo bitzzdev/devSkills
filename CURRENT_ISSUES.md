@@ -6,6 +6,7 @@ tracking stays in force mid-session. It mirrors the issues summary carried in PR
 
 ## Open
 
+- Verification of the root credits migration is tracked in `PROGRESS.md`. The earlier provider and skill revision was successfully promoted. [Promotion run](https://github.com/bitzzdev/devSkills/actions/runs/53153055591)
 - Live authenticated provider inference and the manual `codex exec` fallback were not exercised by the headless installer suite.
 - Codex 0.180.0 skips the queued compact event for native subagents. The refresh is available in the primary session.
 - Required reviewers on the GitHub `prod` environment have not been verified. This remains a production prerequisite.

@@ -1,5 +1,26 @@
 # Plan
 
+## Centralize upstream credits
+
+Status: Reviewed
+
+Move Anthropic marketplace attribution into a root `CREDITS.md` and link it from the README. Preserve the installed guidance, skill metadata, and existing license notices.
+
+- Option 1: move the existing attribution paragraphs and upstream links into the root credits file. This keeps source references in the repository and removes them from model context.
+- Option 2: leave a short credits pointer in each installed file. This maintains attribution discovery from each installation, but local installs do not carry the repository README or credits file and the user asked to keep credits out of the rules.
+- Stack: GitHub Markdown and repository-relative links, with the existing Node.js 24 and Codex 0.180.0 installer checks. [GitHub Markdown reference](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax)
+- Verify that all seven upstream references survive, installed text differs only by attribution removal, and the normal CI installation checks pass.
+
+The competing review favored a single README link and moving the trailing attribution from the rules and both skills. The review found that a pointer in an installed file would resolve under the configured Codex or skills directory. Existing license notices were excluded from the move.
+
+The second round confirmed both approaches and identified two checks. The seven URLs must be compared independently of the installer test, and the original license files must stay in place. Option 1 was selected. The main review found that a CREDITS pointer or installer copy would add maintenance without serving the requested root-file workflow.
+
+- Updated `CREDITS.md`, `README.md`, `CHANGELOG.md`, `PROGRESS.md`, `CURRENT_ISSUES.md`, `PLAN.md`, and `docs/installer.md`.
+- Other `docs/`, usage, security, contribution, conduct, legal and support files are unaffected because installation behavior and policy are unchanged.
+- Licenses, third-party notices, configuration, ownership, templates, dependencies, CI and deployment files are unaffected. Rollback of the local rules is done by reinstalling a reverted revision or restoring an installer backup.
+
+The docs updater checked the local links. Independent compliance review confirmed all seven upstream URLs in the root file and only attribution removed from installed guidance. CI and mirroring are pending.
+
 ## Provider selection, Fish credentials and marketplace rules
 
 Status: Reviewed

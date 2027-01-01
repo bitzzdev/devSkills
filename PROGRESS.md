@@ -1,9 +1,10 @@
 # Progress
 
 ## In progress
-- [ ] Verify the same-SHA promotion to `pre-prod`.
+- [ ] Verify the centralized credits revision through installer CI and same-SHA promotion.
 
 ## Done
+- [x] Promoted the provider, Fish, and curated rules revision `ad08623` to `pre-prod` on GitHub and GitLab. [Promotion run](https://github.com/bitzzdev/devSkills/actions/runs/53153055591)
 - [x] Verified provider selection, the Fish credential helper, and the routed quality rules and skills at `348a683`. [Installer CI](https://github.com/bitzzdev/devSkills/actions/runs/53152468916)
 - [x] Matched GitLab `dev` to the verified GitHub revision. [GitLab sync](https://github.com/bitzzdev/devSkills/actions/runs/53152468845)
 - [x] Verified the updated policy and compact-specific hook configuration and command output in [GitHub Actions](https://github.com/bitzzdev/devSkills/actions/runs/52812748071).

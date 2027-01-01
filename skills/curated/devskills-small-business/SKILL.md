@@ -11,5 +11,3 @@ clause numbers when comparing obligations, payment and renewal, cancellation,
 liability, confidentiality and data handling. Separate missing facts from
 decisions that need professional review. Keep draft questions and checklists
 in the workspace unless the user explicitly authorizes a transfer.
-
-The use case was selected from the [Anthropic marketplace](https://github.com/anthropics/claude-plugins-official).

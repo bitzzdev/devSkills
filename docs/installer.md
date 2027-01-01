@@ -43,6 +43,7 @@ no model credentials.
 The writing and code-quality rules are included in prompt, editing, and
 documentation contexts. Scoped skills are discovered through Codex's
 normal skill loader and used when they match a task.
+Source acknowledgments are published in the checkout's [credits file](../CREDITS.md).
 
 An agent declares its next action with a lone `echo`, for example
 `echo "document"` or `echo "push"`. The tool hook injects the matching rules.
