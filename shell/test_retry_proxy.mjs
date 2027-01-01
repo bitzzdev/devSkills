@@ -31,7 +31,7 @@ before(async () => {
       ...process.env,
       CODEX_HOME: home,
       RETRY_PROXY_PORT: String(port),
-      RETRY_PROXY_UPSTREAM: `http://127.0.0.1:${upstream.address().port}`,
+      RETRY_BASE_URL: `http://127.0.0.1:${upstream.address().port}`,
       RETRY_PROXY_SHORT_MS: "30",
       RETRY_PROXY_LONG_MS: "300",
     },
@@ -83,4 +83,14 @@ test("stops retrying when Codex cancels", async () => {
   await new Promise((resolve) => setTimeout(resolve, 200));
   assert.equal(hits, seen);
   replies.length = 0;
+});
+
+test("blocks the prompt when RETRY_BASE_URL is missing", async () => {
+  const env = { ...process.env, CODEX_HOME: home, RETRY_PROXY_PORT: String(port + 1) };
+  delete env.RETRY_BASE_URL;
+  const child = spawn(process.execPath, [script, "ensure"], { env });
+  let errors = "";
+  child.stderr.on("data", (data) => { errors += data; });
+  assert.equal(await new Promise((resolve) => child.on("close", resolve)), 2);
+  assert.match(errors, /RETRY_BASE_URL is not set/);
 });

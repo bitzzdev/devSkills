@@ -50,6 +50,13 @@ after compaction. Codex 0.180.0 skips this event for native subagents.
 
 ## Retry proxy
 
+Set `RETRY_BASE_URL` to the API address before starting Codex, for example in
+your shell profile:
+
+```sh
+export RETRY_BASE_URL="https://ai-gateway.kilo.ai/api/v1"
+```
+
 Codex cannot set the delay between retries, so the Kilo provider points to
 `scripts/retryProxy.mjs` on `127.0.0.1:47821`. The prompt hook starts it in
 the background, so the hook has to be trusted in `/hooks`.
@@ -61,5 +68,6 @@ errors, such as a wrong key or a full context window, go to Codex. Pressing
 Esc in Codex stops the retries. Each one is written to
 `retry-proxy.log` in `CODEX_HOME`.
 
-The proxy keeps running after Codex exits. After an update of the script, stop
+The proxy keeps running after Codex exits. After a change of `RETRY_BASE_URL`
+or an update of the script, stop
 it with `pkill -f "retryProxy.mjs serve"`; the next prompt starts it again.

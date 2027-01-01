@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Local relay between Codex and Kilo Gateway that retries API errors forever.
+// Local relay between Codex and the API at RETRY_BASE_URL that retries errors forever.
 // `ensure` (the prompt hook) starts it in the background; `serve` runs it.
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const env = process.env;
 const PORT = Number(env.RETRY_PROXY_PORT || 47821);
-const UPSTREAM = env.RETRY_PROXY_UPSTREAM || "https://ai-gateway.kilo.ai/api/v1";
+const UPSTREAM = (env.RETRY_BASE_URL || "").replace(/\/+$/, "");
 const SHORT_MS = Number(env.RETRY_PROXY_SHORT_MS || 30_000);
 const LONG_MS = Number(env.RETRY_PROXY_LONG_MS || 300_000);
 const IDLE_MS = Number(env.RETRY_PROXY_IDLE_MS || 300_000);
@@ -135,7 +135,23 @@ async function relay(request, response) {
   }
 }
 
+// Returns what is wrong with RETRY_BASE_URL, or null.
+function baseUrlProblem() {
+  if (!UPSTREAM) return "RETRY_BASE_URL is not set. Set it to your API base URL and start Codex again.";
+  const url = URL.parse(UPSTREAM);
+  if (!url || !/^https?:$/.test(url.protocol)) return "RETRY_BASE_URL is not an http or https URL.";
+  const local = ["127.0.0.1", "localhost"].includes(url.hostname);
+  if (local && Number(url.port) === PORT) return "RETRY_BASE_URL points at the retry proxy itself.";
+  return null;
+}
+
 function serve() {
+  const problem = baseUrlProblem();
+  if (problem) {
+    log(problem);
+    console.error(problem);
+    process.exit(1);
+  }
   const server = http.createServer((request, response) => {
     if (request.url === "/health") return response.end(NAME);
     relay(request, response).catch((error) => {
@@ -159,6 +175,13 @@ const running = () => fetch(`http://127.0.0.1:${PORT}/health`, { signal: AbortSi
 
 async function ensure() {
   if (await running()) return;
+  const problem = baseUrlProblem();
+  if (problem) {
+    console.error(problem);
+    // Exit code 2 makes Codex block the prompt and show the message.
+    process.exitCode = 2;
+    return;
+  }
   spawn(process.execPath, [fileURLToPath(import.meta.url), "serve"], { detached: true, stdio: "ignore", windowsHide: true }).unref();
   for (let i = 0; i < 50; i++) {
     await new Promise((resolve) => setTimeout(resolve, 100));
