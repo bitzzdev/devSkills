@@ -9,9 +9,17 @@ model_context_window = 1000000
 
 [model_providers.kilo]
 name = "Kilo Gateway"
-base_url = "https://ai-gateway.kilo.ai/api/v1"
+# Local relay that retries API errors forever (scripts/retryProxy.mjs).
+base_url = "http://127.0.0.1:47821"
 env_key = "KILO_KEY"
 wire_api = "responses"
+# Codex fixes the delay itself: 200 ms, doubling on each attempt.
+request_max_retries = 5
+stream_max_retries = 10
+# One week, so that Codex keeps waiting while the relay retries.
+stream_idle_timeout_ms = 604800000
 
 [features]
 multi_agent_v2 = true
+# Keep retrying while the network is down (5 s, doubling up to 60 s).
+unbounded_connection_retries = true

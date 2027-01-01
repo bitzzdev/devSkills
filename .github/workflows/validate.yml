@@ -22,6 +22,7 @@ jobs:
           sh -n install.sh
           sh -n shell/test_codex_install.sh
           node --check scripts/rules.mjs
+          node --check scripts/retryProxy.mjs
           node --check scripts/devAct.mjs
           node --check scripts/gitPostHook.mjs
           node --check scripts/mergeCodexConfig.mjs
@@ -31,5 +32,7 @@ jobs:
         run: shellcheck -S warning install.sh shell/test_codex_install.sh .github/scripts/publish
       - name: Test devact
         run: node --test shell/test_devact.mjs
+      - name: Test retry proxy
+        run: node --test shell/test_retry_proxy.mjs
       - name: Test Codex installation and hooks
         run: sh shell/test_codex_install.sh

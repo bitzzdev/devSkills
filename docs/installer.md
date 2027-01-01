@@ -10,6 +10,7 @@ no options and installs files in `CODEX_HOME` or `~/.codex`.
 | `hooks.json` | `hooks/hooks.json` |
 | `scripts/gitPostHook.mjs` | `scripts/gitPostHook.mjs` |
 | `scripts/rules.mjs` | `scripts/rules.mjs` |
+| `scripts/retryProxy.mjs` | `scripts/retryProxy.mjs` |
 | `config.toml` | `config/config.toml` |
 
 Changed files are backed up beside the destination with a
@@ -18,7 +19,7 @@ Changed files are backed up beside the destination with a
 repository template and adds local-only keys, including keys within
 shared tables. Matching keys take their values and order from the template.
 For example, the repository controls `model_providers.kilo.base_url` and
-a locally configured `model_providers.kilo.request_max_retries` is preserved.
+a locally configured `model_providers.kilo.websocket_connect_timeout_ms` is preserved.
 Whole values such as arrays follow the template when both files define
 them. The original layout and comments of the local file are available in
 the backup. An unreadable or invalid existing config is left in place.
@@ -46,3 +47,19 @@ installed config. Other local keys, such as project and hook trust, are kept.
 
 `SessionStart` with the `compact` matcher restores every rule file
 after compaction. Codex 0.180.0 skips this event for native subagents.
+
+## Retry proxy
+
+Codex cannot set the delay between retries, so the Kilo provider points to
+`scripts/retryProxy.mjs` on `127.0.0.1:47821`. The prompt hook starts it in
+the background, so the hook has to be trusted in `/hooks`.
+
+For a failed model call it makes 5 retries 30 seconds apart, waits 5 minutes,
+then retries every 30 seconds until the call works. Network errors, HTTP 408,
+429 and 5xx, and error events sent before any output are retried. Other
+errors, such as a wrong key or a full context window, go to Codex. Pressing
+Esc in Codex stops the retries. Each one is written to
+`retry-proxy.log` in `CODEX_HOME`.
+
+The proxy keeps running after Codex exits. After an update of the script, stop
+it with `pkill -f "retryProxy.mjs serve"`; the next prompt starts it again.

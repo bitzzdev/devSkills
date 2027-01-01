@@ -7,6 +7,11 @@
             "type": "command",
             "command": "node \"${CODEX_HOME:-$HOME/.codex}/scripts/rules.mjs\" prompt",
             "statusMessage": "Injecting prompt rules"
+          },
+          {
+            "type": "command",
+            "command": "node \"${CODEX_HOME:-$HOME/.codex}/scripts/retryProxy.mjs\" ensure",
+            "statusMessage": "Starting retry proxy"
           }
         ]
       }

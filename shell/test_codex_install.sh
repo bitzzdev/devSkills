@@ -23,7 +23,7 @@ model_instructions_file = "old.md"
 [model_providers.kilo]
 name = "Old Kilo"
 base_url = "https://example.com/api/v1"
-request_max_retries = 2
+websocket_connect_timeout_ms = 20000
 
 [projects."/home/user/work"]
 trust_level = "trusted"
@@ -44,8 +44,8 @@ head -n 7 "$CODEX_HOME/config.toml" | cmp "$tmp/template-root" -
 grep -Fxq 'personality = "friendly"' "$CODEX_HOME/config.toml"
 grep -Fxq 'local_float = 1.0' "$CODEX_HOME/config.toml"
 grep -Fxq 'local_big_integer = 9223372036854775807' "$CODEX_HOME/config.toml"
-grep -Fxq 'request_max_retries = 2' "$CODEX_HOME/config.toml"
-grep -Fxq 'base_url = "https://ai-gateway.kilo.ai/api/v1"' "$CODEX_HOME/config.toml"
+grep -Fxq 'websocket_connect_timeout_ms = 20000' "$CODEX_HOME/config.toml"
+grep -Fxq 'base_url = "http://127.0.0.1:47821"' "$CODEX_HOME/config.toml"
 cmp "$tmp/original-config" "$CODEX_HOME"/config.toml.devskills-backup.*
 grep -Fxq '[projects."/home/user/work"]' "$CODEX_HOME/config.toml"
 grep -Fxq 'trust_level = "trusted"' "$CODEX_HOME/config.toml"
@@ -71,6 +71,7 @@ for rule_file in "$root"/rules/agent-rules/*.md; do
 done
 cmp "$root/hooks/hooks.json" "$CODEX_HOME/hooks.json"
 cmp "$root/scripts/rules.mjs" "$CODEX_HOME/scripts/rules.mjs"
+cmp "$root/scripts/retryProxy.mjs" "$CODEX_HOME/scripts/retryProxy.mjs"
 cmp "$root/scripts/gitPostHook.mjs" "$CODEX_HOME/scripts/gitPostHook.mjs"
 grep -Fxq 'Existing global rules' "$CODEX_HOME"/AGENTS.md.devskills-backup.*
 cmp "$root/scripts/devAct.mjs" "$CODEX_HOME/scripts/devAct.mjs"

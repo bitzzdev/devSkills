@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A local retry proxy was added for the Kilo provider, so that API errors are retried forever in every Codex session.
 - Actions are declared with `echo "<word>"`, and the matching rules are injected by the tool hook.
 - Subagents are spawned with a spawning tool when one is available, and with `codex exec` otherwise.
 - The stale duplicate `devSkills/` folder was removed from the repository root.
