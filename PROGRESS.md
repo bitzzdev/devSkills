@@ -1,10 +1,11 @@
 # Progress
 
 ## In progress
-- [ ] Verify persistent provider selection, the Fish credential helper, and the routed quality rules and skills in CI. The baseline [run](https://github.com/bitzzdev/devSkills/actions/runs/53115575217) stopped at ShellCheck.
-- [ ] Declared actions and the `codex exec` fallback: CI and the reviews of section 3 are pending.
+- [ ] Verify the same-SHA promotion to `pre-prod`.
 
 ## Done
+- [x] Verified provider selection, the Fish credential helper, and the routed quality rules and skills at `348a683`. [Installer CI](https://github.com/bitzzdev/devSkills/actions/runs/53152468916)
+- [x] Matched GitLab `dev` to the verified GitHub revision. [GitLab sync](https://github.com/bitzzdev/devSkills/actions/runs/53152468845)
 - [x] Verified the updated policy and compact-specific hook configuration and command output in [GitHub Actions](https://github.com/bitzzdev/devSkills/actions/runs/52812748071).
 - [x] Verified the Sequential Thinking adapter with the real MCP server in [GitHub Actions](https://github.com/bitzzdev/devSkills/actions/runs/52803465432).
 - [x] Verified template key positions, local-only settings and TOML types, backups, and idempotent upgrades in [GitHub Actions](https://github.com/bitzzdev/devSkills/actions/runs/52802375558).

@@ -6,20 +6,14 @@ tracking stays in force mid-session. It mirrors the issues summary carried in PR
 
 ## Open
 
-- The Fish persistence test failed in [CI](https://github.com/bitzzdev/devSkills/actions/runs/53152270388) because `--no-config` disables universal-variable synchronization. The test now uses an isolated normal Fish instance, and the helper reads the secret as an untokenized line.
-
-- [ShellCheck SC1007](https://www.shellcheck.net/wiki/SC1007) flagged the empty `CDPATH` assignments in the installer and its smoke test in [CI](https://github.com/bitzzdev/devSkills/actions/runs/53152123840). Quoted empty assignments keep the existing behavior. Verification is pending.
-
-- The baseline [CI run 53115575217](https://github.com/bitzzdev/devSkills/actions/runs/53115575217) failed ShellCheck before the hook tests ran. Its detailed logs were unavailable when this was recorded. Verification of the fix and the provider, Fish, and rule changes is pending.
-- The declared actions and `codex exec` fallback change has not been reviewed by subagents or run in CI. Both MUST be done before it is promoted.
-- `docs/explanation.md` was missing. The new overview was added for section 12 and awaits CI.
+- Live authenticated provider inference and the manual `codex exec` fallback were not exercised by the headless installer suite.
 - Codex 0.180.0 skips the queued compact event for native subagents. The refresh is available in the primary session.
-
-
-- Section 13 requires dispatch-only promotion and same-SHA GitLab sync. This repository currently has only the installer validation workflow.
-- The GitHub integration cannot list Actions secrets (HTTP 403), so `GITLAB_TOKEN` availability is unverified. A maintainer can check **Settings > Secrets and variables > Actions**. If it is missing, create an expiring repository access token in GitLab under **Settings > Access tokens** with the `write_repository` scope and a role permitted to push to the target branches. Save the value in GitHub under **New repository secret** with the name `GITLAB_TOKEN`. The new workflows read `LAB_TOKEN` instead, so the secret MUST be saved under that name. The `prod` environment with required reviewers is also needed, and CI for this change has not run.
+- Required reviewers on the GitHub `prod` environment have not been verified. This remains a production prerequisite.
 
 ## Resolved
+- The installer and hook checks passed at `348a683`, including the quoted `CDPATH` assignments, Fish exact-value persistence, provider selection and credential-migration cases. The project overview was added. [Installer CI](https://github.com/bitzzdev/devSkills/actions/runs/53152468916)
+- Declaration routing passed in CI and the inherited routing and fallback policy received a retrospective read-only review. This did not reproduce the original planning rounds or execute the fallback.
+- GitLab sync completed for the exact `dev` revision using the configured workflow. [GitLab sync](https://github.com/bitzzdev/devSkills/actions/runs/53152468845)
 - The compact-specific hook shares both prompt handlers. The installed command emitted identical rules in both cases in [CI](https://github.com/bitzzdev/devSkills/actions/runs/52812748071).
 - The Sequential Thinking prompt hook now returns Codex continuation JSON through the stdio adapter. [CI](https://github.com/bitzzdev/devSkills/actions/runs/52803465432) verified replies from the real MCP server for both hook and ordinary calls.
 - Template-first upgrades retain local-only settings and the repository key order. [CI](https://github.com/bitzzdev/devSkills/actions/runs/52802375558) verified key positions, TOML types, backups, and reinstall behavior after the [initial round-trip failure](https://github.com/bitzzdev/devSkills/actions/runs/52802141312).
